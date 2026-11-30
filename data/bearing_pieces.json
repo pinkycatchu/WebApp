@@ -912,6 +912,26 @@
    "number": 9
   },
   {
+   "id": "CS-CLT-09-02-W10",
+   "panel": "CS-CLT-09-02",
+   "condition": "CS-CLT-09",
+   "direction": "W",
+   "position": "P3",
+   "dic": false,
+   "note": "v4割付（2026-11-26）で追加",
+   "number": 10
+  },
+  {
+   "id": "CS-CLT-09-02-S10",
+   "panel": "CS-CLT-09-02",
+   "condition": "CS-CLT-09",
+   "direction": "S",
+   "position": "P4",
+   "dic": false,
+   "note": "v4割付（2026-11-26）で追加",
+   "number": 10
+  },
+  {
    "id": "CS-GLT-09-01-S1",
    "panel": "CS-GLT-09-01",
    "condition": "CS-GLT-09",
@@ -1016,9 +1036,19 @@
    "panel": "CS-GLT-09-02",
    "condition": "CS-GLT-09",
    "direction": "S",
-   "position": "P3",
+   "position": "P4",
    "dic": false,
    "note": "",
+   "number": 10
+  },
+  {
+   "id": "CS-GLT-09-02-W10",
+   "panel": "CS-GLT-09-02",
+   "condition": "CS-GLT-09",
+   "direction": "W",
+   "position": "P3",
+   "dic": false,
+   "note": "v4割付（2026-11-26）で追加",
    "number": 10
   },
   {
@@ -1382,6 +1412,26 @@
    "number": 9
   },
   {
+   "id": "CC-CLT-06-03-W10",
+   "panel": "CC-CLT-06-03",
+   "condition": "CC-CLT-06",
+   "direction": "W",
+   "position": "P3",
+   "dic": false,
+   "note": "v4割付（2026-11-26）で追加",
+   "number": 10
+  },
+  {
+   "id": "CC-CLT-06-03-S10",
+   "panel": "CC-CLT-06-03",
+   "condition": "CC-CLT-06",
+   "direction": "S",
+   "position": "P4",
+   "dic": false,
+   "note": "v4割付（2026-11-26）で追加",
+   "number": 10
+  },
+  {
    "id": "CC-GLT-09-01-S1",
    "panel": "CC-GLT-09-01",
    "condition": "CC-GLT-06",
@@ -1566,9 +1616,19 @@
    "panel": "CC-GLT-09-03",
    "condition": "CC-GLT-06",
    "direction": "S",
-   "position": "P3",
+   "position": "P4",
    "dic": false,
    "note": "planned_days 180（6か月扱い）",
+   "number": 10
+  },
+  {
+   "id": "CC-GLT-09-03-W10",
+   "panel": "CC-GLT-09-03",
+   "condition": "CC-GLT-06",
+   "direction": "W",
+   "position": "P3",
+   "dic": false,
+   "note": "planned_days 180（6か月扱い）。v4割付（2026-11-26）で追加",
    "number": 10
   },
   {
@@ -2112,6 +2172,26 @@
    "number": 9
   },
   {
+   "id": "OD-CLT-09-03-W10",
+   "panel": "OD-CLT-09-03",
+   "condition": "OD-CLT-09",
+   "direction": "W",
+   "position": "P3",
+   "dic": false,
+   "note": "v4割付（2026-11-26）で追加",
+   "number": 10
+  },
+  {
+   "id": "OD-CLT-09-03-S10",
+   "panel": "OD-CLT-09-03",
+   "condition": "OD-CLT-09",
+   "direction": "S",
+   "position": "P4",
+   "dic": false,
+   "note": "v4割付（2026-11-26）で追加",
+   "number": 10
+  },
+  {
    "id": "OD-GLT-09-01-S1",
    "panel": "OD-GLT-09-01",
    "condition": "OD-GLT-09",
@@ -2296,9 +2376,19 @@
    "panel": "OD-GLT-09-03",
    "condition": "OD-GLT-09",
    "direction": "S",
-   "position": "P3",
+   "position": "P4",
    "dic": false,
    "note": "",
+   "number": 10
+  },
+  {
+   "id": "OD-GLT-09-03-W10",
+   "panel": "OD-GLT-09-03",
+   "condition": "OD-GLT-09",
+   "direction": "W",
+   "position": "P3",
+   "dic": false,
+   "note": "v4割付（2026-11-26）で追加",
    "number": 10
   }
  ]
