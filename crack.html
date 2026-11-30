@@ -330,6 +330,14 @@
       specimenListReady = loadSpecimenSelect();
       loadProgress();
       loadMeasurements();
+      // 強度試験の記録から来たとき（?id=）は、そのパネルの「なぞった後」を選んで開く
+      const requestedId = new URLSearchParams(location.search).get('id');
+      if (requestedId) {
+        document.querySelector('input[name="input-method"][value="select"]').checked = true;
+        currentPhase = "after";
+        renderPhaseButtons();
+        specimenListReady.then(() => { if (allSpecimens.some(item => item.specimen_id === requestedId)) selectSpecimen(requestedId); });
+      }
       toggleInputMethod();
       document.getElementById('crack-specimen').addEventListener('change', onSpecimenChanged);
       document.getElementById('picker-show-done').addEventListener('change', renderPicker);

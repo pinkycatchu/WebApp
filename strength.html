@@ -100,8 +100,10 @@
     const QUEUE_KEY = 'strength_queue';
     const CACHE_KEY = 'strength_log_cache';
     const HAND_KEY = 'strength_hand';
-    const STAGES = ["recovery", "shopbot", "detail", "weight", "size"];
-    const STAGE_LABELS = { recovery: "回収", shopbot: "ShopBot加工", detail: "詳細な加工", weight: "重量", size: "寸法" };
+    const STAGES = ["recovery", "crack", "shopbot", "detail", "weight", "size"];
+    const STAGE_LABELS = { recovery: "回収", crack: "割れ撮影", shopbot: "ShopBot加工", detail: "詳細な加工", weight: "重量", size: "寸法" };
+    // 条件の一覧は1行に並べるので短くする
+    const SHORT_LABELS = { recovery: "回収", crack: "割れ", shopbot: "ShopBot", detail: "加工", weight: "重量", size: "寸法" };
     const DETAIL_LABELS = { tab: "タブ取り", compression: "縦圧縮の切り出し", shear: "ブロックせん断の切り出し", moisture: "含水率の切り出し" };
     const ITEM_LABELS = { width: "幅", thickness: "厚さ", length: "長さ" };
     const DATE_UNKNOWN_NOTE = "加工日不明";
@@ -114,9 +116,12 @@
     // "loading"：確認中、"ready"：記録を読めた、"offline"：読めないが前回の記録がある、"unsupported"：GASが古い、"failed"：読めず前回の記録もない
     let logState = "loading";
     let crackPhotos = null;   // 取得できるまで null
+    let crackFaces = null;    // パネルごとの、なぞった後の面の数
+    let backgroundFailed = false;
     let measurements = null;
     let currentCondition = "";
     let openStage = "";
+    let stageChosen = false;
     let storageBroken = false;
 
     window.addEventListener('DOMContentLoaded', async () => {
@@ -139,6 +144,13 @@
       await Promise.all([loadLog(), loadSpecimens()]);
       render();
       flushQueue();
+    });
+
+    // 撮影・移動のページから「戻る」で帰ってくると、前の画面がそのまま出るので読み直す
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      loadBackground();
+      Promise.all([loadLog(), loadSpecimens()]).then(renderAfterBackground);
     });
 
     // ---------- 記録の読み書き ----------
@@ -188,8 +200,23 @@
     }
 
     async function loadBackground() {
-      getJson("get_measurements").then(json => { if (json.status === "success") measurements = json.data; }).catch(() => {});
-      getJson("get_crack_photos").then(json => { if (json.status === "success") crackPhotos = json.data.map(photo => photo.name); }).catch(() => {});
+      backgroundFailed = false;
+      const load = (action, apply) => getJson(action).then(json => {
+        if (json.status !== "success") throw new Error(json.message);
+        apply(json.data);
+      }).catch(() => { backgroundFailed = true; }).then(renderAfterBackground);
+      load("get_measurements", data => { measurements = data; });
+      load("get_crack_photos", data => {
+        crackPhotos = data.map(photo => photo.name).filter(Boolean);
+        crackFaces = Core.crackFaceCounts(crackPhotos);
+      });
+    }
+
+    // 後から届いた写真の記録で、開いている工程が「次」でなくなることがある。自分で開いた工程は変えない
+    function renderAfterBackground() {
+      if (session || !document.getElementById('view-bulk').classList.contains('hidden')) return;
+      if (currentCondition && !stageChosen) openStage = progressOf(currentCondition).next || "";
+      render();
     }
 
     function makeEntry(target, stage, item, value, note = "") {
@@ -269,7 +296,7 @@
 
     // ---------- 条件の一覧 ----------
     function conditions() { return [...new Set(pieces.map(piece => piece.condition))]; }
-    function progressOf(condition) { return Core.conditionProgress(condition, pieces, latest, specimens); }
+    function progressOf(condition) { return Core.conditionProgress(condition, pieces, latest, specimens, crackFaces); }
     function panelsOf(condition) { return [...new Set(pieces.filter(piece => piece.condition === condition).map(piece => piece.panel))]; }
     function piecesOfPanel(panel) { return pieces.filter(piece => piece.panel === panel); }
 
@@ -306,7 +333,7 @@
             <span class="text-xs font-semibold ${progress.next ? "text-[#3398e1]" : "text-emerald-700"}">${progress.next ? `次：${STAGE_LABELS[progress.next]}` : "✓ すべて済"}</span>
           </div>
           <div class="grid gap-2" style="grid-template-columns:repeat(${stages.length},minmax(0,1fr))">
-            ${stages.map(stage => `<div><p class="text-[10px] text-stone-500 mb-1 truncate">${STAGE_LABELS[stage]} ${progress[stage].done}/${progress[stage].total}</p>${bar(progress[stage].done, progress[stage].total)}</div>`).join("")}
+            ${stages.map(stage => `<div><p class="text-[10px] text-stone-500 mb-1 truncate">${SHORT_LABELS[stage]} ${progress[stage].unknown ? "…" : `${progress[stage].done}/${progress[stage].total}`}</p>${bar(progress[stage].done, progress[stage].total)}</div>`).join("")}
           </div>`;
         button.addEventListener('click', () => openCondition(condition));
         list.appendChild(button);
@@ -316,6 +343,7 @@
     function openCondition(condition) {
       currentCondition = condition;
       openStage = progressOf(condition).next || "";
+      stageChosen = false;
       showView('view-stages');
       render();
     }
@@ -328,6 +356,7 @@
       list.innerHTML = "";
       STAGES.filter(stage => progress[stage].total).forEach(stage => {
         const { done, total } = progress[stage];
+        const unknown = Boolean(progress[stage].unknown) && done < total;
         const finished = done === total;
         const card = document.createElement('div');
         card.className = "bg-white rounded-[10px] border shadow-[0_4px_16px_rgba(0,0,0,0.05)] " + (stage === progress.next ? "border-[#3398e1]" : "border-stone-200");
@@ -337,14 +366,14 @@
         head.innerHTML = `
           <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${finished ? "bg-emerald-100 text-emerald-700" : stage === progress.next ? "bg-[#3ba6f1] text-white" : "bg-stone-100 text-stone-500"}">${finished ? "✓" : STAGES.indexOf(stage) + 1}</span>
           <span class="flex-1 font-semibold text-stone-950">${STAGE_LABELS[stage]}</span>
-          <span class="text-sm text-stone-500">${done}/${total}${stage === "weight" || stage === "size" ? "体" : stage === "detail" ? "" : "枚"}</span>`;
+          <span class="text-sm text-stone-500">${unknown ? (backgroundFailed ? "確認できません" : "確認中…") : `${done}/${total}`}${unknown ? "" : stage === "weight" || stage === "size" ? "体" : stage === "detail" ? "" : "枚"}</span>`;
         head.setAttribute('aria-expanded', String(openStage === stage));
-        head.addEventListener('click', () => { openStage = openStage === stage ? "" : stage; renderStages(); });
+        head.addEventListener('click', () => { openStage = openStage === stage ? "" : stage; stageChosen = true; renderStages(); });
         card.appendChild(head);
         if (openStage === stage) {
           const body = document.createElement('div');
           body.className = "px-4 pb-4";
-          ({ recovery: renderRecovery, shopbot: renderShopbot, detail: renderDetail, weight: renderMeasure, size: renderMeasure })[stage](body, stage);
+          ({ recovery: renderRecovery, crack: renderCrack, shopbot: renderShopbot, detail: renderDetail, weight: renderMeasure, size: renderMeasure })[stage](body, stage);
           card.appendChild(body);
         }
         list.appendChild(card);
@@ -376,6 +405,30 @@
       });
     }
 
+    // 割れ撮影は、写真の記録から自動で済になる。加工前の重量も同じページで測るので、ここで一緒に知らせる
+    function renderCrack(body) {
+      body.className += " space-y-2";
+      if (backgroundFailed) {
+        const retry = document.createElement('button');
+        retry.type = "button";
+        retry.className = "w-full rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold";
+        retry.textContent = "写真と重量の記録を読み直す";
+        retry.addEventListener('click', () => { loadBackground(); render(); });
+        body.appendChild(retry);
+      }
+      const waiting = backgroundFailed ? "確認できません" : "確認中…";
+      panelsOf(currentCondition).forEach(panel => {
+        const cut = latest.has(Core.keyOf(panel, "shopbot"));
+        const faces = crackFaces === null ? null : crackFaces[panel] || 0;
+        const done = cut || (faces !== null && faces >= Core.CRACK_FACES);
+        const weight = measurements === null ? waiting : hasWeightBeforeCutting(panel) ? "✓" : "未";
+        const text = cut ? "✓ 加工済み" : `${faces === null ? waiting : `${done ? "✓ " : ""}${faces}/${Core.CRACK_FACES}面`}・重量 ${weight}　撮影へ →`;
+        const button = actionButton(panel, done ? text : "", () => { if (!cut) location.href = `crack.html?id=${encodeURIComponent(panel)}`; });
+        button.lastElementChild.textContent = text;
+        body.appendChild(button);
+      });
+    }
+
     async function toggleProcess(panel, stage, item, label) {
       if (!(await requireInput())) return;
       const entry = latest.get(Core.keyOf(panel, stage, item));
@@ -392,24 +445,22 @@
       if (await record([makeEntry(panel, stage, item, "1")])) render();
     }
 
+    // CCは調湿せずに撮るので、撮影を始めた日以降の重量でもよい
+    function hasWeightBeforeCutting(panel) {
+      const firstPhoto = (crackPhotos || []).filter(name => name.startsWith(`${panel}_crack_`))
+        .map(name => (name.match(/_(\d{8})_\d{6}\./) || [])[1]).filter(Boolean).sort()[0];
+      return measurements.some(row => row.specimen_id === panel && (window.isConditionedMeasurement(row) ||
+        (panel.startsWith("CC-") && firstPhoto && String(row["測定日時"]).slice(0, 10).replace(/\//g, '') >= firstPhoto)));
+    }
+
     // 割れ写真と、加工前の重量（調湿後。CCは調湿せずに撮るので、撮影を始めた日以降の重量でもよい）
     function warningsBeforeCutting(panel) {
       if (!Core.needsRecovery(currentCondition)) return [];
       const warnings = [];
       if (crackPhotos === null) warnings.push("割れ写真がそろっているか確認できません（読み込み中か、通信できません）");
-      else {
-        const faces = new Set(crackPhotos.filter(name => name.startsWith(`${panel}_crack_`) && name.includes('_after_')).map(name => name.split('_')[2]));
-        if (faces.size < 5) warnings.push(`割れ写真（なぞった後）が ${faces.size}/5面です`);
-      }
+      else if ((crackFaces[panel] || 0) < Core.CRACK_FACES) warnings.push(`割れ写真（なぞった後）が ${crackFaces[panel] || 0}/${Core.CRACK_FACES}面です`);
       if (measurements === null) warnings.push("加工前の重量を確認できません（読み込み中か、通信できません）");
-      else {
-        const rows = measurements.filter(row => row.specimen_id === panel);
-        const firstPhoto = (crackPhotos || []).filter(name => name.startsWith(`${panel}_crack_`))
-          .map(name => (name.match(/_(\d{8})_\d{6}\./) || [])[1]).filter(Boolean).sort()[0];
-        const recorded = rows.some(row => window.isConditionedMeasurement(row) ||
-          (panel.startsWith("CC-") && firstPhoto && String(row["測定日時"]).slice(0, 10).replace(/\//g, '') >= firstPhoto));
-        if (!recorded) warnings.push("加工前の重量（調湿後）が記録されていません");
-      }
+      else if (!hasWeightBeforeCutting(panel)) warnings.push("加工前の重量（調湿後）が記録されていません");
       return warnings;
     }
 

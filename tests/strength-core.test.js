@@ -103,3 +103,33 @@ test('送信待ちとシートの記録は entry_id で重ねない', () => {
   const a = entry('x', 'weight', '', '1'), b = entry('y', 'weight', '', '2');
   assert.deepEqual(core.mergeLog([a], [a, b]).map(e => e.entry_id), [a.entry_id, b.entry_id]);
 });
+
+test('割れ撮影は回収とShopBotの間。なぞった後の5面で済', () => {
+  const at = (faces, log = [], specimens = DONE) => core.conditionProgress('OD-CLT-09', PIECES, core.latestEntries(log), specimens, faces);
+  assert.equal(at({}, [], []).next, 'recovery');
+  assert.deepEqual(at({ 'A-01': 5, 'A-02': 4 }).crack, { done: 1, total: 2, unknown: false });
+  assert.equal(at({ 'A-01': 5, 'A-02': 4 }).next, 'crack');
+  assert.equal(at({ 'A-01': 5, 'A-02': 5 }).next, 'shopbot');
+});
+
+test('加工済みのパネルは、写真がなくても割れ撮影を求めない（もう撮れない）', () => {
+  const log = [entry('A-01', 'shopbot', '', '1'), entry('A-02', 'shopbot', '', '1')];
+  const progress = core.conditionProgress('OD-CLT-09', PIECES, core.latestEntries(log), DONE, {});
+  assert.deepEqual([progress.crack.done, progress.next], [2, 'detail']);
+});
+
+test('写真の一覧を読めていない間は、未撮影と決めつけない', () => {
+  const progress = core.conditionProgress('OD-CLT-09', PIECES, new Map(), DONE, null);
+  assert.deepEqual([progress.crack.unknown, progress.next], [true, 'shopbot']);
+});
+
+test('暴露なしの条件は割れ撮影が不要', () => {
+  const pieces = [{ ...piece('NE-1-S1', 'NE-1', '支圧', 'S'), condition: 'NE-CLT' }];
+  assert.equal(core.conditionProgress('NE-CLT', pieces, new Map(), [], {}).crack.total, 0);
+});
+
+test('面の数え方：なぞった後だけ、同じ面の撮り直しは1面、似たIDを混ぜない', () => {
+  const names = ['A-01_crack_top_after_1.jpg', 'A-01_crack_top_after_2.jpg', 'A-01_crack_sideA_before_1.jpg',
+                 'A-01_crack_sideB_after_1.jpg', 'A-011_crack_sideC_after_1.jpg'];
+  assert.deepEqual(core.crackFaceCounts(names), { 'A-01': 2, 'A-011': 1 });
+});

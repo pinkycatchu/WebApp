@@ -39,7 +39,20 @@
 
   function needsRecovery(condition) { return !condition.startsWith("NE-"); }
 
-  function conditionProgress(condition, allPieces, latest, specimens) {
+  const CRACK_FACES = 5;
+
+  // 割れ写真のファイル名（試験体ID_crack_面_段階_日時）から、なぞった後の面の数をパネルごとに数える
+  function crackFaceCounts(names) {
+    const faces = {};
+    names.forEach(name => {
+      const match = String(name).match(/^(.+)_crack_([^_]+)_after_/);
+      if (match) (faces[match[1]] = faces[match[1]] || new Set()).add(match[2]);
+    });
+    return Object.fromEntries(Object.entries(faces).map(([panel, set]) => [panel, set.size]));
+  }
+
+  // crackFaces は crackFaceCounts の結果。写真の一覧を読めていない間は null（未撮影と決めつけない）
+  function conditionProgress(condition, allPieces, latest, specimens, crackFaces = null) {
     const pieces = allPieces.filter(piece => piece.condition === condition);
     const panels = [...new Set(pieces.map(piece => piece.panel))];
     const piecesOf = panel => pieces.filter(piece => piece.panel === panel);
@@ -50,14 +63,18 @@
     const progress = {
       recovery: count(needsRecovery(condition) ? panels : [],
         panel => statusOf(panel) === "暴露終了" || latest.has(keyOf(panel, "shopbot"))),
+      // 加工したパネルはもう撮れないので、写真がなくても求めない
+      crack: { ...count(needsRecovery(condition) ? panels : [],
+        panel => latest.has(keyOf(panel, "shopbot")) || Boolean(crackFaces && crackFaces[panel] >= CRACK_FACES)),
+        unknown: crackFaces === null },
       shopbot: count(panels, panel => latest.has(keyOf(panel, "shopbot"))),
       detail: count(details, key => latest.has(key)),
       weight: count(pieces.filter(piece => needsWeight(piece.test)), piece => latest.has(keyOf(piece.id, "weight"))),
       size: count(pieces.filter(piece => sizeItems(piece.test).length),
         piece => sizeItems(piece.test).every(item => latest.has(keyOf(piece.id, "size", item)))),
     };
-    progress.next = ["recovery", "shopbot", "detail", "weight", "size"]
-      .find(stage => progress[stage].done < progress[stage].total) || null;
+    progress.next = ["recovery", "crack", "shopbot", "detail", "weight", "size"]
+      .find(stage => !progress[stage].unknown && progress[stage].done < progress[stage].total) || null;
     return progress;
   }
 
@@ -94,5 +111,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, detailItems, latestEntries, needsRecovery, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFaceCounts, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });
