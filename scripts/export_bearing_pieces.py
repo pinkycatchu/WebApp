@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from export_strength_pieces import EXCLUDED_CONDITIONS
+
 SOURCE = Path(r"L:\My Drive\Labo\Master_Thesis\data\Strength_Test\試験片一覧.xlsx")
 OUTPUT = Path(__file__).resolve().parents[1] / "data" / "bearing_pieces.json"
 COLUMNS = {"試験片ID": "id", "暴露試験体ID": "panel", "条件": "condition", "加力方向": "direction",
@@ -30,7 +32,7 @@ def main() -> None:
         sys.exit(f"{SOURCE.name} が Excel で開かれています（{lock_file.name}）。閉じてから実行してください。")
 
     table = pd.read_excel(SOURCE, sheet_name="支圧", dtype=str)[list(COLUMNS)].rename(columns=COLUMNS).fillna("")
-    table = table[table["id"] != ""]
+    table = table[(table["id"] != "") & ~table["condition"].isin(EXCLUDED_CONDITIONS)]
     table["dic"] = table["dic"] == "○"
 
     def number_of(piece_id: str) -> int:

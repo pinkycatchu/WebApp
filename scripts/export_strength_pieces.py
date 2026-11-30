@@ -17,6 +17,10 @@ import pandas as pd
 
 SOURCE = Path(r"L:\My Drive\Labo\Master_Thesis\data\Strength_Test\試験片一覧.xlsx")
 OUTPUT = Path(__file__).resolve().parents[1] / "data" / "strength_pieces.json"
+# アプリの対象から外す条件。xlsxの行と Strength_Log の記録は残るので、ここから消して書き出し直せば元に戻る
+EXCLUDED_CONDITIONS = {
+    "NE-CLT（追加）": "時間が足りないため取りやめ（2026-11-30 矢野さん）。CC-CLT-12-01〜03",
+}
 SHEETS = ["支圧", "縦圧縮", "ブロックせん断", "含水率"]
 
 
@@ -30,6 +34,8 @@ def main() -> None:
     for sheet in SHEETS:
         table = pd.read_excel(SOURCE, sheet_name=sheet, dtype=str).fillna("")
         for _, row in table[table["試験片ID"] != ""].iterrows():
+            if row["条件"] in EXCLUDED_CONDITIONS:
+                continue
             panel = row["暴露試験体ID"]
             pieces.append({
                 "id": row["試験片ID"], "panel": panel, "condition": row["条件"], "test": sheet,
