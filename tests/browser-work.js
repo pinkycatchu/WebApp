@@ -9,6 +9,9 @@ async function run() {
   const results = [];
   const check = (name, actual, expected) => results.push(JSON.stringify(actual) === JSON.stringify(expected) ? `ok ${name}` : `NG ${name}: ${JSON.stringify(actual)}`);
   const keepLocal = ['pending_submissions', 'strength_queue'].map(key => [key, localStorage.getItem(key)]);
+  // 撮った写真が裏で本物へ送られないよう、送信を止めておく（模擬の送信は force で明示的に呼ぶ）
+  const keepPause = sessionStorage.getItem('photo_queue_pause');
+  sessionStorage.setItem('photo_queue_pause', '1');
   const keepSession = ['work_task', 'work_shots', 'work_photo_cache'].map(key => [key, sessionStorage.getItem(key)]);
   keepLocal.forEach(([key]) => localStorage.removeItem(key));
   keepSession.forEach(([key]) => sessionStorage.removeItem(key));
@@ -32,7 +35,7 @@ async function run() {
     win.showConfirm = async message => { win.dialogs.push(message); return typeof win.answer === 'function' ? win.answer(message) : win.answer; };
     win.fetch = async (url, options) => {
       if (!options || options.method !== 'POST') return real(url, options);
-      const body = JSON.parse(options.body); delete body.password; delete body.base64Data;
+      const body = JSON.parse(options.body); delete body.password; if (body.base64Data) { body.bytes = body.base64Data.length; delete body.base64Data; }
       if (server.mode === 'net') throw new Error('net');
       posts.push(body);
       if (server.mode === 'reject') return { json: async () => ({ status: 'error', message: '模擬エラー' }) };
@@ -48,15 +51,19 @@ async function run() {
   };
   const ev = code => frame.contentWindow.eval(code);
   const visible = id => !frame.contentDocument.getElementById(id).classList.contains('hidden');
+  // 続けて撮る：押して、枚数か画面が変わるまで待つ
   const shoot = async () => {
     if (!await until(() => visible('camera-overlay') && ev('liveStream'), 8000)) return 'no camera';
     await wait(300);
     const title = frame.contentDocument.getElementById('camera-title').textContent;
+    const before = ev('batch.map(shot => shot.url).join()');
     ev('takeLivePhoto()');
-    if (!await until(() => visible('review-overlay'), 8000)) return 'no review';
+    await until(() => ev('batch.map(shot => shot.url).join()') !== before || visible('review-overlay'), 8000);
+    await wait(100);
     return title;
   };
-  const save = () => ev('saveReviewedPhoto()');
+  const queued = () => frame.contentWindow.PhotoQueue.names();
+  const bare = name => name.replace(/_\d{8}_\d{6}\.jpg$/, '');
   const at = page => frame.contentWindow.location.pathname.endsWith(page);
   try {
     // ---------- 作業ページ ----------
@@ -94,35 +101,67 @@ async function run() {
     check('割れ：渡したパネルと段階で開く', [ev('currentTargetId()'), ev('currentPhase')], ['OD-CLT-09-01', 'after']);
     const hidden = selector => frame.contentWindow.getComputedStyle(frame.contentDocument.querySelector(selector)).display === 'none';
     check('割れ：選ぶ欄・メニューを隠す', ['#select-section', '#weight-section', '#mode-tabs', 'body > header', '#global-bottom-nav', '#sequence-area'].map(hidden), Array(6).fill(true));
+    if ((await queued()).length) throw new Error('この端末に未送信の写真があるので、通し確認をしません');
     posts.length = 0; ev('startWork()');
     const titles = [];
-    for (let i = 0; i < 5; i++) {
-      titles.push(await shoot());
-      if (i === 1) { server.mode = 'net'; await save(); await until(() => visible('review-overlay')); check('割れ：保存に失敗したら写真を残して進まない', [visible('review-overlay'), ev('sequence.index')], [true, 1]); server.mode = 'ok'; }
-      if (i === 4) ev('answer = true');
-      await save();
-    }
-    check('割れ：5面を正しい名前で保存', posts.map(post => post.filename.replace(/_\d{8}_\d{6}\.jpg$/, '')), ['top', 'sideA', 'sideB', 'sideC', 'sideD'].map(face => `OD-CLT-09-01_crack_${face}_after`));
+    for (let i = 0; i < 2; i++) titles.push(await shoot());
+    check('割れ：1枚ごとに止まらず、カメラを開いたまま次の面へ', [visible('camera-overlay'), ev('batch.length'), ev('currentFace.code'), posts.length], [true, 2, 'sideB', 0]);
+    ev('answer = message => !message.includes("この写真を使いますか")'); ev('takeLivePhoto()'); await wait(1500);
+    check('割れ：画質の警告で使わないを選ぶと、同じ面を撮り直す', [ev('batch.length'), ev('currentFace.code'), ev('dialogs.at(-1).includes("解像度")')], [2, 'sideB', true]);
+    ev('answer = true');
+    for (let i = 2; i < 5; i++) titles.push(await shoot());
+    check('割れ：5面撮ると一覧が出て、カメラは閉じる', [visible('batch-overlay'), visible('camera-overlay'), ev('liveStream'), frame.contentDocument.querySelectorAll('#batch-list > div').length], [true, false, null, 5]);
     check('割れ：カメラの画面に対象が出ている', titles.every(title => title.startsWith('OD-CLT-09-01 ')), true);
+    const urls = ev('batch.map(shot => shot.url)');
+    frame.contentDocument.querySelectorAll('[data-retake]')[1].click(); await shoot();
+    const after = ev('batch.map(shot => shot.url)');
+    check('割れ：一覧から1枚だけ撮り直せる', [after.map((url, i) => url === urls[i]), ev('batch[1].face.code'), visible('batch-overlay')], [[true, false, true, true, true], 'sideA', true]);
+    frame.contentDocument.querySelectorAll('[data-retake]')[0].click(); await until(() => ev('liveStream')); ev('cancelCamera()');
+    check('割れ：撮り直しをやめても、撮った写真は残る', [visible('batch-overlay'), ev('batch.length'), at('crack.html')], [true, 5, true]);
+    frame.contentDocument.querySelector('[data-zoom]').click(); await wait(300);
+    check('割れ：等倍で見られる', [visible('zoom-overlay'), frame.contentDocument.getElementById('zoom-image').clientWidth > 412], [true, true]);
+    ev('closeZoom()');
+    ev('answer = false'); await ev('discardBatch()');
+    check('割れ：捨てるのを断れば残る', ev('batch.length'), 5);
+    const realAdd = frame.contentWindow.PhotoQueue.add;
+    frame.contentWindow.PhotoQueue.add = async () => { throw new Error('quota'); };
+    await ev('saveBatch()');
+    check('割れ：端末に残せなければ、一覧に残して進まない', [visible('batch-overlay'), ev('batch.length'), (await queued()).length], [true, 5, 0]);
+    frame.contentWindow.PhotoQueue.add = realAdd;
+    ev('answer = true'); await ev('saveBatch()');
+    check('割れ：正しい名前で端末に残り、送信を待たない', [(await queued()).map(bare), posts.length], [['top', 'sideA', 'sideB', 'sideC', 'sideD'].map(face => `OD-CLT-09-01_crack_${face}_after`), 0]);
     check('割れ：次のパネルは確認してから。カメラは勝手に開かない', [ev('currentTargetId()'), visible('camera-overlay'), at('crack.html')], ['OD-CLT-09-02', false, true]);
-    ev('startWork()'); await shoot(); await save(); await until(() => ev('liveStream'));
-    ev('cancelCamera()');
-    check('割れ：途中でやめても作業に戻る', await until(() => at('strength.html')), true);
+    ev('startWork()'); await shoot(); await until(() => ev('liveStream')); ev('cancelCamera()');
+    check('割れ：途中でやめると、撮った分の一覧が出る', [visible('batch-overlay'), ev('batch.length')], [true, 1]);
+    await ev('saveBatch()');
+    check('割れ：途中まで保存したら、残りの面を撮れる状態で止まる', [at('crack.html'), frame.contentDocument.getElementById('work-start').textContent], [true, '残りの4面を続けて撮る']);
+    ev('startWork()'); await until(() => ev('liveStream')); ev('cancelCamera()');
+    check('割れ：1枚も撮らずにやめると作業に戻る', await until(() => at('strength.html')), true);
     await until(() => frame.contentDocument.readyState === 'complete' && ev("typeof renderCrack === 'function'")); mock();
     await until(() => ev("currentCondition === 'OD-CLT-09' && crackFaces !== null"));
     check('割れ：戻った直後から、撮った分を数える', [ev("openStage"), ev("crackFaces['OD-CLT-09-01']"), ev("crackFaces['OD-CLT-09-02']")], ['crack', 5, 1]);
+    check('作業：未送信の枚数を出す', frame.contentDocument.getElementById('sync-status').textContent.includes('6枚'), true);
+    await until(() => ev('measurements !== null'));
+    check('作業：未送信があるパネルは、ShopBotの前に知らせる', ev("warningsBeforeCutting('OD-CLT-09-01').some(text => text.includes('割れ写真 5枚がまだ送信されていません'))"), true);
+    // ---------- 裏の送信（模擬） ----------
+    posts.length = 0; server.mode = 'net'; await frame.contentWindow.PhotoQueue.flush({ force: true });
+    check('送信：電波がなければ全部残る', (await queued()).length, 6);
+    server.mode = 'ok'; await frame.contentWindow.PhotoQueue.flush({ force: true });
+    check('送信：送ろうとした直後の1枚は待ち、ほかは送る', [(await queued()).map(bare), posts.length, posts.every(post => post.action === 'upload_photo' && post.bytes > 1000 && post.contentType === 'image/jpeg')], [['OD-CLT-09-01_crack_top_after'], 5, true]);
 
     // ---------- 木口撮影 ----------
     await until(() => ev('logState') !== 'loading');
-    ev("openCapture({ kind: 'koguchi', ids: ['OD-CLT-09-01-S1', 'OD-CLT-09-01-S2'] })");
+    ev("openCapture({ kind: 'koguchi', ids: ['OD-CLT-09-01-S1', 'OD-CLT-09-01-S2', 'OD-CLT-09-02-S5'] })");
     await until(() => at('crack.html')); await until(() => ev("typeof renderWork === 'function'") && frame.contentDocument.readyState === 'complete'); mock();
-    await until(() => ev("currentTargetId() === 'OD-CLT-09-01-S1' && koguchiApiReady"));
+    await until(() => ev("currentTargetId() === 'OD-CLT-09-01-S1'"));
     posts.length = 0; ev('startWork()');
-    const first = await shoot(); await save();
-    const second = await shoot();
-    check('木口：保存すると次の試験片のカメラが開く', [first.split(' ')[0], second.split(' ')[0]], ['OD-CLT-09-01-S1', 'OD-CLT-09-01-S2']);
-    await save();
-    check('木口：正しい名前で保存', posts.map(post => post.filename.replace(/_\d{8}_\d{6}\.jpg$/, '')), ['OD-CLT-09-01-S1_koguchi_bearing', 'OD-CLT-09-01-S2_koguchi_bearing']);
+    const first = await shoot(), second = await shoot();
+    check('木口：撮ると、カメラを開いたまま次の試験片へ', [first.split(' ')[0], second.split(' ')[0], visible('batch-overlay')], ['OD-CLT-09-01-S1', 'OD-CLT-09-01-S2', true]);
+    check('木口：1回に撮るのは同じパネルの分だけ', ev('plan.length'), 2);
+    await ev('saveBatch()');
+    check('木口：正しい名前で端末に残る', (await queued()).map(bare).filter(name => name.includes('koguchi')), ['OD-CLT-09-01-S1_koguchi_bearing', 'OD-CLT-09-01-S2_koguchi_bearing']);
+    check('木口：残りがあれば次のパネルの先頭を選んで待つ', [ev('currentTargetId()'), visible('camera-overlay')], ['OD-CLT-09-02-S5', false]);
+    ev('startWork()'); await shoot(); await ev('saveBatch()');
     check('木口：全部撮ると作業に戻る', await until(() => at('strength.html')), true);
 
     // ---------- 壊れた呼び出し ----------
@@ -140,12 +179,33 @@ async function run() {
     await until(() => ev("currentTargetId() === 'CS-CLT-09-01'"));
     check('今までの撮影ページは選ぶ欄もメニューも出る', ['#select-section', '#weight-section', '#mode-tabs', 'body > header', '#checklist-section'].map(hidden), Array(5).fill(false));
     check('今までの撮影ページに「作業に戻る」は出ない', hidden('#work-bar'), true);
-    ev('startCapture(FACES[0], "live")'); await shoot(); posts.length = 0; await save();
-    check('今までの撮影ページで1面だけ保存でき、勝手に進まない', [posts.length, at('crack.html'), visible('camera-overlay')], [1, true, false]);
+    ev('startCapture(FACES[0], "live")'); await until(() => ev('liveStream')); await wait(300); ev('takeLivePhoto()'); await until(() => visible('review-overlay'));
+    posts.length = 0; await ev('saveReviewedPhoto()');
+    check('今までの撮影ページは、その場で送って1面だけ保存する', [posts.length, bare(posts[0].filename), at('crack.html'), visible('camera-overlay')], [1, 'CS-CLT-09-01_crack_top_after', true, false]);
+
+    // ---------- 寸法の図 ----------
+    await load('strength.html?conditions=OD-CLT-06&stage=size');
+    await until(() => ev("currentCondition === 'OD-CLT-06' && logState === 'ready'")); await wait(200);
+    await ev("startEntry('size', false)");
+    const where = () => frame.contentDocument.getElementById('entry-where').textContent;
+    const colored = () => frame.contentDocument.querySelectorAll('#entry-figure line[marker-start]').length;
+    const seen = [];
+    for (const item of [0, 1, 2]) { ev(`moveTo(0, ${item})`); seen.push([where(), colored()]); }
+    check('寸法：測る辺を1つだけ図と言葉で示す', seen, [['幅：半孔を横切る', 1], ['厚さ：半孔に沿って', 1], ['長さ：半孔の面→反対の面', 1]]);
+    const texts = ev("[...new Set(pieces.filter(p => Core.sizeItems(p.test).length).map(p => p.test))].flatMap(test => Core.sizeItems(test).map(item => [test, item, DimensionGuide.label(test, item)[1], DimensionGuide.svg(test, item).length > 500]))");
+    check('寸法：どの試験のどの項目にも、図と説明がある', texts.every(row => row[2] && row[3]) && texts.length, 8);
+    ev('closeEntry()');
   } catch (error) {
     results.push('NG 例外: ' + error.stack);
   } finally {
+    // 通し確認で作った写真だけを、端末の保存先から消す
+    try {
+      const db = await new Promise((resolve, reject) => { const r = indexedDB.open('photo_queue', 1); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+      await new Promise(resolve => { const tx = db.transaction('photos', 'readwrite'); const photos = tx.objectStore('photos'); photos.getAllKeys().onsuccess = event => event.target.result.filter(key => /^OD-CLT-09-0[12]/.test(key)).forEach(key => photos.delete(key)); tx.oncomplete = resolve; tx.onabort = resolve; });
+      db.close();
+    } catch (error) { results.push('NG 後片付け: ' + error); }
     if (frame) frame.remove();
+    if (keepPause === null) sessionStorage.removeItem('photo_queue_pause');
     keepLocal.forEach(([key, value]) => value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value));
     keepSession.forEach(([key, value]) => value === null ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, value));
   }

@@ -7,9 +7,28 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261130w"></script>
+  <script src="strength-core.js?v=20261130x"></script>
+  <script src="photo-queue.js?v=20261130x"></script>
+  <script src="dimension-guide.js?v=20261130x"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
+    /* 寸法は図を出すので、番号と値を少し小さくする */
+    #entry.with-guide #entry-label { font-size: 2rem; line-height: 1.1; }
+    #entry.with-guide #entry-value { font-size: 2.75rem; line-height: 1.1; }
+    #entry.with-guide #entry-value-row { margin-top: .25rem; }
+    /* 入りきらないときも、上（番号）が切れて読めなくならないようにする */
+    #entry > :nth-child(2) { justify-content: safe center; }
+    #entry.with-guide #entry-figure { height: 16vh; }
+    #entry.with-guide #entry-choose { margin-top: 0; }
+    #entry.with-guide #keypad-grid button { padding-top: 1.5vh; padding-bottom: 1.5vh; }
+    #entry.with-guide #keypad > :last-child button { padding-top: .75rem; padding-bottom: .75rem; }
+    @media (max-height: 800px) {
+      #entry.with-guide #entry-detail, #entry.with-guide #entry-where-note { display: none; }
+      #entry.with-guide #entry-figure { height: 15vh; }
+      #entry.with-guide #entry-items button { padding-top: .25rem; padding-bottom: .25rem; }
+      #entry.with-guide #keypad-grid button { padding: .35rem 0; font-size: 1.5rem; }
+      #entry.with-guide #keypad > :last-child button { padding-top: .5rem; padding-bottom: .5rem; }
+    }
     /* 横画面など高さが低いときは、試験片の番号が隠れて取り違えないよう、番号とキーを左右に並べる */
     @media (max-height: 540px) {
       #entry:not(.hidden) { display: grid; grid-template: auto 1fr / 1fr 1fr; }
@@ -21,11 +40,13 @@
       #entry-value { font-size: 2.5rem; line-height: 1.1; }
       #entry-items, #entry-items + p { margin-top: .25rem; }
       #entry-items button { padding: .25rem .6rem; }
+      #entry.with-guide #entry-figure { height: 24vh; }
+      #entry.with-guide #entry-detail, #entry.with-guide #entry-choose, #entry.with-guide #entry-where-note { display: none; }
     }
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261130w"></script>
+  <script src="header.js?v=20261130x"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -69,8 +90,13 @@
         <span id="entry-detail" class="block text-xs text-stone-500"></span>
         <span id="entry-choose" class="block text-xs text-[#3398e1] font-semibold mt-1">番号を選ぶ ▾</span>
       </button>
-      <div id="entry-items" class="flex justify-center gap-2 mt-3"></div>
-      <p class="mt-3"><span id="entry-value" class="text-6xl font-medium text-stone-950"></span> <span id="entry-unit" class="text-xl text-stone-500"></span></p>
+      <div id="entry-items" class="flex justify-center gap-2 mt-2"></div>
+      <div id="entry-guide" class="hidden mt-1">
+        <div id="entry-figure" class="h-[19vh] max-h-44"></div>
+        <p id="entry-where" class="text-base font-bold"></p>
+        <p id="entry-where-note" class="text-xs text-stone-500"></p>
+      </div>
+      <p id="entry-value-row" class="mt-3"><span id="entry-value" class="text-6xl font-medium text-stone-950"></span> <span id="entry-unit" class="text-xl text-stone-500"></span></p>
       <p id="entry-previous" class="text-xs text-stone-500 mt-1 h-4"></p>
     </div>
     <div id="keypad" class="w-[84%] max-w-md px-3 pb-3">
@@ -124,6 +150,8 @@
     let crackFaces = null;    // パネルごとの、なぞった後の面の数
     let crackFacesBefore = null;
     let koguchiNames = null;
+    let unsentPhotos = [];        // 端末に残っていて、まだ送っていない写真
+    let photoStatus = { names: [], error: '', sending: false };
     let conditionFilter = null;   // ホームの「やること」から来たときの、条件の絞り込み
     let requestedStage = "";
     const collecting = new Set();  // 回収の工程で選んでいるパネル
@@ -148,7 +176,13 @@
         document.getElementById('condition-list').innerHTML = '<p class="text-sm text-red-600">試験片の一覧を読み込めませんでした。</p>';
         return;
       }
+      try { unsentPhotos = await window.PhotoQueue.names(); } catch (e) { /* 端末の保存先が使えないだけ */ }
       usePhotoCache();
+      window.PhotoQueue.onChange(status => {
+        photoStatus = status;
+        unsentPhotos = status.names;
+        renderSync();
+      });
       render();
       flushPendingSubmissions();
       window.addEventListener('online', flushPendingSubmissions);
@@ -250,7 +284,7 @@
     }
 
     function applyPhotos({ crack, koguchi }, fresh = true) {
-      const shots = readSession(SHOTS_KEY) || [];
+      const shots = [...new Set([...(readSession(SHOTS_KEY) || []), ...unsentPhotos])];
       const isKoguchi = name => name.includes("_koguchi_");
       let pending = shots;
       if (crack) {
@@ -341,6 +375,8 @@
       else if (waiting) { text = `送信待ち ${waiting}件${flushError ? `（${flushError}）` : "…"}。端末には残っています。`; alarming = Boolean(flushError) && flushError !== "通信できません"; }
       else if (logState === "offline") text = "記録を読み込めないので、この端末に残っている前回の記録を表示しています。";
       else if (logState === "loading") text = "記録を読み込み中...";
+      const photos = photoStatus.names.length ? `${text ? "　" : ""}写真の${photoStatus.sending ? "送信中" : "送信待ち"} ${photoStatus.names.length}枚${photoStatus.error ? `（${photoStatus.error}）` : ""}。端末には残っています。` : "";
+      text += photos;
       status.textContent = text;
       status.className = (text ? "" : "hidden ") + "mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border " +
         (alarming ? "text-red-700 bg-red-50 border-red-200" : "text-[#3398e1] bg-[#c1e1f7]/30 border-[#3398e1]/30");
@@ -725,6 +761,8 @@
     function warningsBeforeCutting(panel) {
       if (!Core.needsRecovery(currentCondition)) return [];
       const warnings = [];
+      const unsent = unsentPhotos.filter(name => name.startsWith(`${panel}_crack_`)).length;
+      if (unsent) warnings.push(`割れ写真 ${unsent}枚がまだ送信されていません（この端末にだけあります）`);
       if (crackPhotos === null) warnings.push("割れ写真がそろっているか確認できません（読み込み中か、通信できません）");
       else if ((crackFaces[panel] || 0) < Core.CRACK_FACES) warnings.push(`割れ写真（なぞった後）が ${crackFaces[panel] || 0}/${Core.CRACK_FACES}面です`);
       if (measurements === null) warnings.push("加工前の重量を確認できません（読み込み中か、通信できません）");
@@ -883,8 +921,19 @@
       document.getElementById('entry-items').innerHTML = items.length < 2 ? "" : items.map((name, index) => {
         const value = entryFor(piece, name);
         const active = index === session.item;
-        return `<button type="button" onclick="moveTo(${session.index}, ${index})" class="rounded-full border px-4 py-2 text-sm font-semibold ${active ? "bg-[#3ba6f1] border-[#3398e1] text-white" : "bg-white border-stone-300 text-stone-700"}">${ITEM_LABELS[name]}${value ? ` ${value.value}` : ""}</button>`;
+        return `<button type="button" onclick="moveTo(${session.index}, ${index})" class="rounded-full border px-4 py-2 text-sm font-semibold ${active ? "text-white border-transparent" : "bg-white border-stone-300 text-stone-700"}" ${active ? `style="background:${window.DimensionGuide.color(name)}"` : ""}>${ITEM_LABELS[name]}${value ? ` ${value.value}` : ""}</button>`;
       }).join("");
+      // どの辺を測るかを、図と言葉の両方で出す（3辺とも約90 mmで、取り違えても値からは気づけないため）
+      const guide = document.getElementById('entry-guide');
+      guide.classList.toggle('hidden', session.stage !== "size");
+      document.getElementById('entry').classList.toggle('with-guide', session.stage === "size");
+      if (session.stage === "size") {
+        const [name, where] = window.DimensionGuide.label(piece.test, item);
+        document.getElementById('entry-figure').innerHTML = window.DimensionGuide.svg(piece.test, item);
+        document.getElementById('entry-where').textContent = `${name}：${where}`;
+        document.getElementById('entry-where').style.color = window.DimensionGuide.color(item);
+        document.getElementById('entry-where-note').textContent = window.DimensionGuide.note(piece.test, item);
+      }
       const value = document.getElementById('entry-value');
       value.textContent = typed || "–";
       value.className = "text-6xl font-medium " + (typed ? (pristine ? "text-stone-400" : "text-stone-950") : "text-stone-300");

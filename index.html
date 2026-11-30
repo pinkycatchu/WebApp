@@ -8,12 +8,13 @@
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="strength-core.js?v=20261130w"></script>
-  <script src="dashboard-core.js?v=20261130w"></script>
+  <script src="strength-core.js?v=20261130x"></script>
+  <script src="dashboard-core.js?v=20261130x"></script>
+  <script src="photo-queue.js?v=20261130x"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261130w"></script>
+  <script src="header.js?v=20261130x"></script>
 
   <main class="container mx-auto px-4 py-6">
 
@@ -163,11 +164,13 @@
     let sources = {};
     const SOURCE_LABELS = { measurements: "重量の記録", photos: "割れ写真", log: "強度試験の記録", koguchi: "木口写真", pieces: "試験片の一覧" };
     let fetchRound = 0;
+    let unsentPhotos = [];  // 端末に残っていて、まだ送っていない写真
 
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 
     window.addEventListener('DOMContentLoaded', () => {
       window.LOCATIONS.forEach(location => document.getElementById('bulk-location').appendChild(new Option(location, location)));
+      window.PhotoQueue.onChange(({ names }) => { unsentPhotos = names; renderTodos(); });
       renderTodos();
       if (window.appPassword) fetchData();
 
@@ -250,7 +253,7 @@
     function todoText(todo) {
       const body = `${todo.count}体`;
       switch (todo.kind) {
-        case "queue": return { title: "送信待ちの記録", sub: `${todo.count}件・この端末に残っています` };
+        case "queue": return { title: "送信待ちの記録", sub: `${todo.count}件${unsentPhotos.length ? `（うち写真${unsentPhotos.length}枚）` : ""}・この端末に残っています` };
         case "collect": return { title: todo.when === "now" ? "回収・取り出し" : `${shortDay(todo.date)} 回収・取り出し`, sub: `${body}・${idSummary(todo.ids)}` };
         case "measure": return { title: todo.when === "now" ? "重量測定" : `${shortDay(todo.date)} 重量測定`, sub: `${body}・${idSummary(todo.ids)}` };
         case "crack": return { title: todo.withWeight ? "割れ撮影・加工前の重量" : "割れ撮影（なぞった後）", sub: `${body}・${idSummary(todo.ids)}` };
@@ -301,10 +304,10 @@
       const known = name => Array.isArray(sources[name]) ? sources[name] : null;
       pieces = known("pieces") || [];
       const todos = Dash.buildTodos({
-        specimens: allSpecimens, measurements: known("measurements"), photoNames: known("photos"),
+        specimens: allSpecimens, measurements: known("measurements"), photoNames: known("photos") && [...new Set([...known("photos"), ...unsentPhotos])],
         // 試験片の一覧がないと、どのパネルが加工済みか分からない
-        log: known("pieces") ? known("log") : null, pieces, koguchiNames: known("pieces") ? known("koguchi") : null,
-        queued: queuedCount('pending_submissions') + queuedCount('strength_queue'), today, isConditioned: window.isConditionedMeasurement,
+        log: known("pieces") ? known("log") : null, pieces, koguchiNames: known("pieces") && known("koguchi") ? [...new Set([...known("koguchi"), ...unsentPhotos])] : null,
+        queued: queuedCount('pending_submissions') + queuedCount('strength_queue') + unsentPhotos.length, today, isConditioned: window.isConditionedMeasurement,
       });
       const names = ["specimens", ...Object.keys(SOURCE_LABELS)];
       const loading = names.some(name => sources[name] === undefined);

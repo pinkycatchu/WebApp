@@ -10,6 +10,7 @@
   <!-- 撮影した写真のレンズ（超広角かどうか）を確かめるためにEXIFを読む -->
   <script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/lite.umd.js"></script>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="photo-queue.js?v=20261130x"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 「作業」から来たとき：対象は渡されているので、選ぶ欄やメニューを隠して撮ることだけに絞る */
@@ -21,13 +22,14 @@
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen pb-12">
 
-  <script src="header.js?v=20261130w"></script>
+  <script src="header.js?v=20261130x"></script>
 
   <main class="container mx-auto px-4 max-w-3xl">
 
     <!-- 撮るもの。カメラ・ガイド枠・水平計・画質の確認・元画質での保存は共通で、選び方と面だけが違う -->
     <!-- 切り替えはページを読み直す（カメラやQR読み取りの状態を持ち越さないため） -->
     <section id="work-bar" class="pt-4 mb-4">
+      <p id="work-queue" class="hidden text-xs font-semibold text-[#3398e1] bg-[#c1e1f7]/30 border border-[#3398e1]/30 rounded-[6px] px-3 py-2 mb-2"></p>
       <button type="button" onclick="backToWork()" class="text-sm text-[#3398e1] font-semibold py-1">← 作業に戻る</button>
       <p id="work-breadcrumb" class="text-xs text-stone-500 mt-1"></p>
       <h2 id="work-target" class="font-display text-3xl text-stone-950 mb-3">読み込み中...</h2>
@@ -208,6 +210,7 @@
       </div>
       <div id="camera-panel" class="flex flex-col items-center justify-center gap-2 px-3 py-2 landscape:w-44 landscape:h-full">
         <p id="camera-title" class="text-white text-sm font-bold text-center"></p>
+        <p id="camera-count" class="text-[#3ba6f1] text-xs font-bold text-center"></p>
         <p id="camera-hint" class="text-white/80 text-xs text-center"></p>
         <div id="camera-buttons" class="flex landscape:flex-col items-center justify-center gap-4">
           <button onclick="cancelCamera()" class="shrink-0 whitespace-nowrap rounded-full border border-white/60 text-white px-4 py-2 text-sm font-semibold">やめる</button>
@@ -231,6 +234,27 @@
           <button onclick="retakePhoto()" class="rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-stone-50">撮り直す</button>
           <button id="review-save" onclick="saveReviewedPhoto()" class="rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-2.5 text-sm font-semibold hover:bg-[#3398e1]">この写真で保存</button>
         </div>
+      </div>
+    </div>
+
+    <!-- 「作業」から続けて撮ったものを、まとめて確かめてから保存する -->
+    <div id="batch-overlay" class="hidden fixed inset-0 bg-stone-50 z-[62] overflow-y-auto">
+      <div class="max-w-2xl mx-auto p-4 pb-28">
+        <h3 class="font-display text-2xl text-stone-950">撮った写真の確認</h3>
+        <p class="text-xs text-stone-500 mb-4">写真を押すと大きく表示します。ピントと線が見えるかを確かめてください。</p>
+        <div id="batch-list" class="grid grid-cols-2 gap-3"></div>
+      </div>
+      <div class="fixed bottom-0 inset-x-0 bg-white border-t border-stone-200 p-3 grid grid-cols-3 gap-2 max-w-2xl mx-auto">
+        <button type="button" onclick="discardBatch()" class="rounded-full border border-stone-300 bg-white px-3 py-3 text-sm font-semibold">捨てる</button>
+        <button type="button" id="batch-save" onclick="saveBatch()" class="col-span-2 rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 font-semibold disabled:opacity-40"></button>
+      </div>
+    </div>
+    <!-- 等倍表示。指で動かして隅まで見られる -->
+    <div id="zoom-overlay" class="hidden fixed inset-0 bg-black z-[64]">
+      <div id="zoom-scroll" class="absolute inset-0 overflow-auto"><img id="zoom-image" alt="撮った写真の等倍表示" class="max-w-none"></div>
+      <div class="absolute bottom-4 inset-x-4 grid grid-cols-2 gap-2">
+        <button type="button" onclick="toggleZoom()" id="zoom-toggle" class="rounded-full bg-black/70 border border-white/60 text-white py-3 text-sm font-semibold">全体を見る</button>
+        <button type="button" onclick="closeZoom()" class="rounded-full bg-black/70 border border-white/60 text-white py-3 text-sm font-semibold">閉じる</button>
       </div>
     </div>
 
@@ -385,7 +409,9 @@
       try { return JSON.parse(sessionStorage.getItem('work_task')); } catch (e) { return null; }
     }
 
-    function backToWork() {
+    async function backToWork() {
+      if (batch.length && !(await window.showConfirm(`保存していない写真が${batch.length}枚あります。捨てて作業に戻りますか？`))) { showBatch(); return; }
+      batch = [];
       closeLiveCamera();
       const task = workTask || readWorkTask() || {};
       const stage = IS_KOGUCHI ? "koguchi" : "crack";
@@ -400,6 +426,13 @@
 
     async function initWork() {
       workTask = readWorkTask();
+      window.PhotoQueue.onChange(({ names, error, sending }) => {
+        const bar = document.getElementById('work-queue');
+        bar.textContent = names.length ? `${sending ? "送信中" : "送信待ち"} ${names.length}枚（端末に残っています。このまま次を撮れます）${error ? `・${error}` : ""}` : "";
+        bar.classList.toggle('hidden', !names.length);
+      });
+      // 保存していない写真があるまま閉じようとしたら、ブラウザに確かめてもらう
+      window.addEventListener('beforeunload', event => { if (batch.length) event.preventDefault(); });
       document.getElementById('work-notes').innerHTML = CHECKLIST_ITEMS.map(item => `<li>${item}</li>`).join("");
       if (!workTask || workTask.kind !== MODE || !Array.isArray(workTask.ids) || !workTask.ids.length) {
         await failWork("撮る対象が分かりません。作業ページから開き直してください。");
@@ -476,11 +509,150 @@
       if (index !== -1) chooseWork(index);
     }
 
-    function startWork() {
+    // ---------- 続けて撮る → まとめて確かめる → 端末に残して裏で送る ----------
+    // batch：撮ったがまだ保存していない写真。plan：この回に撮る { id, face } の順
+    let batch = [];
+    let plan = [];
+    let planIndex = 0;
+    let retakeIndex = -1;   // 一覧から撮り直しているときは、その写真の番号
+
+    async function startWork() {
+      if (!currentTargetId() || workRunning) return;
+      if (IS_KOGUCHI) {
+        // 1回に撮るのは同じパネルの分だけ（一覧で確かめきれる数にし、閉じてしまったときに失う数も抑える）
+        const panelOf = id => (allPieces.find(piece => piece.id === id) || {}).panel;
+        const first = currentTargetId();
+        const rest = workTask.choose ? [] : workTask.ids.slice(workIndex + 1).filter(id => panelOf(id) === panelOf(first) && !shotBearing(id));
+        plan = [first, ...rest].map(id => ({ id, face: KOGUCHI_FACES[0] }));
+      } else {
+        plan = sequenceFaces(currentTargetId()).map(face => ({ id: currentTargetId(), face }));
+      }
+      planIndex = 0;
+      batch = [];
       workRunning = true;
-      if (IS_KOGUCHI) startCapture(KOGUCHI_FACES[0], "live").then(started => { if (started === false) workRunning = false; });
-      else startSequence();
+      await aimAndOpen();
     }
+
+    // 今撮るもの（対象・面）をカメラの画面に出す。カメラが開いていれば開いたまま切り替える
+    async function aimAndOpen() {
+      const { id, face } = retakeIndex >= 0 ? batch[retakeIndex] : plan[planIndex];
+      if (IS_KOGUCHI) { workIndex = workTask.ids.indexOf(id); selectPiece(id); }
+      currentFace = face;
+      renderWork();
+      if (!liveStream) await openLiveCamera();
+      else showCameraTarget();
+      document.getElementById('camera-count').textContent = retakeIndex >= 0 ? "撮り直し" : `${planIndex + 1} / ${plan.length}${IS_KOGUCHI ? "体" : "面"}目`;
+    }
+
+    // 撮った直後。解像度・明るさに問題があればその場で聞き、なければすぐ次へ進む
+    async function takeForBatch(blob, tilt) {
+      const { id, face } = retakeIndex >= 0 ? batch[retakeIndex] : plan[planIndex];
+      const file = new File([blob], "live.jpg", { type: blob.type || "image/jpeg" });
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      try {
+        await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error("写真を読めません")); image.src = url; });
+      } catch (error) {
+        URL.revokeObjectURL(url);
+        await window.showAlert("撮った写真を読めませんでした。もう一度撮ってください。");
+        return;
+      }
+      const problems = [checkResolution(image), checkFileSize(file), checkExposure(image)].filter(check => check.level !== "ok");
+      if (problems.length && !(await window.showConfirm(`⚠️ ${id} / ${face.name}\n\n${problems.map(check => check.text).join('\n')}\n\nこの写真を使いますか？\n（「キャンセル」で撮り直します）`))) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      const extension = file.type === "image/png" ? "png" : "jpg";
+      const shot = { id, face, file, url, tilt, problems, filename: `${photoPrefix(id, face.code, currentPhase)}${timestamp()}.${extension}` };
+      if (retakeIndex >= 0) {
+        URL.revokeObjectURL(batch[retakeIndex].url);
+        batch[retakeIndex] = shot;
+        retakeIndex = -1;
+        showBatch();
+        return;
+      }
+      batch.push(shot);
+      if (navigator.vibrate) navigator.vibrate(40);
+      planIndex++;
+      if (planIndex < plan.length) await aimAndOpen();
+      else showBatch();
+    }
+
+    function showBatch() {
+      retakeIndex = -1;
+      closeLiveCamera();
+      const list = document.getElementById('batch-list');
+      list.innerHTML = "";
+      batch.forEach((shot, index) => {
+        const card = document.createElement('div');
+        card.className = "bg-white rounded-[10px] border border-stone-200 overflow-hidden";
+        card.innerHTML = `<button type="button" data-zoom class="block w-full bg-stone-100"><img src="${shot.url}" alt="" class="w-full h-32 object-contain"></button>
+          <div class="p-2"><p class="text-xs font-bold">${IS_KOGUCHI ? shot.id : shot.face.name}</p>
+          <p class="text-[10px] ${shot.problems.length ? "text-red-600" : "text-stone-500"}">${shot.problems.length ? `⚠️ ${shot.problems.map(check => check.text.split('：')[0]).join('・')}` : shot.tilt || ""}</p>
+          <button type="button" data-retake class="mt-1 w-full rounded-full border border-stone-300 py-1.5 text-xs font-semibold">撮り直す</button></div>`;
+        card.querySelector('[data-zoom]').addEventListener('click', () => openZoom(shot.url));
+        card.querySelector('[data-retake]').addEventListener('click', () => { document.getElementById('batch-overlay').classList.add('hidden'); retakeIndex = index; aimAndOpen(); });
+        list.appendChild(card);
+      });
+      const button = document.getElementById('batch-save');
+      button.disabled = false;
+      button.textContent = `${batch.length}枚を保存${plan.length > batch.length ? `（残り${plan.length - batch.length}）` : ""}`;
+      const overlay = document.getElementById('batch-overlay');
+      overlay.classList.remove('hidden');
+      overlay.scrollTop = 0;
+    }
+
+    function clearBatch() {
+      batch.forEach(shot => URL.revokeObjectURL(shot.url));
+      batch = [];
+      workRunning = false;
+      document.getElementById('batch-overlay').classList.add('hidden');
+    }
+
+    async function discardBatch() {
+      if (!(await window.showConfirm(`保存していない${batch.length}枚を捨てますか？\n\n捨てた写真は元に戻せません。`))) return;
+      clearBatch();
+      renderWork();
+    }
+
+    let isSavingBatch = false;
+    async function saveBatch() {
+      if (isSavingBatch || !batch.length) return;
+      isSavingBatch = true;
+      const button = document.getElementById('batch-save');
+      button.disabled = true;
+      button.textContent = "端末に保存中...";
+      try {
+        await window.PhotoQueue.add(batch.map(shot => ({ filename: shot.filename, blob: shot.file })));
+      } catch (error) {
+        isSavingBatch = false;
+        showBatch();
+        await window.showAlert("端末に保存できませんでした（空き容量不足など）。写真はこの画面に残っています。空きを作って、もう一度「保存」を押してください。");
+        return;
+      }
+      batch.forEach(shot => { rememberShot(shot.filename); uploadedNames.push(shot.filename); });
+      isSavingBatch = false;
+      clearBatch();
+      renderFaceCards();
+      await afterWorkSaved();
+    }
+
+    function openZoom(url) {
+      const image = document.getElementById('zoom-image');
+      image.onload = () => { setZoom(true); };
+      image.src = url;
+      document.getElementById('zoom-overlay').classList.remove('hidden');
+    }
+    let zoomFull = true;
+    function setZoom(full) {
+      zoomFull = full;
+      const image = document.getElementById('zoom-image'), box = document.getElementById('zoom-scroll');
+      image.style.cssText = full ? "" : "width:100%;height:100%;object-fit:contain";
+      document.getElementById('zoom-toggle').textContent = full ? "全体を見る" : "等倍で見る";
+      if (full) { box.scrollLeft = (image.naturalWidth - box.clientWidth) / 2; box.scrollTop = (image.naturalHeight - box.clientHeight) / 2; }
+    }
+    function toggleZoom() { setZoom(!zoomFull); }
+    function closeZoom() { document.getElementById('zoom-overlay').classList.add('hidden'); }
 
     // まだ撮っていない次の試験片。なければ -1
     function nextWorkIndex() {
@@ -506,25 +678,19 @@
       } catch (e) { /* 作業ページの表示が一覧の読み直しまで遅れるだけ */ }
     }
 
+    // 保存（端末に残す）した後。木口は残りがあれば次のパネルへ、割れは次のパネルを撮るか聞く
     async function afterWorkSaved() {
       renderWork();
-      if (!workRunning) return;
       if (IS_KOGUCHI) {
-        if (workTask.choose) { workRunning = false; return; }
+        if (workTask.choose) return;
         const index = nextWorkIndex();
-        if (index !== -1) {
-          chooseWork(index);
-          currentFace = KOGUCHI_FACES[0];
-          openLiveCamera();
-          return;
-        }
-        workRunning = false;
-        await window.showAlert("✅ 撮り終えました。作業に戻ります。");
-        backToWork();
+        if (index === -1) { await window.showAlert("✅ 撮り終えました。作業に戻ります。"); backToWork(); return; }
+        chooseWork(index);
+        window.scrollTo(0, 0);
         return;
       }
-      if (sequence) return;
-      workRunning = false;
+      const left = facesLeft(currentTargetId()).length;
+      if (left) return;
       // なぞる時間があるので、次のパネルへは勝手に進まない
       const next = workTask.ids.find(id => id !== currentTargetId() && facesLeft(id).length);
       const message = `✅ ${currentTargetId()}（${PHASE_LABELS[currentPhase]}）を撮り終えました。`;
@@ -1083,7 +1249,10 @@
           const listed = json.data.map(photo => photo.name).filter(Boolean);
           // 一覧を待つ間に保存した写真や、作業の流れで撮ったばかりの写真を消さない
           let shots = [];
-          if (WORK) try { shots = JSON.parse(sessionStorage.getItem('work_shots') || '[]'); } catch (e) {}
+          if (WORK) {
+            try { shots = JSON.parse(sessionStorage.getItem('work_shots') || '[]'); } catch (e) {}
+            try { shots = [...shots, ...await window.PhotoQueue.names()]; } catch (e) {}
+          }
           uploadedNames = [...new Set([...listed, ...shots])];
         }
       } catch (e) { /* 進み具合が出ないだけで撮影はできる */ }
@@ -1153,7 +1322,6 @@
         return;
       }
       endSequence();
-      if (WORK) return;
       await window.showAlert(`✅ ${currentTargetId()}（${PHASE_LABELS[currentPhase]}）を撮り終えました。`);
     }
 
@@ -1167,8 +1335,11 @@
     function cancelCamera() {
       closeLiveCamera();
       endSequence();
-      // 続けて撮っている途中の「やめる」は、作業に戻る
-      if (WORK && workRunning) backToWork();
+      if (!WORK || !workRunning) return;
+      // 続けて撮っている途中の「やめる」：撮った分があれば一覧へ（捨てずに保存できるように）、なければ作業に戻る
+      if (batch.length) { showBatch(); return; }
+      workRunning = false;
+      backToWork();
     }
 
     async function ensureKoguchiReady() {
@@ -1181,7 +1352,7 @@
 
     async function startCapture(face, mode) {
       if (!currentTargetId()) { await window.showAlert(IS_KOGUCHI ? "先に試験片を選んでください。" : "先に試験体IDを選択してください。"); return; }
-      if (!(await ensureKoguchiReady())) return false;
+      if (!WORK && !(await ensureKoguchiReady())) return;
       currentFace = face;
       await stopCamera();  // QR読み取りのカメラが動いたままだと、撮影用にカメラを開けない
       if (mode === "app") document.getElementById('crack-input').click();
@@ -1236,15 +1407,22 @@
 
     function isTopFace() { return currentFace && currentFace.code === "top"; }
 
-    async function openLiveCamera() {
-      const overlay = document.getElementById('camera-overlay');
+    function showCameraTarget() {
+      document.getElementById('camera-count').textContent = "";
       document.getElementById('camera-title').textContent =
         `${currentTargetId()} / ${currentFace.name}${sequenceLabel()} / ${phaseLabel()}`;
-      document.getElementById('camera-hint').textContent = IS_KOGUCHI
+      const hint = IS_KOGUCHI
         ? "真上から。半孔を画面の上にし、試験片の4辺を白い枠いっぱいに合わせ、水平計の点を中央の円に入れる。画面をタップでピント"
         : isTopFace()
         ? "真上から。試験体の四辺を白い枠に合わせ、水平計の点を中央の円に入れる。画面をタップでピント"
         : "側面を上にして地面に置き、真上から。上面側を画面の上に。試験体を白い枠に合わせ、水平計の点を中央の円に入れる。画面をタップでピント";
+      document.getElementById('camera-hint').textContent = (isSideways() ? "スマホの上端を左にして横に持つ。" : "") + hint;
+      layoutCameraFrame();
+    }
+
+    async function openLiveCamera() {
+      const overlay = document.getElementById('camera-overlay');
+      showCameraTarget();
       showCameraStage("カメラを起動中…");
       document.getElementById('camera-tilt').textContent = "";
       overlay.classList.remove('hidden');
@@ -1252,7 +1430,7 @@
       // 全画面・横向き固定・センサーの許可は、端末によって完了が返らず、待つとカメラが開かないまま止まる
       // （2026-11-30 実機で発生）。どれも撮影に必須ではないので、待たずにカメラを開く
       if (!NO_FULLSCREEN) lockLandscape(session);
-      else if (isSideways()) document.getElementById('camera-hint').textContent = "スマホの上端を左にして横に持つ。" + document.getElementById('camera-hint').textContent;
+      else showCameraTarget();
       startMotionSensor();
       const slowNotice = setTimeout(() => {
         if (session === cameraSession && !document.getElementById('camera-video').videoWidth) {
@@ -1270,7 +1448,8 @@
         if (session !== cameraSession) return;
         closeLiveCamera();
         endSequence();
-        workRunning = false;
+        if (batch.length) showBatch();
+        else workRunning = false;
         await window.showAlert("カメラを起動できませんでした。ブラウザのカメラ許可を確認するか、「カメラアプリで撮る」を使ってください。");
         return;
       }
@@ -1451,6 +1630,7 @@
         if (!liveStream) return;  // 撮っている間に「やめる」が押された
         if (sideways) blob = await turnSidewaysPhoto(blob);
         const tiltText = document.getElementById('camera-tilt').textContent;
+        if (WORK && workRunning) { await takeForBatch(blob, tiltText); return; }
         closeLiveCamera();
         reviewPhoto(new File([blob], "live.jpg", { type: blob.type || "image/jpeg" }), { source: "live", tilt: tiltText });
       } catch (error) {
@@ -1640,7 +1820,6 @@
     function cancelReview() {
       closeReview();
       endSequence();
-      if (WORK && workRunning) backToWork();
     }
 
     function retakePhoto() {
@@ -1664,7 +1843,7 @@
 
     async function saveReviewedPhoto() {
       if (!reviewedFile) return;
-      if (!(await ensureKoguchiReady())) return;
+      if (!WORK && !(await ensureKoguchiReady())) return;
       if (!reviewedFile) return;
       const specimenId = currentTargetId();
       const extension = reviewedFile.type === "image/png" ? "png" : "jpg";
@@ -1674,6 +1853,20 @@
       let saved = false;
       let problem = "";
       closeReview();
+      if (WORK) {
+        try {
+          await window.PhotoQueue.add([{ filename, blob: file }]);
+        } catch (error) {
+          reviewPhoto(file, keep);
+          await window.showAlert("端末に保存できませんでした（空き容量不足など）。写真はこの画面に残っています。");
+          return;
+        }
+        rememberShot(filename);
+        uploadedNames.push(filename);
+        renderFaceCards();
+        renderWork();
+        return;
+      }
       document.getElementById('upload-overlay').classList.remove('hidden');
 
       try {
@@ -1691,7 +1884,6 @@
         const result = await response.json();
         if (result.status === "success") {
           saved = true;
-          if (WORK) rememberShot(filename);
           uploadedNames.push(filename);
           renderFaceCards();
           if (IS_KOGUCHI) renderPiecePicker();
@@ -1708,7 +1900,6 @@
       }
       if (saved) {
         await advanceSequence();
-        if (WORK) await afterWorkSaved();
         return;
       }
       if (problem) {
