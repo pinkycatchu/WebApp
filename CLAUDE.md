@@ -62,6 +62,13 @@ python -m http.server 8000
 - **撮影画面は全画面表示を使わない**（2026-11-30に実機で向きを確認して既定にした。全画面だとAndroid Chromeの案内が必ず出るため）。縦画面のままスマホの上端を左にして横持ちし、ガイドと操作部だけ90°回して表示する。縦長のJPEGは、再圧縮せずEXIFの向きだけ書き換える（`rotateJpegLeft`。解析の`cv2.imdecode`も従う）。以前の全画面＋横向き固定は`?camera=full`で残してある。撮影画面の高さは`visibleHeight()`で決める（`100dvh`は全画面で実際より大きいことがあった）。
 - 自動シャッターは優先度が低いので見送った。
 
+**強度試験の記録（`strength.html`、2026-11-30）**: 条件ごとに 回収 → ShopBot加工 → 詳細な加工 → 重量 → 寸法 を記録する。重量・寸法は1体1画面の片手入力。設計は`docs/superpowers/specs/2026-11-30-strength-input-design.md`。
+- 記録はスプレッドシートの`Strength_Log`（`entry_id, recorded_at, target_id, stage, item, value, note`）に**追記だけ**する。同じ項目は`recorded_at`が新しい行が正、空の値は取り消し。今の状態は`strength-core.js`が記録の全体から計算する（テストは`node --test "tests/*.test.js"`、画面の通し確認は`tests/browser-strength.js`）。
+- GASはPOST `strength_log`（`entries`をまとめて送る。同じ`entry_id`は二重に書かない）とGET `get_strength_log`。送信待ちは`localStorage['strength_queue']`で、`form.html`の`pending_submissions`とは別。
+- 試験片の一覧は`data/strength_pieces.json`（`scripts/export_strength_pieces.py`）。公開リポジトリなので重量・寸法は入れない。割付が変わったら`export_bearing_pieces.py`と両方を実行し直す。
+- 2026-11-30に、xlsxの重量80体分を移した（`entry_id`が`xlsx-20261130-`で始まる行。測定日は不明）。`stage`が`test`の行は確認用で、消してよい。
+- 備考が「加工日不明」の行は、まとめて記録したもの（加工日として使わない）。
+
 **GASに貼るコードを書くときの注意（2026-11-30）**: GASの現物を見ずに変数名を決めつけて案内し、試験体一覧・重量履歴・写真の保存を全部止めてしまった。必ず現物を確認し、`sheet2API.gs`全体の置き換えファイルを作って模擬環境で動かしてから渡す。合言葉を含むので、公開リポジトリではなく`C:/Users/pinky/UTokyo/Labo/GAS/`に置く。
 
 **通信エラー時の送信待ちキュー**: `form.html`の`submitData()`がネットワークエラーで失敗すると、送信内容を`localStorage['pending_submissions']`に退避し（`queuePendingSubmission()`）、次回のページ読み込み時や`online`イベント発火時に自動で再送信を試みる（`flushPendingQueue()`）。屋外の電波が弱い場所での入力を想定した仕組み。
