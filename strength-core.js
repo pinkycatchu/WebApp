@@ -41,14 +41,26 @@
 
   const CRACK_FACES = 5;
 
-  // 割れ写真のファイル名（試験体ID_crack_面_段階_日時）から、なぞった後の面の数をパネルごとに数える
-  function crackFaceCounts(names) {
+  // 割れ写真のファイル名（試験体ID_crack_面_段階_日時）から、撮った面の数をパネルごとに数える
+  function crackFaceCounts(names, phase = "after") {
     const faces = {};
     names.forEach(name => {
-      const match = String(name).match(/^(.+)_crack_([^_]+)_after_/);
-      if (match) (faces[match[1]] = faces[match[1]] || new Set()).add(match[2]);
+      const match = String(name).match(/^(.+)_crack_([^_]+)_(before|after)_/);
+      if (match && match[3] === phase) (faces[match[1]] = faces[match[1]] || new Set()).add(match[2]);
     });
     return Object.fromEntries(Object.entries(faces).map(([panel, set]) => [panel, set.size]));
+  }
+
+  // 支圧面の写真がある試験片
+  function koguchiShot(names) {
+    return new Set(names.filter(name => name.includes("_koguchi_bearing_")).map(name => name.split("_koguchi_")[0]));
+  }
+
+  // 撮ったばかりの写真（shots）は、一覧に出るまで足して数える。一覧に出たら手放す
+  function mergeShots(names, shots) {
+    const known = new Set(names);
+    const pending = shots.filter(name => !known.has(name));
+    return { names: [...names, ...pending], pending };
   }
 
   // 加工前の重量（調湿後）。CCは調湿せずに撮るので、撮影を始めた日以降の重量でもよい
@@ -59,30 +71,45 @@
       (panel.startsWith("CC-") && Boolean(firstPhoto) && String(row["測定日時"]).slice(0, 10).replace(/\//g, "") >= firstPhoto)));
   }
 
-  // crackFaces は crackFaceCounts の結果。写真の一覧を読めていない間は null（未撮影と決めつけない）
-  function conditionProgress(condition, allPieces, latest, specimens, crackFaces = null) {
+  function isDue(specimen, today) {
+    if (Number(specimen.planned_days) > 0 && Number(specimen.effective_days) >= Number(specimen.planned_days)) return true;
+    const parts = String(specimen.expected_end || "").match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+    return Boolean(parts) && new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) <= today;
+  }
+
+  const STAGES = ["recovery", "crack", "shopbot", "detail", "koguchi", "weight", "size"];
+
+  // 工程ごとの done／total と、ready（前の工程が済んでいて、今できる数）。next は ready がある最初の工程。
+  // 条件の中でパネルの進み具合が違っても、先に進んだパネルの作業が隠れないようにするため。
+  // crackFaces・shot は、写真の一覧を読めていない間は null（未撮影と決めつけない）
+  function conditionProgress(condition, allPieces, latest, specimens, crackFaces = null, shot = null, today = new Date()) {
     const pieces = allPieces.filter(piece => piece.condition === condition);
     const panels = [...new Set(pieces.map(piece => piece.panel))];
-    const piecesOf = panel => pieces.filter(piece => piece.panel === panel);
-    const count = (list, isDone) => ({ done: list.filter(isDone).length, total: list.length });
-    const statusOf = panel => (specimens.find(item => item.specimen_id === panel) || {}).status;
+    const exposedPanels = needsRecovery(condition) ? panels : [];
+    const specimenOf = panel => specimens.find(item => item.specimen_id === panel);
+    const isCut = panel => latest.has(keyOf(panel, "shopbot"));
+    const isCollected = panel => !needsRecovery(condition) || isCut(panel) || (specimenOf(panel) || {}).status === "暴露終了";
+    const isPhotographed = panel => !needsRecovery(condition) || isCut(panel) || Boolean(crackFaces && crackFaces[panel] >= CRACK_FACES);
+    const detailKeys = panel => detailItems(pieces.filter(piece => piece.panel === panel)).map(item => keyOf(panel, "detail", item));
+    const isFinished = panel => isCut(panel) && detailKeys(panel).every(key => latest.has(key));
 
-    const details = panels.flatMap(panel => detailItems(piecesOf(panel)).map(item => keyOf(panel, "detail", item)));
+    const stage = (list, isDone, isReady, unknown = false) => ({
+      done: list.filter(isDone).length, total: list.length, unknown: unknown && list.length > 0,
+      ready: unknown ? 0 : list.filter(item => !isDone(item) && isReady(item)).length,
+    });
+    const onFinishedPanel = piece => isFinished(piece.panel);
     const progress = {
-      recovery: count(needsRecovery(condition) ? panels : [],
-        panel => statusOf(panel) === "暴露終了" || latest.has(keyOf(panel, "shopbot"))),
-      // 加工したパネルはもう撮れないので、写真がなくても求めない
-      crack: { ...count(needsRecovery(condition) ? panels : [],
-        panel => latest.has(keyOf(panel, "shopbot")) || Boolean(crackFaces && crackFaces[panel] >= CRACK_FACES)),
-        unknown: crackFaces === null },
-      shopbot: count(panels, panel => latest.has(keyOf(panel, "shopbot"))),
-      detail: count(details, key => latest.has(key)),
-      weight: count(pieces.filter(piece => needsWeight(piece.test)), piece => latest.has(keyOf(piece.id, "weight"))),
-      size: count(pieces.filter(piece => sizeItems(piece.test).length),
-        piece => sizeItems(piece.test).every(item => latest.has(keyOf(piece.id, "size", item)))),
+      recovery: stage(exposedPanels, isCollected, panel => Boolean(specimenOf(panel)) && isDue(specimenOf(panel), today)),
+      crack: { ...stage(exposedPanels, isPhotographed, isCollected, crackFaces === null), unknown: crackFaces === null },
+      shopbot: stage(panels, isCut, panel => isCollected(panel) && isPhotographed(panel)),
+      detail: stage(panels.flatMap(panel => detailKeys(panel).map(key => ({ panel, key }))), item => latest.has(item.key), item => isCut(item.panel)),
+      koguchi: { ...stage(pieces.filter(piece => piece.test === "支圧"), piece => Boolean(shot && shot.has(piece.id)), onFinishedPanel, shot === null), unknown: shot === null },
+      weight: stage(pieces.filter(piece => needsWeight(piece.test)), piece => latest.has(keyOf(piece.id, "weight")), onFinishedPanel),
+      size: stage(pieces.filter(piece => sizeItems(piece.test).length),
+        piece => sizeItems(piece.test).every(item => latest.has(keyOf(piece.id, "size", item))), onFinishedPanel),
     };
-    progress.next = ["recovery", "crack", "shopbot", "detail", "weight", "size"]
-      .find(stage => !progress[stage].unknown && progress[stage].done < progress[stage].total) || null;
+    progress.next = STAGES.find(name => progress[name].ready > 0) || null;
+    progress.complete = STAGES.every(name => progress[name].done === progress[name].total);
     return progress;
   }
 
@@ -109,6 +136,18 @@
     return { level: "confirm", message: `同じ種類の試験片の中央値 ${Number(center.toFixed(2))} から ${ratio > 0 ? "+" : ""}${(ratio * 100).toFixed(0)}% 離れています。` };
   }
 
+  // パネルの加工前の重量。暴露中の最後の重量と比べる（CCは取り出し直後、ほかは調湿後なので広めに見る）
+  function checkPanelWeight(text, previous, panel) {
+    const basic = checkValue(text, "weight", []);
+    if (basic.level === "invalid") return basic;
+    const value = Number(text);
+    if (!previous) return value >= 1000 && value <= 30000 ? { level: "ok", message: "" } : { level: "confirm", message: `${text} g は桁が違うかもしれません。` };
+    const limit = panel.startsWith("CC-") ? 0.04 : 0.10;
+    const ratio = value / previous - 1;
+    if (Math.abs(ratio) <= limit + 1e-9) return { level: "ok", message: "" };
+    return { level: "confirm", message: `暴露中の最後の重量 ${previous} g から ${ratio > 0 ? "+" : ""}${(ratio * 100).toFixed(1)}% 変わっています。` };
+  }
+
   function isStrengthLog(json) {
     return Boolean(json) && json.status === "success" && Array.isArray(json.data) &&
       json.data.every(row => row && row.entry_id !== undefined && row.target_id !== undefined);
@@ -119,5 +158,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFaceCounts, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });

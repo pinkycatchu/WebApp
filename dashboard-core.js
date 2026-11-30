@@ -41,12 +41,14 @@
     if (queued) todos.push({ kind: "queue", when: "now", date: "", ids: [], count: queued, overdueDays: 0 });
 
     const active = specimens.filter(item => item.status === ACTIVE);
-    todos.push(...dueTodos("collect", active, today, item => item.expected_end,
-      item => Number(item.planned_days) > 0 && Number(item.effective_days) >= Number(item.planned_days)));
+    const tracked = new Set(pieces.map(piece => piece.panel));
+    [true, false].forEach(inWork => todos.push(...dueTodos("collect", active.filter(item => tracked.has(item.specimen_id) === inWork), today,
+      item => item.expected_end, item => Strength.isDue(item, today)).map(todo => ({ ...todo, inWork }))));
     todos.push(...dueTodos("measure", active, today, item => item.next_measurements));
 
     if (log !== null) {
       const latest = Strength.latestEntries(log);
+      const shot = koguchiNames === null ? null : Strength.koguchiShot(koguchiNames);
       const recorded = panel => latest.has(Strength.keyOf(panel, "shopbot"));
       // 試験片を測った記録があれば、ShopBotの記録がなくても加工済み
       const panelOf = new Map(pieces.map(piece => [piece.id, piece.panel]));
@@ -67,20 +69,15 @@
       [...new Set(pieces.map(piece => piece.condition))].forEach(condition => {
         const cutPieces = pieces.filter(piece => piece.condition === condition && recorded(piece.panel));
         if (!cutPieces.length) return;
-        const progress = Strength.conditionProgress(condition, cutPieces, latest, specimens);
+        const progress = Strength.conditionProgress(condition, cutPieces, latest, specimens, null, shot, today);
         const ids = [...new Set(cutPieces.map(piece => piece.panel))];
-        ["detail", "weight", "size"].forEach(stage => {
-          const left = progress[stage].total - progress[stage].done;
+        ["detail", "koguchi", "weight", "size"].forEach(stage => {
+          const left = progress[stage].unknown ? 0 : progress[stage].total - progress[stage].done;
           if (left) now(`piece-${stage}`, ids, { condition, count: left });
         });
       });
     }
 
-    if (koguchiNames !== null) {
-      const shot = new Set(koguchiNames.filter(name => name.includes("_koguchi_bearing_")).map(name => name.split("_koguchi_")[0]));
-      const left = pieces.filter(piece => piece.test === "支圧" && !shot.has(piece.id)).length;
-      if (left) todos.push({ kind: "koguchi", when: "info", date: "", ids: [], count: left, overdueDays: 0 });
-    }
     return todos;
   }
 

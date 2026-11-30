@@ -67,7 +67,7 @@ test('加工の続き・重量・寸法は、ShopBot加工が済んだパネル�
   assert.deepEqual(at([]), []);
   const todos = at([entry('A', 'shopbot'), entry('A-S1', 'weight', '', '300')]);
   assert.deepEqual(todos.map(todo => [todo.kind, todo.condition, todo.count]),
-    [['piece-detail', 'OD-CLT-09', 1], ['piece-weight', 'OD-CLT-09', 1], ['piece-size', 'OD-CLT-09', 2]]);
+    [['piece-detail', 'OD-CLT-09', 1], ['piece-koguchi', 'OD-CLT-09', 2], ['piece-weight', 'OD-CLT-09', 1], ['piece-size', 'OD-CLT-09', 2]]);
   assert.deepEqual(todos[0].ids, ['A']);
 });
 
@@ -79,10 +79,20 @@ test('読めていない記録からは何も言わない', () => {
   assert.deepEqual(build({ specimens: [specimen('CC-1', DONE)], photoNames: null }), [], 'CCは写真がないと重量を判定できない');
 });
 
-test('送信待ちと木口', () => {
-  const pieces = [piece('A-S1', 'A'), piece('A-S2', 'A'), piece('A-MC', 'A', '含水率')];
-  const todos = build({ queued: 3, pieces, koguchiNames: ['A-S1_koguchi_bearing_1.jpg', 'A-S2_koguchi_opposite_1.jpg'] });
-  assert.deepEqual(todos.map(todo => [todo.kind, todo.when, todo.count]), [['queue', 'now', 3], ['koguchi', 'info', 1]]);
+test('送信待ち', () => {
+  assert.deepEqual(build({ queued: 3 }).map(todo => [todo.kind, todo.when, todo.count]), [['queue', 'now', 3]]);
+});
+
+test('木口は、ShopBot加工が済んだパネルの支圧試験片だけを数える。読めていなければ出さない', () => {
+  const pieces = [piece('A-S1', 'A'), piece('A-S2', 'A'), piece('A-MC', 'A', '含水率'), piece('B-S1', 'B')];
+  const at = koguchiNames => find(build({ pieces, koguchiNames, log: [entry('A', 'shopbot')] }), 'piece-koguchi').map(todo => todo.count);
+  assert.deepEqual(at(['A-S1_koguchi_bearing_1.jpg', 'A-S2_koguchi_opposite_1.jpg']), [1]);
+  assert.deepEqual(at(null), []);
+});
+
+test('回収は、作業の一覧にあるものとないものを分ける', () => {
+  const todos = find(build({ specimens: [specimen('A', ACTIVE, { expected_end: '2026/11/30' }), specimen('X', ACTIVE, { expected_end: '2026/11/30' })], pieces: [piece('A-S1', 'A')] }), 'collect');
+  assert.deepEqual(todos.map(todo => [todo.inWork, todo.ids]), [[true, ['A']], [false, ['X']]]);
 });
 
 test('絞り込み：同じ項目の中はどれか、項目どうしはすべて', () => {

@@ -8,12 +8,12 @@
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="strength-core.js"></script>
-  <script src="dashboard-core.js"></script>
+  <script src="strength-core.js?v=20261130w"></script>
+  <script src="dashboard-core.js?v=20261130w"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js"></script>
+  <script src="header.js?v=20261130w"></script>
 
   <main class="container mx-auto px-4 py-6">
 
@@ -257,9 +257,16 @@
         case "cutweight": return { title: "加工前の重量（調湿後）", sub: `${body}・${idSummary(todo.ids)}` };
         case "register": return { title: "加工済みの登録", sub: `${todo.count}枚・試験片は測ったが、加工の記録がない` };
         case "piece-detail": return { title: "加工の続き", sub: `${todo.condition}・残り${todo.count}件` };
+        case "piece-koguchi": return { title: "木口撮影", sub: `${todo.condition}・残り${todo.count}体` };
         case "piece-weight": return { title: "試験片の重量", sub: `${todo.condition}・残り${todo.count}体` };
         case "piece-size": return { title: "試験片の寸法", sub: `${todo.condition}・残り${todo.count}体` };
       }
+    }
+
+    // 「作業」の該当する条件と工程を開く（条件が複数なら、その条件だけの一覧）
+    function workLink(todo, stage) {
+      const conditions = [...new Set(todo.ids.map(id => (pieces.find(piece => piece.panel === id) || {}).condition).filter(Boolean))];
+      return conditions.length ? `strength.html?stage=${stage}&conditions=${encodeURIComponent(conditions.join(','))}` : "strength.html";
     }
 
     function todoLink(todo) {
@@ -267,11 +274,12 @@
       const condition = encodeURIComponent(todo.condition || "");
       switch (todo.kind) {
         case "queue": return queuedCount('pending_submissions') ? ["送信する", "form.html"] : ["送信する", "strength.html"];
-        case "collect": return ["移動へ", `form.html?action=episode&id=${encodeURIComponent(todo.ids.join(','))}`];
+        case "collect": if (todo.inWork) return ["作業へ", workLink(todo, "recovery")];
+          return ["移動へ", `form.html?action=episode&id=${encodeURIComponent(todo.ids.join(','))}`];
         case "measure": return ["測定へ", one ? `form.html?id=${one}` : "form.html"];
-        case "crack": case "cutweight": return [todo.kind === "crack" ? "撮影へ" : "測定へ", one ? `crack.html?id=${one}` : "crack.html"];
+        case "crack": case "cutweight": return ["作業へ", workLink(todo, "crack")];
         case "register": return ["登録へ", "strength.html?view=bulk"];
-        default: return ["記録へ", `strength.html?condition=${condition}`];
+        default: return ["作業へ", `strength.html?conditions=${condition}`];
       }
     }
 
@@ -325,8 +333,6 @@
       const notes = [];
       if (loading) notes.push("記録を確認中です。届いたものから足します。");
       if (failed.length) notes.push(`⚠️ 確認できません：${failed.map(name => SOURCE_LABELS[name] || "試験体の一覧").join('・')}（「データを更新」で読み直せます）`);
-      const koguchi = todos.find(todo => todo.kind === "koguchi");
-      if (koguchi) notes.push(`参考：木口（支圧面）の写真がない試験片 ${koguchi.count}体（加工前を含む）`);
       const note = document.getElementById('todo-note');
       note.textContent = notes.join("　");
       note.classList.toggle('hidden', !notes.length);
@@ -349,7 +355,7 @@
     let pieceGroupOpen = false;
     function pieceGroup(rows) {
       const left = kind => rows.flatMap(row => row.parts).filter(part => part.kind === kind).reduce((sum, part) => sum + part.count, 0);
-      const parts = [["加工", left("piece-detail"), "件"], ["重量", left("piece-weight"), "体"], ["寸法", left("piece-size"), "体"]]
+      const parts = [["加工", left("piece-detail"), "件"], ["木口", left("piece-koguchi"), "体"], ["重量", left("piece-weight"), "体"], ["寸法", left("piece-size"), "体"]]
         .filter(part => part[1]).map(([label, count, unit]) => `${label} 残り${count}${unit}`).join('・');
       const details = document.createElement('details');
       details.open = pieceGroupOpen;  // 記録が届いて描き直しても、開いたままにする
@@ -368,7 +374,7 @@
 
     function todoRow(todo) {
       const text = todo.parts
-        ? { title: `${todo.condition} の試験片`, sub: todo.parts.map(part => ({ "piece-detail": `加工 残り${part.count}件`, "piece-weight": `重量 残り${part.count}体`, "piece-size": `寸法 残り${part.count}体` })[part.kind]).join('・') }
+        ? { title: `${todo.condition} の試験片`, sub: todo.parts.map(part => ({ "piece-detail": `加工 残り${part.count}件`, "piece-koguchi": `木口 残り${part.count}体`, "piece-weight": `重量 残り${part.count}体`, "piece-size": `寸法 残り${part.count}体` })[part.kind]).join('・') }
         : todoText(todo);
       const [label, href] = todoLink(todo);
       const row = document.createElement('div');

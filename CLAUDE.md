@@ -64,7 +64,15 @@ python -m http.server 8000
 
 **ダッシュボードの「やること」（`index.html`、2026-11-30）**: 開いてすぐ、やり残し（今／14日以内）を出す。判定は`dashboard-core.js`（`buildTodos`。テストあり）で、試験体・重量・割れ写真・`Strength_Log`から計算する。**読めていない記録からは何も言わず**、「確認できません」と出す（やり残しなしと思わせない）。加工済みかは、ShopBot加工の記録か、試験片を測った記録で判断する。検索は件数付きのボタンで、スマホは表の代わりにカード。見えなくなった試験体は選択も外す。設計は`docs/superpowers/specs/2026-11-30-dashboard-todo-design.md`。
 
-**強度試験の記録（`strength.html`、2026-11-30）**: 条件ごとに 回収 → 割れ撮影 → ShopBot加工 → 詳細な加工 → 重量 → 寸法 を記録する。重量・寸法は1体1画面の片手入力。設計は`docs/superpowers/specs/2026-11-30-strength-input-design.md`。
+**「作業」への一本化（2026-11-30）**: 移動・撮影・加工の記録・測定でページが違うのがややこしいので、`strength.html`（メニュー名「作業」）を入口にした。設計は`docs/superpowers/specs/2026-11-30-work-flow-design.md`。
+- 回収と加工前の重量は、その場で記録する（GASの`episode`・`measurement`。送信待ちは`form.html`と同じ`pending_submissions`。送信待ちの間は済と数えない）。
+- 撮影は`crack.html?from=work`を呼び出して戻る。撮る対象は`sessionStorage['work_task']`で渡し、一覧にない対象では撮らせない。保存できた写真は`work_shots`に入れ、写真の一覧に出るまで足して数える。`from=work`がなければ、撮影ページは今までどおり。
+- 次の工程は「前の工程が済んでいて、今できる数（`ready`）がある最初の工程」。先に回収したパネルの作業が、期限前の未回収に隠れないようにするため。
+- メニュー・下のナビ・フッターは`header.js`の`MAIN_PAGES`・`OTHER_PAGES`から作る。
+- 共通の部品（`header.js`・`picker.js`・`*-core.js`）は`?v=`を付けて読み込む。**部品を変えたら全ページの番号を変える**（古いページと新しい部品が混ざると壊れるため）。
+- 通し確認は`tests/browser-work.js`（ルート直下の、アプリでないページ〔例 `styles.css`〕を開いて実行する）。
+
+**強度試験の記録（`strength.html`、2026-11-30）**: 条件ごとに 回収 → 割れ撮影 → ShopBot加工 → 詳細な加工 → 木口撮影 → 重量 → 寸法 を記録する。重量・寸法は1体1画面の片手入力。設計は`docs/superpowers/specs/2026-11-30-strength-input-design.md`。
 - 記録はスプレッドシートの`Strength_Log`（`entry_id, recorded_at, target_id, stage, item, value, note`）に**追記だけ**する。同じ項目は`recorded_at`が新しい行が正、空の値は取り消し。今の状態は`strength-core.js`が記録の全体から計算する（テストは`node --test "tests/*.test.js"`、画面の通し確認は`tests/browser-strength.js`）。
 - 回収は`Specimens`の`status`、割れ撮影は写真のファイル名（なぞった後の5面）から自動で済になり、`Strength_Log`には書かない。ShopBot加工の記録があるパネルは、どちらも済とみなす。
 - GASはPOST `strength_log`（`entries`をまとめて送る。同じ`entry_id`は二重に書かない）とGET `get_strength_log`。送信待ちは`localStorage['strength_queue']`で、`form.html`の`pending_submissions`とは別。

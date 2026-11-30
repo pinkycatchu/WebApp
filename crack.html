@@ -11,22 +11,40 @@
   <script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/lite.umd.js"></script>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <link rel="stylesheet" href="styles.css">
+  <style>
+    /* 「作業」から来たとき：対象は渡されているので、選ぶ欄やメニューを隠して撮ることだけに絞る */
+    body.work-mode > header, body.work-mode > footer, body.work-mode #global-bottom-nav,
+    body.work-mode #mode-tabs, body.work-mode #select-section, body.work-mode #weight-section,
+    body.work-mode #weight-reminder, body.work-mode #sequence-area, body.work-mode #checklist-section { display: none; }
+    body:not(.work-mode) #work-bar { display: none; }
+  </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen pb-12">
 
-  <script src="header.js"></script>
+  <script src="header.js?v=20261130w"></script>
 
   <main class="container mx-auto px-4 max-w-3xl">
 
     <!-- 撮るもの。カメラ・ガイド枠・水平計・画質の確認・元画質での保存は共通で、選び方と面だけが違う -->
     <!-- 切り替えはページを読み直す（カメラやQR読み取りの状態を持ち越さないため） -->
-    <nav class="grid grid-cols-2 gap-2 mb-6" aria-label="撮影の種類">
+    <section id="work-bar" class="pt-4 mb-4">
+      <button type="button" onclick="backToWork()" class="text-sm text-[#3398e1] font-semibold py-1">← 作業に戻る</button>
+      <p id="work-breadcrumb" class="text-xs text-stone-500 mt-1"></p>
+      <h2 id="work-target" class="font-display text-3xl text-stone-950 mb-3">読み込み中...</h2>
+      <button type="button" id="work-start" onclick="startWork()" disabled class="w-full rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-4 text-lg font-semibold disabled:opacity-40">撮る</button>
+      <button type="button" id="work-skip" onclick="skipWork()" class="hidden w-full mt-2 rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold">飛ばす</button>
+      <div id="work-list" class="grid grid-cols-4 gap-2 mt-3"></div>
+      <details class="mt-3 text-sm text-stone-600"><summary class="cursor-pointer font-semibold py-1">撮る前の注意</summary><ul id="work-notes" class="list-disc list-inside space-y-1 mt-1"></ul></details>
+      <p class="text-xs text-stone-500 mt-3">1面だけ撮る・撮り直すときは、下の面ごとのボタンを使います。</p>
+    </section>
+
+    <nav id="mode-tabs" class="grid grid-cols-2 gap-2 mb-6" aria-label="撮影の種類">
       <a id="mode-crack" href="crack.html" class="text-center rounded-full border px-4 py-2.5 text-sm font-semibold transition">割れ（暴露試験体）</a>
       <a id="mode-koguchi" href="crack.html?mode=koguchi" class="text-center rounded-full border px-4 py-2.5 text-sm font-semibold transition">木口（支圧試験片）</a>
     </nav>
 
     <!-- 1. 撮影前のチェックリスト -->
-    <section class="bg-white p-5 rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200 mb-6">
+    <section id="checklist-section" class="bg-white p-5 rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200 mb-6">
       <div class="flex justify-between items-center border-b-2 border-[#3ba6f1] pb-2 mb-3">
         <h2 class="font-display text-xl text-stone-950">① 撮影前のチェック</h2>
       </div>
@@ -35,7 +53,7 @@
     </section>
 
     <!-- 2. 試験体と撮影段階 -->
-    <section class="bg-white p-5 rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200 mb-6">
+    <section id="select-section" class="bg-white p-5 rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200 mb-6">
       <h2 id="select-heading" class="font-display text-xl text-stone-950 border-b-2 border-[#3ba6f1] pb-2 mb-4">② 試験体と段階を選ぶ</h2>
 
       <!-- 木口モード：試験片は Specimens シートにないので、data/bearing_pieces.json（試験片一覧.xlsx の支圧シート）から
@@ -229,6 +247,10 @@
     const MODE = new URLSearchParams(location.search).get('mode') === 'koguchi' ? 'koguchi' : 'crack';
     const IS_KOGUCHI = MODE === 'koguchi';
 
+    // 「作業」ページから呼び出されたとき。撮る対象は sessionStorage で渡される
+    const WORK = new URLSearchParams(location.search).get('from') === 'work';
+    if (WORK) document.body.classList.add('work-mode');
+
     // 撮影前に毎回確かめること。照明やペンなどはページから判定できないので、人が確認する
     const CRACK_CHECKLIST_ITEMS = [
       "基本は「📷 撮影」（ページ内のカメラ）。予備の「カメラアプリ」で撮るときは、標準レンズ（1倍）・画面比4:3・ポートレート/夜景/フィルタはオフ",
@@ -320,6 +342,7 @@
       flushPendingQueue();
       window.addEventListener('online', flushPendingQueue);
       renderChecklist();
+      if (WORK) { initWork(); return; }
       if (IS_KOGUCHI) {
         initKoguchiMode();
         return;
@@ -352,6 +375,168 @@
         renderFaceCards();
       }));
     });
+
+    // ---------- 「作業」から来たとき ----------
+    let workTask = null;
+    let workIndex = 0;      // 木口：workTask.ids の何番目を撮っているか
+    let workRunning = false; // 続けて撮っている途中か（面ごとのボタンで撮ったときは、次へ進めない）
+
+    function readWorkTask() {
+      try { return JSON.parse(sessionStorage.getItem('work_task')); } catch (e) { return null; }
+    }
+
+    function backToWork() {
+      closeLiveCamera();
+      const task = workTask || readWorkTask() || {};
+      const stage = IS_KOGUCHI ? "koguchi" : "crack";
+      location.replace(task.condition ? `strength.html?conditions=${encodeURIComponent(task.condition)}&stage=${stage}` : "strength.html");
+    }
+
+    async function failWork(message) {
+      document.getElementById('work-target').textContent = "撮影できません";
+      await window.showAlert(message);
+      backToWork();
+    }
+
+    async function initWork() {
+      workTask = readWorkTask();
+      document.getElementById('work-notes').innerHTML = CHECKLIST_ITEMS.map(item => `<li>${item}</li>`).join("");
+      if (!workTask || workTask.kind !== MODE || !Array.isArray(workTask.ids) || !workTask.ids.length) {
+        await failWork("撮る対象が分かりません。作業ページから開き直してください。");
+        return;
+      }
+      if (IS_KOGUCHI) initKoguchiMode();
+      else {
+        currentPhase = workTask.phase === "before" ? "before" : "after";
+        renderFaceCards();
+        specimenListReady = loadSpecimenSelect();
+        loadProgress().then(renderWork);
+        await specimenListReady;
+        // 渡された対象が一覧にないまま撮ると、別の名前で保存されてしまう
+        if (!allSpecimens.some(item => item.specimen_id === workTask.id)) {
+          await failWork(`「${workTask.id}」を試験体一覧で確認できませんでした。電波の良い場所で開き直してください。`);
+          return;
+        }
+        selectSpecimen(workTask.id);
+      }
+      renderWork();
+    }
+
+    function shotBearing(pieceId) { return pieceFaceCount(pieceId, "bearing") > 0; }
+    function facesLeft(panel) { return FACES.filter(face => !uploadedNames.some(name => name.startsWith(photoPrefix(panel, face.code, currentPhase)))); }
+
+    function renderWork() {
+      if (!WORK || !workTask) return;
+      const start = document.getElementById('work-start');
+      const target = currentTargetId();
+      document.getElementById('work-breadcrumb').textContent = `作業 ＞ ${workTask.condition} ＞ ${IS_KOGUCHI ? "木口撮影" : `割れ撮影（${PHASE_LABELS[currentPhase]}）`}`;
+      document.getElementById('work-target').textContent = target || "読み込み中...";
+      start.disabled = !target;
+      if (!IS_KOGUCHI) {
+        const left = target ? facesLeft(target).length : 0;
+        start.textContent = left && left < FACES.length ? `残りの${left}面を続けて撮る` : "5面を続けて撮る";
+        return;
+      }
+      start.textContent = target && shotBearing(target) ? "支圧面を撮り直す" : "撮る（支圧面）";
+      document.getElementById('work-skip').classList.toggle('hidden', workTask.ids.length < 2);
+      const list = document.getElementById('work-list');
+      list.innerHTML = "";
+      workTask.ids.forEach((id, index) => {
+        const piece = allPieces.find(item => item.id === id);
+        const button = document.createElement('button');
+        button.type = "button";
+        button.className = "rounded-[10px] border py-2 text-xs font-semibold " + (index === workIndex ? "bg-[#c1e1f7] border-[#3398e1]"
+          : shotBearing(id) ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-white border-stone-300");
+        button.innerHTML = `${shotBearing(id) ? "✓ " : ""}${piece ? `${piece.direction}${piece.number}` : "?"}<span class="block text-[10px] font-normal">${piece ? piece.panel : id}</span>`;
+        button.addEventListener('click', () => chooseWork(index));
+        list.appendChild(button);
+      });
+    }
+
+    function chooseWork(index) {
+      workIndex = index;
+      selectPiece(workTask.ids[index]);
+      renderWork();
+    }
+
+    // 木口：試験片の一覧が読めてから、渡された試験片がすべて一覧にあるかを確かめる
+    async function startKoguchiWork() {
+      const missing = workTask.ids.filter(id => !allPieces.some(piece => piece.id === id));
+      if (missing.length) { await failWork(`試験片の一覧で確認できません：\n${missing.slice(0, 5).join('\n')}`); return; }
+      chooseWork(0);
+      workReady = true;
+      resumeWork();
+    }
+
+    // 途中で読み込み直したときは、撮っていない試験片から始める（撮影済みの一覧は後から届く）
+    let workReady = false;
+    function resumeWork() {
+      if (!WORK || !IS_KOGUCHI || !workReady || workTask.choose || workRunning || !shotBearing(workTask.ids[workIndex])) return;
+      const index = nextWorkIndex();
+      if (index !== -1) chooseWork(index);
+    }
+
+    function startWork() {
+      workRunning = true;
+      if (IS_KOGUCHI) startCapture(KOGUCHI_FACES[0], "live").then(started => { if (started === false) workRunning = false; });
+      else startSequence();
+    }
+
+    // まだ撮っていない次の試験片。なければ -1
+    function nextWorkIndex() {
+      const ids = workTask.ids;
+      for (let step = 1; step < ids.length; step++) {
+        const index = (workIndex + step) % ids.length;
+        if (!shotBearing(ids[index])) return index;
+      }
+      return -1;
+    }
+
+    async function skipWork() {
+      const index = nextWorkIndex();
+      if (index === -1) { await window.showAlert("ほかに残っている試験片はありません。"); return; }
+      chooseWork(index);
+    }
+
+    // 保存できた写真を作業ページへ渡す（写真の一覧に出るまでの数秒〜、済として数えるため）
+    function rememberShot(filename) {
+      try {
+        const shots = JSON.parse(sessionStorage.getItem('work_shots') || '[]');
+        sessionStorage.setItem('work_shots', JSON.stringify([...shots, filename]));
+      } catch (e) { /* 作業ページの表示が一覧の読み直しまで遅れるだけ */ }
+    }
+
+    async function afterWorkSaved() {
+      renderWork();
+      if (!workRunning) return;
+      if (IS_KOGUCHI) {
+        if (workTask.choose) { workRunning = false; return; }
+        const index = nextWorkIndex();
+        if (index !== -1) {
+          chooseWork(index);
+          currentFace = KOGUCHI_FACES[0];
+          openLiveCamera();
+          return;
+        }
+        workRunning = false;
+        await window.showAlert("✅ 撮り終えました。作業に戻ります。");
+        backToWork();
+        return;
+      }
+      if (sequence) return;
+      workRunning = false;
+      // なぞる時間があるので、次のパネルへは勝手に進まない
+      const next = workTask.ids.find(id => id !== currentTargetId() && facesLeft(id).length);
+      const message = `✅ ${currentTargetId()}（${PHASE_LABELS[currentPhase]}）を撮り終えました。`;
+      if (next && await window.showConfirm(`${message}\n\n続けて ${next} を撮りますか？\n（「キャンセル」で作業に戻ります）`)) {
+        selectSpecimen(next);
+        renderWork();
+        window.scrollTo(0, 0);
+        return;
+      }
+      if (!next) await window.showAlert(`${message}\n作業に戻ります。`);
+      backToWork();
+    }
 
     function renderModeTabs() {
       [["crack", "mode-crack"], ["koguchi", "mode-koguchi"]].forEach(([mode, id]) => {
@@ -498,9 +683,11 @@
         allPieces = (await res.json()).pieces;
       } catch (e) {
         document.getElementById('piece-conditions').innerHTML = '<p class="text-sm text-red-600">試験片の一覧（data/bearing_pieces.json）を読み込めませんでした。</p>';
+        if (WORK) failWork("試験片の一覧を読み込めませんでした。電波の良い場所で開き直してください。");
         return;
       }
       renderPiecePicker();
+      if (WORK) startKoguchiWork();
     }
 
     function pieceFaceCount(pieceId, faceCode) {
@@ -893,10 +1080,15 @@
         if (json.status === "success") {
           // GAS が get_koguchi_photos を知らないと、action なしと同じ試験体一覧（name のない行）が返る
           koguchiApiReady = IS_KOGUCHI && json.data.every(row => typeof row.name === "string");
-          uploadedNames = json.data.map(photo => photo.name).filter(Boolean);
+          const listed = json.data.map(photo => photo.name).filter(Boolean);
+          // 一覧を待つ間に保存した写真や、作業の流れで撮ったばかりの写真を消さない
+          let shots = [];
+          if (WORK) try { shots = JSON.parse(sessionStorage.getItem('work_shots') || '[]'); } catch (e) {}
+          uploadedNames = [...new Set([...listed, ...shots])];
         }
       } catch (e) { /* 進み具合が出ないだけで撮影はできる */ }
       renderFaceCards();
+      if (WORK) { resumeWork(); renderWork(); }
       if (IS_KOGUCHI) { renderPiecePicker(); return; }
       renderPicker();
       renderWeight();
@@ -928,7 +1120,7 @@
             <button data-mode="live" class="rounded-full px-4 py-2 text-sm font-semibold ${ready ? "bg-[#3ba6f1] border border-[#3398e1] text-white hover:bg-[#3398e1]" : "bg-stone-100 text-stone-400 cursor-not-allowed"}">📷 撮影</button>
             <button data-mode="app" class="text-[11px] text-stone-500 underline">カメラアプリで撮る</button>
           </div>`;
-        card.querySelectorAll('button').forEach(button => button.addEventListener('click', () => startCapture(face, button.dataset.mode)));
+        card.querySelectorAll('button').forEach(button => button.addEventListener('click', () => { workRunning = false; startCapture(face, button.dataset.mode); }));
         container.appendChild(card);
       });
     }
@@ -961,6 +1153,7 @@
         return;
       }
       endSequence();
+      if (WORK) return;
       await window.showAlert(`✅ ${currentTargetId()}（${PHASE_LABELS[currentPhase]}）を撮り終えました。`);
     }
 
@@ -974,6 +1167,8 @@
     function cancelCamera() {
       closeLiveCamera();
       endSequence();
+      // 続けて撮っている途中の「やめる」は、作業に戻る
+      if (WORK && workRunning) backToWork();
     }
 
     async function ensureKoguchiReady() {
@@ -986,7 +1181,7 @@
 
     async function startCapture(face, mode) {
       if (!currentTargetId()) { await window.showAlert(IS_KOGUCHI ? "先に試験片を選んでください。" : "先に試験体IDを選択してください。"); return; }
-      if (!(await ensureKoguchiReady())) return;
+      if (!(await ensureKoguchiReady())) return false;
       currentFace = face;
       await stopCamera();  // QR読み取りのカメラが動いたままだと、撮影用にカメラを開けない
       if (mode === "app") document.getElementById('crack-input').click();
@@ -1073,7 +1268,9 @@
       } catch (error) {
         clearTimeout(slowNotice);
         if (session !== cameraSession) return;
-        cancelCamera();
+        closeLiveCamera();
+        endSequence();
+        workRunning = false;
         await window.showAlert("カメラを起動できませんでした。ブラウザのカメラ許可を確認するか、「カメラアプリで撮る」を使ってください。");
         return;
       }
@@ -1443,6 +1640,7 @@
     function cancelReview() {
       closeReview();
       endSequence();
+      if (WORK && workRunning) backToWork();
     }
 
     function retakePhoto() {
@@ -1493,6 +1691,7 @@
         const result = await response.json();
         if (result.status === "success") {
           saved = true;
+          if (WORK) rememberShot(filename);
           uploadedNames.push(filename);
           renderFaceCards();
           if (IS_KOGUCHI) renderPiecePicker();
@@ -1507,7 +1706,11 @@
       } finally {
         document.getElementById('upload-overlay').classList.add('hidden');
       }
-      if (saved) { await advanceSequence(); return; }
+      if (saved) {
+        await advanceSequence();
+        if (WORK) await afterWorkSaved();
+        return;
+      }
       if (problem) {
         reviewPhoto(file, keep);
         await window.showAlert(problem);

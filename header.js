@@ -88,16 +88,23 @@ window.showConfirm = function(message) {
 // ページごとのタイトルを定義しておく
   const pageTitles = {
     'index.html': '暴露試験体管理システム',
-    'form.html': '測定・移動 データ入力',
+    'form.html': '暴露中の記録',
     'photo.html': 'ギャラリー',
     'crack.html': '割れ・木口の撮影',
-    'strength.html': '強度試験の記録',
+    'strength.html': '作業',
     'calendar.html': '試験予定カレンダー',
     'materials.html': '修論・参考資料',
     'howtouse.html': '使い方マニュアル',
     'contact.html': 'お問い合わせ',
   };
   
+  // ふだん使う3つと、その他。メニュー・下のナビ・フッターはすべてここから作る
+  const MAIN_PAGES = [['index.html', 'ホーム'], ['strength.html', '作業'], ['form.html', '暴露中の記録']];
+  const OTHER_PAGES = [['crack.html', '割れ・木口撮影（撮り直し）'], ['photo.html', 'ギャラリー'], ['calendar.html', 'カレンダー'],
+                       ['materials.html', '資料ページ'], ['howtouse.html', '使い方マニュアル'], ['contact.html', 'お問い合わせ']];
+  const menuLinks = (pages, style) => pages.map(([href, label]) =>
+    `<a href="${href}" class="block px-4 py-3 hover:bg-stone-50 border-b border-stone-100 ${style} ${currentPage === href ? 'bg-[#c1e1f7]/40 text-[#3398e1] border-l-4 border-l-[#3ba6f1]' : ''}">${label}</a>`).join('');
+
   // 現在のページに一致するタイトルを取得（なければデフォルト名）
   const headerTitle = pageTitles[currentPage] || '暴露試験体管理';
 
@@ -171,24 +178,9 @@ window.showConfirm = function(message) {
 
       <!-- 共通メニュー（現在のページを自動でハイライト） -->
       <div id="global-mobile-menu" class="hidden absolute right-4 top-14 bg-white text-stone-800 rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200 w-56 overflow-hidden z-50">
-        <a href="index.html" class="block px-4 py-3 hover:bg-stone-50 border-b border-stone-100 text-sm font-medium ${currentPage === 'index.html' ? 'bg-[#c1e1f7]/40 text-[#3398e1] border-l-4 border-l-[#3ba6f1] font-semibold' : ''}">HOME</a>
-
-        <a href="form.html" class="block px-4 py-3 hover:bg-stone-50 border-b border-stone-100 text-sm ${currentPage === 'form.html' ? 'bg-[#c1e1f7]/40 text-[#3398e1] border-l-4 border-l-[#3ba6f1] font-semibold' : ''}">＋ 測定・移動入力</a>
-
-        <a href="photo.html" class="block px-4 py-3 hover:bg-stone-50 border-b border-stone-100 text-sm ${currentPage === 'photo.html' ? 'bg-[#c1e1f7]/40 text-[#3398e1] border-l-4 border-l-[#3ba6f1] font-semibold' : ''}">ギャラリー</a>
-
-        <a href="crack.html" class="block px-4 py-3 hover:bg-stone-50 border-b border-stone-100 text-sm ${currentPage === 'crack.html' ? 'bg-[#c1e1f7]/40 text-[#3398e1] border-l-4 border-l-[#3ba6f1] font-semibold' : ''}">割れ・木口撮影</a>
-
-        <a href="strength.html" class="block px-4 py-3 hover:bg-stone-50 border-b border-stone-100 text-sm ${currentPage === 'strength.html' ? 'bg-[#c1e1f7]/40 text-[#3398e1] border-l-4 border-l-[#3ba6f1] font-semibold' : ''}">強度試験の記録</a>
-
-        <a href="calendar.html" class="block px-4 py-3 hover:bg-stone-50 border-b border-stone-100 text-sm ${currentPage === 'calendar.html' ? 'bg-[#c1e1f7]/40 text-[#3398e1] border-l-4 border-l-[#3ba6f1] font-semibold' : ''}">カレンダー</a>
-
-        <a href="materials.html" class="block px-4 py-3 hover:bg-stone-50 border-b border-stone-100 text-sm ${currentPage === 'materials.html' ? 'bg-[#c1e1f7]/40 text-[#3398e1] border-l-4 border-l-[#3ba6f1] font-semibold' : ''}">資料ページ</a>
-
-        <a href="howtouse.html" class="block px-4 py-3 hover:bg-stone-50 border-b border-stone-100 text-sm ${currentPage === 'howtouse.html' ? 'bg-[#c1e1f7]/40 text-[#3398e1] border-l-4 border-l-[#3ba6f1] font-semibold' : ''}">使い方マニュアル</a>
-
-        <a href="contact.html" class="block px-4 py-3 hover:bg-stone-50 border-b border-stone-100 text-sm ${currentPage === 'contact.html' ? 'bg-[#c1e1f7]/40 text-[#3398e1] border-l-4 border-l-[#3ba6f1] font-semibold' : ''}">お問い合わせ</a>
-
+        ${menuLinks(MAIN_PAGES, 'text-sm font-semibold')}
+        <p class="px-4 pt-3 pb-1 text-[11px] font-semibold text-stone-400">その他</p>
+        ${menuLinks(OTHER_PAGES, 'text-xs text-stone-600')}
         <button onclick="logout()" class="w-full text-left block px-4 py-3 hover:bg-red-50 text-red-600 text-sm font-medium">ログアウト</button>
       </div>
 
@@ -210,15 +202,7 @@ window.showConfirm = function(message) {
         </div>
       </div>
       <nav class="grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-2 text-sm text-stone-600">
-        <a href="index.html" class="hover:text-[#3398e1] transition">HOME</a>
-        <a href="form.html" class="hover:text-[#3398e1] transition">測定・移動入力</a>
-        <a href="photo.html" class="hover:text-[#3398e1] transition">ギャラリー</a>
-        <a href="crack.html" class="hover:text-[#3398e1] transition">割れ・木口撮影</a>
-        <a href="strength.html" class="hover:text-[#3398e1] transition">強度試験の記録</a>
-        <a href="calendar.html" class="hover:text-[#3398e1] transition">カレンダー</a>
-        <a href="materials.html" class="hover:text-[#3398e1] transition">資料ページ</a>
-        <a href="howtouse.html" class="hover:text-[#3398e1] transition">使い方マニュアル</a>
-        <a href="contact.html" class="hover:text-[#3398e1] transition">お問い合わせ</a>
+        ${[...MAIN_PAGES, ...OTHER_PAGES].map(([href, label]) => `<a href="${href}" class="hover:text-[#3398e1] transition">${label}</a>`).join('')}
       </nav>
     </div>
     <div class="border-t border-stone-100 py-4 text-center text-xs text-stone-400">
@@ -238,6 +222,12 @@ window.showConfirm = function(message) {
   // ページ本文の描画が終わってからフッターを末尾に追加
   document.addEventListener('DOMContentLoaded', () => {
     document.body.insertAdjacentHTML('beforeend', footerHtml);
+    // スマホでは、ふだん使う3つを画面の下に固定する（z-40：カメラ・連続入力・確認の画面より後ろ）
+    document.body.insertAdjacentHTML('beforeend', `
+      <nav id="global-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-stone-200 grid grid-cols-3" style="padding-bottom:env(safe-area-inset-bottom)" aria-label="主なページ">
+        ${MAIN_PAGES.map(([href, label]) => `<a href="${href}" class="py-3.5 text-center text-xs font-semibold ${currentPage === href ? 'text-[#3398e1] border-t-2 border-[#3ba6f1] -mt-px' : 'text-stone-600'}">${label}</a>`).join('')}
+      </nav>
+      <div id="global-bottom-space" class="md:hidden h-16" aria-hidden="true"></div>`);
   });
 })();
 

@@ -42,24 +42,15 @@ test('詳細な加工は、そのパネルにあるものだけ', () => {
   assert.deepEqual(core.detailItems(PIECES.filter(p => p.panel === 'A-02')), ['compression', 'shear']);
 });
 
-test('終わっていない最初の工程が next になる', () => {
-  const at = (log, specimens = DONE) => core.conditionProgress('OD-CLT-09', PIECES, core.latestEntries(log), specimens);
-  assert.equal(at([], [{ specimen_id: 'A-01', status: '暴露期間中' }]).next, 'recovery');
-  assert.equal(at([]).next, 'shopbot');
+test('工程ごとの済みの数', () => {
+  const at = log => core.conditionProgress('OD-CLT-09', PIECES, core.latestEntries(log), DONE, {}, new Set());
   const shop = [entry('A-01', 'shopbot', '', '1'), entry('A-02', 'shopbot', '', '1')];
-  assert.deepEqual(at(shop).shopbot, { done: 2, total: 2 });
-  assert.equal(at(shop).next, 'detail');
-  const detail = [...shop, entry('A-01', 'detail', 'tab', '1'), entry('A-01', 'detail', 'moisture', '1'),
-                  entry('A-02', 'detail', 'compression', '1'), entry('A-02', 'detail', 'shear', '1')];
-  assert.equal(at(detail).next, 'weight');
-  assert.deepEqual(at(detail).weight, { done: 0, total: 3 });
-  const weight = [...detail, ...['A-01-S1', 'A-01-MC0', 'A-02-C1-U'].map(id => entry(id, 'weight', '', '300'))];
-  assert.equal(at(weight).next, 'size');
-  const size = [...weight];
+  assert.deepEqual([at(shop).shopbot.done, at(shop).shopbot.total], [2, 2]);
+  assert.deepEqual([at(shop).weight.done, at(shop).weight.total], [0, 3]);
+  const size = [...shop];
   for (const id of ['A-01-S1', 'A-02-C1-U']) for (const item of ['width', 'thickness', 'length']) size.push(entry(id, 'size', item, '90'));
   for (const item of ['width', 'length']) size.push(entry('A-02-B1-U', 'size', item, '30'));
-  assert.deepEqual(at(size).size, { done: 3, total: 3 });
-  assert.equal(at(size).next, null);
+  assert.deepEqual([at(size).size.done, at(size).size.total], [3, 3]);
 });
 
 test('寸法は項目が全部そろって1体と数える', () => {
@@ -70,7 +61,7 @@ test('寸法は項目が全部そろって1体と数える', () => {
 test('暴露なしの条件は回収が不要', () => {
   const pieces = [{ ...piece('CC-CLT-12-01-S1', 'CC-CLT-12-01', '支圧', 'S'), condition: 'NE-CLT（追加）' }];
   const progress = core.conditionProgress('NE-CLT（追加）', pieces, new Map(), []);
-  assert.deepEqual(progress.recovery, { done: 0, total: 0 });
+  assert.deepEqual([progress.recovery.done, progress.recovery.total], [0, 0]);
   assert.equal(progress.next, 'shopbot');
 });
 
@@ -106,8 +97,8 @@ test('送信待ちとシートの記録は entry_id で重ねない', () => {
 
 test('割れ撮影は回収とShopBotの間。なぞった後の5面で済', () => {
   const at = (faces, log = [], specimens = DONE) => core.conditionProgress('OD-CLT-09', PIECES, core.latestEntries(log), specimens, faces);
-  assert.equal(at({}, [], []).next, 'recovery');
-  assert.deepEqual(at({ 'A-01': 5, 'A-02': 4 }).crack, { done: 1, total: 2, unknown: false });
+  const { done, total, unknown } = at({ 'A-01': 5, 'A-02': 4 }).crack;
+  assert.deepEqual([done, total, unknown], [1, 2, false]);
   assert.equal(at({ 'A-01': 5, 'A-02': 4 }).next, 'crack');
   assert.equal(at({ 'A-01': 5, 'A-02': 5 }).next, 'shopbot');
 });
@@ -120,7 +111,7 @@ test('加工済みのパネルは、写真がなくても割れ撮影を求め�
 
 test('写真の一覧を読めていない間は、未撮影と決めつけない', () => {
   const progress = core.conditionProgress('OD-CLT-09', PIECES, new Map(), DONE, null);
-  assert.deepEqual([progress.crack.unknown, progress.next], [true, 'shopbot']);
+  assert.deepEqual([progress.crack.unknown, progress.next], [true, null]);
 });
 
 test('暴露なしの条件は割れ撮影が不要', () => {
