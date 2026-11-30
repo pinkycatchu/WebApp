@@ -7,24 +7,44 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="dimension-guide.js?v=20261130y"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-    <script src="header.js?v=20261130x"></script>
+    <script src="header.js?v=20261130y"></script>
   <main class="container mx-auto px-4 py-6">
     <section class="mb-8">
       <div class="bg-white p-5 rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200">
         <p class="mb-4 leading-relaxed">このページでは、試験体管理システムの使い方について説明します。不明点はお問い合わせページからご連絡ください。</p>
         <ul class="list-disc list-inside space-y-2">
-          <li><a href="#flow" class="text-[#3398e1] hover:underline">測定の流れ</a></li>
-          <li><a href="#formpage" class="text-[#3398e1] hover:underline">試験体を測定・移動する時</a></li>
-          <li><a href="#gallery" class="text-[#3398e1] hover:underline">写真を記録したい時</a></li>
-          <li><a href="#calendar" class="text-[#3398e1] hover:underline">測定日・回収日の確認方法</a></li>
-          <li><a href="#materials" class="text-[#3398e1] hover:underline">参考資料を見たい時</a></li>
+          <li><a href="#pages" class="text-[#3398e1] hover:underline">どのページを使うか</a></li>
+          <li><a href="#flow" class="text-[#3398e1] hover:underline">毎週の重量測定の流れ</a></li>
+          <li><a href="#home" class="text-[#3398e1] hover:underline">ホーム：今やることを見る</a></li>
+          <li><a href="#work" class="text-[#3398e1] hover:underline">作業：回収から寸法まで</a></li>
+          <li><a href="#photos" class="text-[#3398e1] hover:underline">割れ・木口の撮り方</a></li>
+          <li><a href="#size" class="text-[#3398e1] hover:underline">寸法の測る場所</a></li>
+          <li><a href="#sending" class="text-[#3398e1] hover:underline">「送信待ち」と出たら</a></li>
+          <li><a href="#formpage" class="text-[#3398e1] hover:underline">暴露中の記録：重量測定・移動</a></li>
+          <li><a href="#gallery" class="text-[#3398e1] hover:underline">ギャラリー</a></li>
+          <li><a href="#calendar" class="text-[#3398e1] hover:underline">測定日・回収日の確認</a></li>
+          <li><a href="#materials" class="text-[#3398e1] hover:underline">参考資料</a></li>
+          <li><a href="#trouble" class="text-[#3398e1] hover:underline">困ったとき</a></li>
         </ul>
       </div>
 
-      <h2 id="flow" class="font-display text-2xl border-l-4 border-[#3ba6f1] mt-4 mb-4 bg-[#c1e1f7]/30 p-3 pl-4 text-stone-950">測定の流れ</h2>
+      <h2 id="pages" class="font-display text-2xl border-l-4 border-[#3ba6f1] mt-8 mb-4 bg-[#c1e1f7]/30 p-3 pl-4 text-stone-950">どのページを使うか</h2>
+        <div class="overflow-x-auto mb-4"><table class="w-full text-sm border border-stone-200 bg-white rounded-[10px]">
+          <thead class="bg-stone-50 border-b border-stone-200"><tr><th class="px-3 py-2 text-left align-top font-semibold whitespace-nowrap">やりたいこと</th><th class="px-3 py-2 text-left align-top font-semibold whitespace-nowrap">ページ</th></tr></thead>
+          <tbody class="divide-y divide-stone-100">
+            <tr><td class="px-3 py-2 text-left align-top ">今やることを見る、試験体を探す、まとめて移動する</td><td class="px-3 py-2 text-left align-top "><a href="index.html" class="text-[#3398e1] hover:underline">ホーム</a></td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">回収・割れ撮影・加工の記録・木口撮影・重量と寸法の測定</td><td class="px-3 py-2 text-left align-top "><a href="strength.html" class="text-[#3398e1] hover:underline">作業</a></td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">暴露中の毎週の重量測定、回収以外の移動</td><td class="px-3 py-2 text-left align-top "><a href="form.html" class="text-[#3398e1] hover:underline">暴露中の記録</a></td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">写真を眺める、予定や資料を見る、写真を撮り直す</td><td class="px-3 py-2 text-left align-top ">右上のメニューの「その他」</td></tr>
+          </tbody>
+        </table></div>
+        <p class="mb-6 text-sm text-stone-600">スマホでは、ホーム・作業・暴露中の記録が画面の下に並びます。</p>
+
+      <h2 id="flow" class="font-display text-2xl border-l-4 border-[#3ba6f1] mt-8 mb-4 bg-[#c1e1f7]/30 p-3 pl-4 text-stone-950">毎週の重量測定の流れ</h2>
       <div class="relative ml-2 md:ml-4">
         <div class="absolute left-4 top-2 bottom-2 w-0.5 bg-[#c1e1f7]"></div>
 
@@ -65,11 +85,8 @@
           <div class="rounded-[10px] border border-stone-200 bg-white p-4 shadow-[0_4px_16px_rgba(0,0,0,0.05)]">
             <div class="flex flex-col gap-3 md:flex-row md:items-center">
               <h3 class="font-bold text-stone-800 md:flex-1">
-                試験体の重量を測定する際は、<a href="form.html" class="text-[#3398e1] hover:underline">試験体重量入力フォーム</a>から試験体IDをQRコード読み取りで入力し、測定値を記録する
+                試験体の重量を測定する際は、<a href="form.html" class="text-[#3398e1] hover:underline">暴露中の記録</a>で「重量測定」を選び、試験体IDをQRコード読み取りで入力し、測定値を記録する
               </h3>
-              <div class="flex gap-3 flex-wrap">
-                <img src="images/formPage.png" alt="試験体重量入力フォームの写真" class="h-24 w-24 rounded-full object-cover md:h-28 md:w-28">
-              </div>
             </div>
           </div>
         </div>
@@ -105,43 +122,134 @@
       </div>
 
       <h2 id="usage" class="font-display text-2xl border-l-4 border-[#3ba6f1] mt-4 mb-4 bg-[#c1e1f7]/30 p-3 pl-4 text-stone-950">使い方</h2>
-      <div id="formpage" class="mt-6">
-        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">試験体を測定・移動する時</h3>
-        <p class="mb-4 leading-relaxed">
-          試験体を登録するには、<a href="form.html" class="text-[#3398e1] hover:underline">データ入力ページ</a>にアクセスし、必要な情報を入力してください。<br>
-          測定や移動の際には、試験体のIDを入力して、測定値や移動先を記録することができます。<br>
-          試験体IDは、暴露条件から順に選ぶ方法と、試験体のQRコードをスキャンして自動入力する方法 (<strong>オススメ！</strong>) があります。<br>
-          QRコードをスキャンするには、スマートフォンのカメラアプリやQRコードリーダーアプリを使用してください。<br>
-          QRコードをスキャンすると、試験体IDが自動的に入力されます。<br>
-          試験体の重量測定値や移動先を入力した後、送信ボタンをクリックしてください。<br>
-          「連続で入力する」にチェックを入れると、送信後にフォームがリセットされ、続けて次の試験体の入力が可能になります。
-        </p>
-        <p class="mb-4 leading-relaxed">
-          <strong>注意点:</strong> 測定値や移動先を入力する際には、正確な情報を入力してください。誤った情報を入力すると、試験体の管理に影響を与える可能性があります。
-        </p>
+      <div id="home" class="mt-8 scroll-mt-4">
+        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">ホーム：今やることを見る</h3>
+        <ul class="list-disc pl-6 mb-4 space-y-2 leading-relaxed">
+          <li>一番上の黒い枠に、<strong>今やること</strong>と、<strong>14日以内にやること</strong>が出ます。</li>
+          <li>行を押すと、下の一覧がその試験体だけになります。右のボタンを押すと、その作業のページが開きます。</li>
+          <li>「確認できません」と出たら、記録を読めていません。やり残しがないという意味ではないので、「データを更新」を押してください。</li>
+          <li>一覧は、暴露条件・材種・状態・場所のボタンで絞れます（複数選べます）。試験体にチェックを入れると、まとめて移動できます。</li>
+        </ul>
       </div>
-      <div id="gallery" class="mt-6">
-        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">写真を記録したい時</h3>
-        <p class="mb-4 leading-relaxed">
-          試験体の写真を記録するには、<a href="photo.html" class="text-[#3398e1] hover:underline">ギャラリーページ</a>にアクセスしてください。<br>
-          ギャラリーページでは、試験体の写真をアップロードしたり、既存の写真を閲覧することができます。<br>
-          写真をアップロードする際には、アクセス権限が求められる場合がありますので、必要に応じてログインしてください。<br>
-          何か気づいた点があれば、積極的に写真を記録してください。撮った写真はヘッダーに表示されるので、自由に写真を撮ってくださいね！
-        </p>
+      <div id="work" class="mt-8 scroll-mt-4">
+        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">作業：回収から寸法まで</h3>
+        <p class="mb-4 leading-relaxed">条件を選ぶと工程が上から順に並び、今できる最初の工程が開きます。ほかの工程も、押せば開きます。</p>
+        <div class="overflow-x-auto mb-4"><table class="w-full text-sm border border-stone-200 bg-white rounded-[10px]">
+          <thead class="bg-stone-50 border-b border-stone-200"><tr><th class="px-3 py-2 text-left align-top font-semibold whitespace-nowrap">工程</th><th class="px-3 py-2 text-left align-top font-semibold whitespace-nowrap">やること</th><th class="px-3 py-2 text-left align-top font-semibold whitespace-nowrap">済になるとき</th></tr></thead>
+          <tbody class="divide-y divide-stone-100">
+            <tr><td class="px-3 py-2 text-left align-top ">1 回収</td><td class="px-3 py-2 text-left align-top ">パネルを選んで「回収として記録」を押す</td><td class="px-3 py-2 text-left align-top ">記録が送れたとき</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">2 割れ撮影</td><td class="px-3 py-2 text-left align-top ">「なぞった後」を撮る（「なぞる前」は必要なパネルだけ）。<strong>加工前の重量もここで測る</strong></td><td class="px-3 py-2 text-left align-top ">なぞった後の5面がそろったとき（重量は含まない）</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">3 ShopBot加工</td><td class="px-3 py-2 text-left align-top ">加工したパネルを押す</td><td class="px-3 py-2 text-left align-top ">押したとき</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">4 詳細な加工</td><td class="px-3 py-2 text-left align-top ">タブ取り・切り出しが終わったものを押す</td><td class="px-3 py-2 text-left align-top ">全部押したとき</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">5 木口撮影</td><td class="px-3 py-2 text-left align-top ">試験片を続けて撮る</td><td class="px-3 py-2 text-left align-top ">全部の支圧面を撮ったとき</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">6 重量</td><td class="px-3 py-2 text-left align-top ">「残り○体を続けて入力」で1体ずつ入れる</td><td class="px-3 py-2 text-left align-top ">全部入れたとき</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">7 寸法</td><td class="px-3 py-2 text-left align-top ">同じ。画面の図で色の付いた辺を測る</td><td class="px-3 py-2 text-left align-top ">全部入れたとき</td></tr>
+          </tbody>
+        </table></div>
+        <p class="mb-4 text-sm leading-relaxed bg-red-50 border border-red-200 text-red-700 rounded-[6px] px-4 py-3"><strong>加工すると、割れ写真と加工前の重量はもう取れません。</strong>ShopBot加工を押すと、足りないものがあれば知らせます。<br><strong>加工の記録は、加工した日のうちに押してください。</strong>「詳細な加工」を押した日が、試験片一覧の加工日になります。</p>
+        <ul class="list-disc pl-6 mb-4 space-y-2 leading-relaxed">
+          <li>暴露なし（NE）のパネルには、回収と割れ撮影は出ません。</li>
+          <li>加工前の重量は、屋外暴露（OD）と恒温恒湿（CS）は調湿後、乾湿繰り返し（CC）は取り出し直後として記録されます。</li>
+          <li>数字のキーは、右上の「左手に／右手に」で左右に寄せられます。番号を押すと、手に取った試験片を選べます。</li>
+          <li>大きく外れた値を入れると確認が出ます。間違えたら「記録済み」の横の「取り消す」を押すか、入れ直してください。</li>
+          <li>調湿中に何度も測るときは、重量の「もう一度、全部測る」を使います。前の記録も残ります。</li>
+          <li>加工前・加工後の記録を後からまとめて付けるときは、条件の一覧の一番下「加工済みのパネルをまとめて記録」を使います（加工日は不明になります）。</li>
+        </ul>
       </div>
-      <div id="calendar" class="mt-6">
-        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">測定日・回収日の確認方法</h3>
-        <p class="mb-4 leading-relaxed">
-          試験予定を確認するには、<a href="calendar.html" class="text-[#3398e1] hover:underline">カレンダーページ</a>にアクセスしてください。<br>
-          カレンダーページでは、試験体の測定日や回収日を確認することができます。<br>
-          次回測定日は青色で、回収日は赤色で表示されます。<br>
-          カレンダー上で日付をクリックすると、詳細な情報が表示されます。
-        </p>
+      <div id="photos" class="mt-8 scroll-mt-4">
+        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">割れ・木口の撮り方</h3>
+        <ol class="list-decimal pl-6 mb-4 space-y-2 leading-relaxed">
+          <li>撮る面を上にして置き、<strong>スマホの上端を左にして横に持ち</strong>、真上から構える。逆に持つと、写真が上下逆になります。</li>
+          <li>画面の試験体IDと面が、手元のものと合っているかを見る。</li>
+          <li>白い枠に合わせ、水平計の点が緑になったらシャッターを押す。ピントは画面を押すと合います。</li>
+          <li>カメラは開いたまま、次の面（木口は次の試験片）に変わる。割れは<strong>上面 → 側面A → B → C → D</strong>の順。</li>
+          <li>撮り終えると一覧が出る。<strong>写真を押すと等倍で見える</strong>ので、ピントと線を確かめる。だめなものは「撮り直す」。</li>
+          <li><strong>「○枚を保存」を押す。</strong>写真は端末に残り、裏で送られるので、すぐ次を撮れます。</li>
+        </ol>
+        <p class="mb-4 text-sm leading-relaxed bg-red-50 border border-red-200 text-red-700 rounded-[6px] px-4 py-3"><strong>「保存」を押すまで、写真は端末に残りません。</strong>その前にページを閉じたりアプリが落ちたりすると、撮り直しになります。途中で「やめる」を押したときは、撮った分の一覧が出ます。</p>
+        <p class="mb-4 leading-relaxed"><strong>割れ</strong></p>
+        <ul class="list-disc pl-6 mb-4 space-y-2 leading-relaxed">
+          <li>裏面の各辺に a〜d を書き、側面A〜Dと合わせる。上から見て時計回りに A→B→C→D。</li>
+          <li>上面は a の辺を写真の上に、側面は上面を写真の上にして撮る。</li>
+          <li>マーカーは、ポスカ極細の濃いピンク（桃色）。「なぞる前」は各条件でランダムに2体だけ撮る。</li>
+        </ul>
+        <p class="mb-4 leading-relaxed"><strong>木口</strong></p>
+        <ul class="list-disc pl-6 mb-4 space-y-2 leading-relaxed">
+          <li><strong>支圧面（半孔のある面）</strong>を、半孔を写真の上にして撮る。4辺が全部写るように、枠いっぱいに合わせる。</li>
+          <li>定規は写さない。マーカーは引かない。年輪が見えにくければ、カンナかサンドペーパーで軽く整える。</li>
+          <li><strong>これからの試験片は、試験の前に撮る。</strong>試験済みで読みにくいものは、反対側の面も撮る。</li>
+        </ul>
       </div>
-      <div id="materials" class="mt-6">
-        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">参考資料を見たい時</h3>
-        <p class="mb-4 leading-relaxed">修論や参考資料を確認するには、<a href="materials.html" class="text-[#3398e1] hover:underline">修論・参考資料ページ</a>にアクセスしてください。</p>
+      <div id="size" class="mt-8 scroll-mt-4">
+        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">寸法の測る場所</h3>
+        <p class="mb-4 leading-relaxed">各辺を1か所ずつ、ノギスで測ります。入力画面では、今測る辺にだけ色が付きます。</p>
+        <div id="size-figures" class="space-y-4 mb-4"></div>
+        <p class="mb-4 text-sm leading-relaxed bg-red-50 border border-red-200 text-red-700 rounded-[6px] px-4 py-3"><strong>支圧の「厚さ」は、半孔に沿った長さです。</strong>応力の計算に使います。3辺とも約90 mmなので、取り違えても値からは気づけません。</p>
+        <ul class="list-disc pl-6 mb-4 space-y-2 leading-relaxed">
+          <li>支圧の長さは、半孔の底ではなく、面の平らな所で測る。</li>
+          <li>ブロックせん断は、上側・下側の接着層をそれぞれ測る。段差の5 mmは含めない。</li>
+        </ul>
+      </div>
+      <div id="sending" class="mt-8 scroll-mt-4">
+        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">「送信待ち」と出たら</h3>
+        <ul class="list-disc pl-6 mb-4 space-y-2 leading-relaxed">
+          <li>電波がないときの記録や、送る前の写真が、<strong>この端末にだけ</strong>残っています。続けて作業して構いません。</li>
+          <li>電波のある所でページを開いておくと、自動で送られます。写真は「ホーム」か「作業」、加工・試験片の重量・寸法は「作業」、回収・移動・暴露中の重量は「作業」か「暴露中の記録」で送られます。</li>
+          <li>送っている途中で通信が切れた写真は、二重に保存しないように、1分以上たってから送り直します。</li>
+        </ul>
+        <p class="mb-4 text-sm leading-relaxed bg-red-50 border border-red-200 text-red-700 rounded-[6px] px-4 py-3"><strong>「送信待ち」が消えるまで、ブラウザの履歴やデータを消さないでください。</strong>まだ送っていない記録と写真が消えます。</p>
+      </div>
+      <div id="formpage" class="mt-8 scroll-mt-4">
+        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">暴露中の記録：重量測定・移動</h3>
+        <ol class="list-decimal pl-6 mb-4 space-y-2 leading-relaxed">
+          <li><a href="form.html" class="text-[#3398e1] hover:underline">暴露中の記録</a>を開き、「重量測定」か「試験体移動」を選ぶ。</li>
+          <li>試験体のQRコードを、<strong>このページのカメラで</strong>読む。QRコードがなければ「暴露条件から選ぶ」で選ぶ。</li>
+          <li>重量は1体ずつ。移動は何体でもまとめて選べる。</li>
+          <li>「この内容で登録する」を押す。前回から大きく変わった重量や、複数の移動では、確認が出る。</li>
+          <li>送れなかった試験体は、名前が出て選択に残る。そのまま送り直せる。</li>
+        </ol>
+        <p class="mb-4 leading-relaxed">強度試験をする試験体の回収と加工前の重量は、「作業」で記録できます。強度試験の一覧にない試験体（12か月や促進耐候性など）の回収は、ここで記録します。</p>
+      </div>
+      <div id="gallery" class="mt-8 scroll-mt-4">
+        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">ギャラリー</h3>
+        <p class="mb-4 leading-relaxed"><a href="photo.html" class="text-[#3398e1] hover:underline">ギャラリー</a>では、暴露や研究の様子を撮って残せます。試験体IDは選ばなくても構いません。撮った写真はヘッダーにも表示されるので、自由に撮ってください。割れと木口の写真は別の場所に保存され、ギャラリーには出ません。</p>
+      </div>
+      <div id="calendar" class="mt-8 scroll-mt-4">
+        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">測定日・回収日の確認</h3>
+        <p class="mb-4 leading-relaxed"><a href="calendar.html" class="text-[#3398e1] hover:underline">カレンダー</a>で、次回の測定日（青）と暴露の終了予定日（赤）を見られます。予定を押すと詳しい内容が出ます。近いものはホームにも出ます。</p>
+      </div>
+      <div id="materials" class="mt-8 scroll-mt-4">
+        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">参考資料</h3>
+        <p class="mb-4 leading-relaxed">修論や参考資料は、<a href="materials.html" class="text-[#3398e1] hover:underline">修論・参考資料ページ</a>で見られます。</p>
+      </div>
+      <div id="trouble" class="mt-8 scroll-mt-4">
+        <h3 class="font-display text-xl text-stone-950 mb-4 border-b-2 border-[#3ba6f1] pb-2">困ったとき</h3>
+        <div class="overflow-x-auto mb-4"><table class="w-full text-sm border border-stone-200 bg-white rounded-[10px]">
+          <thead class="bg-stone-50 border-b border-stone-200"><tr><th class="px-3 py-2 text-left align-top font-semibold whitespace-nowrap">こんなとき</th><th class="px-3 py-2 text-left align-top font-semibold whitespace-nowrap">こうする</th></tr></thead>
+          <tbody class="divide-y divide-stone-100">
+            <tr><td class="px-3 py-2 text-left align-top ">説明と画面が違う、ボタンがない</td><td class="px-3 py-2 text-left align-top ">ページを再読み込みする（古い画面が残っていることがあります）</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">カメラが映らない</td><td class="px-3 py-2 text-left align-top ">「やめる」で開き直す。だめなら、面ごとの「カメラアプリで撮る」を使う</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">作業からの撮影がうまくいかない</td><td class="px-3 py-2 text-left align-top ">「その他」の<a href="crack.html" class="text-[#3398e1] hover:underline">割れ・木口撮影（撮り直し）</a>で、1枚ずつ撮る。1枚ごとに送り終わるのを待つので、電波のある所で使う</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">1面だけ撮り直したい</td><td class="px-3 py-2 text-left align-top ">作業の「なぞった後」などを押し、面ごとの「📷 撮影」を使う。前の写真も残ります</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">違う試験体の名前で写真を保存した</td><td class="px-3 py-2 text-left align-top ">アプリからは消せません。ファイル名を控えて、管理者に知らせてください</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">試験片の重量・寸法を間違えた</td><td class="px-3 py-2 text-left align-top ">作業の「重量」「寸法」で、その試験片を選んで入れ直すか、取り消す</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">試験片一覧.xlsxに値が入っていない</td><td class="px-3 py-2 text-left align-top ">自動では入りません。取り込みのスクリプトを実行します（研究課の担当）</td></tr>
+            <tr><td class="px-3 py-2 text-left align-top ">「GASがまだ対応していません」と出る</td><td class="px-3 py-2 text-left align-top ">しばらくして開き直す。続くときは管理者に知らせてください</td></tr>
+          </tbody>
+        </table></div>
+        <p class="mb-4 leading-relaxed">解決しないときは、<a href="contact.html" class="text-[#3398e1] hover:underline">お問い合わせ</a>から連絡してください。</p>
       </div>
     </section>
   </main>
+  <script>
+    // 入力画面と同じ図を使う（定義が変わったとき、説明だけ古くならないように）
+    const SIZE_ITEMS = { "支圧": ["width", "thickness", "length"], "縦圧縮": ["width", "thickness", "length"], "ブロックせん断": ["width", "length"] };
+    document.getElementById('size-figures').innerHTML = Object.entries(SIZE_ITEMS).map(([test, items]) => `
+      <div><p class="font-bold mb-2">${test}</p><div class="grid grid-cols-3 gap-2">${items.map(item => {
+        const [name, where] = window.DimensionGuide.label(test, item);
+        return `<div class="bg-white border border-stone-200 rounded-[10px] p-2 text-center"><div class="h-28">${window.DimensionGuide.svg(test, item)}</div>
+          <p class="text-sm font-bold" style="color:${window.DimensionGuide.color(item)}">${name}</p><p class="text-xs text-stone-600">${where}</p></div>`;
+      }).join("")}</div></div>`).join("");
+  </script>
 </body>
+</html>

@@ -26,7 +26,7 @@ window.DimensionGuide = (function() {
   // 測る辺だけ太い色の矢印にし、ほかの辺は薄い灰色にする
   function edges(item, list) {
     return Object.entries(list).map(([name, [a, b]]) => name === item
-      ? segment(a, b, COLORS[name], 5, 'marker-start="url(#dimension-arrow)" marker-end="url(#dimension-arrow)"')
+      ? segment(a, b, COLORS[name], 5, 'marker-start="url(#dimension-arrow-' + item + ')" marker-end="url(#dimension-arrow-' + item + ')"')
       : segment(a, b, "#d6d3d1", 2)).join("");
   }
 
@@ -63,7 +63,7 @@ window.DimensionGuide = (function() {
     if (!draw) return "";
     const [name, where] = label(test, item);
     return `<svg viewBox="10 0 180 175" class="h-full mx-auto" role="img" aria-label="${name}：${where}">
-      <defs><marker id="dimension-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${COLORS[item]}"/></marker>
+      <defs><marker id="dimension-arrow-${item}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${COLORS[item]}"/></marker>
       <marker id="force-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1c1917"/></marker></defs>${draw(item)}</svg>`;
   }
 
