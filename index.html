@@ -8,6 +8,8 @@
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="strength-core.js"></script>
+  <script src="dashboard-core.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
@@ -15,80 +17,54 @@
 
   <main class="container mx-auto px-4 py-6">
 
-    <!-- ようこそ・概要セクション -->
-    <div class="mb-6">
+    <div class="mb-5">
       <p class="text-[11px] tracking-[0.25em] text-[#3398e1] font-semibold mb-1">SPECIMEN TRACKING SYSTEM</p>
-      <h2 class="font-display text-2xl md:text-3xl text-stone-950 mb-1">試験体一覧ダッシュボード</h2>
-      <p class="text-stone-500 text-sm">屋外暴露試験・促進耐候性試験の進捗をひと目で確認できます。</p>
+      <h2 class="font-display text-2xl md:text-3xl text-stone-950">試験体ダッシュボード</h2>
     </div>
 
-    <!-- 概要統計カード -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      <div class="bg-white rounded-[10px] border border-stone-200 shadow-[0_4px_16px_rgba(0,0,0,0.05)] p-4">
-        <p class="text-xs text-stone-500 mb-1">総試験体数</p>
-        <p id="stat-total" class="text-3xl font-medium text-stone-950">–</p>
+    <!-- やること（アプリを開いて最初に見るもの） -->
+    <section class="bg-[#1c1917] text-white rounded-[16px] shadow-[0_12px_45px_rgba(17,12,46,0.12)] p-5 md:p-7 mb-6" aria-live="polite">
+      <div class="flex items-end justify-between mb-4">
+        <div>
+          <p id="todo-date" class="text-xs text-stone-400 mb-1"></p>
+          <h3 class="font-display text-xl md:text-2xl">今やること</h3>
+        </div>
+        <p id="todo-count" class="font-display text-5xl leading-none"></p>
       </div>
-      <div class="bg-white rounded-[10px] border border-stone-200 shadow-[0_4px_16px_rgba(0,0,0,0.05)] p-4">
-        <p class="text-xs text-stone-500 mb-1">暴露期間中</p>
-        <p id="stat-active" class="text-3xl font-medium text-emerald-700">–</p>
-      </div>
-      <div class="bg-white rounded-[10px] border border-stone-200 shadow-[0_4px_16px_rgba(0,0,0,0.05)] p-4">
-        <p class="text-xs text-stone-500 mb-1">暴露終了</p>
-        <p id="stat-done" class="text-3xl font-medium text-stone-700">–</p>
-      </div>
-      <div class="bg-white rounded-[10px] border border-stone-200 shadow-[0_4px_16px_rgba(0,0,0,0.05)] p-4">
-        <p class="text-xs text-stone-500 mb-1">要確認</p>
-        <p id="stat-alert" class="text-3xl font-medium text-red-600">–</p>
-      </div>
-    </div>
-
-    <div id="alert-container" class="mb-6 hidden"></div>
-
-    <!-- 高機能コントロールバー（検索・各種フィルタ・更新） -->
-    <div class="bg-white p-4 rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200 mb-6 flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center">
-      <div class="flex gap-3 flex-wrap items-center w-full">
-
-        <!-- 1. 試験体ID検索 -->
-        <input type="text" id="search-input" placeholder="ID検索..." class="border border-stone-300 rounded-[6px] px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3ba6f1] focus:border-[#3ba6f1] w-full sm:w-auto">
-
-        <!-- 2. 素材検索 -->
-        <select id="material-filter" class="border border-stone-300 rounded-[6px] px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3ba6f1] focus:border-[#3ba6f1] w-full sm:w-auto bg-white">
-          <option value="">-- すべての素材 --</option>
-          <option value="CLT">CLT</option>
-          <option value="集成材">集成材</option>
-        </select>
-
-        <!-- 3. 状態フィルター -->
-        <select id="condition-filter" class="border border-stone-300 rounded-[6px] px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3ba6f1] focus:border-[#3ba6f1] w-full sm:w-auto bg-white">
-          <option value="">-- すべての状態 --</option>
-          <option value="暴露前">暴露前</option>
-          <option value="暴露期間中">暴露期間中</option>
-          <option value="暴露終了">暴露終了</option>
-        </select>
-
-        <!-- 4. 現在地フィルター（選択肢はheader.jsのLOCATIONSから生成） -->
-        <select id="location-filter" class="border border-stone-300 rounded-[6px] px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3ba6f1] focus:border-[#3ba6f1] w-full sm:w-auto bg-white">
-          <option value="">-- すべての場所 --</option>
-        </select>
-
-        <!-- 5. 暴露日数フィルター（範囲） -->
-        <div class="flex items-center gap-1 bg-stone-50 border border-stone-300 rounded-[6px] px-2 py-1 w-full sm:w-auto">
-          <span class="text-sm text-stone-600 font-medium whitespace-nowrap">暴露日数:</span>
-          <input type="number" id="days-min" placeholder="Min" class="w-16 border border-stone-300 rounded-[6px] px-1.5 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-[#3ba6f1] focus:border-[#3ba6f1] bg-white">
-          <span class="text-stone-500 text-sm">〜</span>
-          <input type="number" id="days-max" placeholder="Max" class="w-16 border border-stone-300 rounded-[6px] px-1.5 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-[#3ba6f1] focus:border-[#3ba6f1] bg-white">
-          <span class="text-stone-500 text-sm">日</span>
+      <div class="lg:grid lg:grid-cols-2 lg:gap-12">
+        <div id="todo-now" class="divide-y divide-white/10"></div>
+        <div id="todo-soon-area" class="hidden mt-6 lg:mt-0">
+          <h4 class="text-xs tracking-wide text-stone-400 font-semibold mb-1">もうすぐ（14日以内）</h4>
+          <div id="todo-soon" class="divide-y divide-white/10"></div>
         </div>
       </div>
+      <p id="todo-note" class="hidden mt-4 text-xs text-stone-400"></p>
+    </section>
 
-      <!-- CSV出力ボタンと更新ボタン -->
-      <div class="flex gap-2 w-full lg:w-auto mt-2 lg:mt-0 justify-end">
-        <button onclick="exportCSV()" class="bg-white text-stone-800 border border-stone-300 px-4 py-2 rounded-full text-sm font-medium hover:bg-stone-50 flex items-center gap-1 shadow-sm whitespace-nowrap transition">
-          <span>CSV出力</span>
-        </button>
-        <button onclick="fetchData()" class="bg-white text-stone-800 border border-stone-300 px-5 py-2 rounded-full text-sm font-medium hover:bg-stone-50 flex items-center gap-1 shadow-sm whitespace-nowrap transition">
-          <span>データを更新</span>
-        </button>
+    <!-- 絞り込み -->
+    <section id="filter-panel" class="bg-white rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200 p-4 mb-4">
+      <div id="filter-chips" class="space-y-2.5"></div>
+      <details class="mt-3">
+        <summary class="text-xs font-semibold text-stone-500 cursor-pointer py-1">詳しく絞る</summary>
+        <div class="flex flex-wrap items-center gap-3 mt-2">
+          <input type="text" id="search-input" placeholder="試験体ID" class="border border-stone-300 rounded-[6px] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#3ba6f1] w-full sm:w-48">
+          <div class="flex items-center gap-2 text-sm text-stone-600">
+            暴露日数
+            <input type="number" id="days-min" aria-label="暴露日数の下限" class="w-20 border border-stone-300 rounded-[6px] px-2 py-2 focus:outline-none focus:ring-2 focus:ring-[#3ba6f1]">
+            〜
+            <input type="number" id="days-max" aria-label="暴露日数の上限" class="w-20 border border-stone-300 rounded-[6px] px-2 py-2 focus:outline-none focus:ring-2 focus:ring-[#3ba6f1]">
+            日
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <p class="text-sm text-stone-600"><span id="result-count" class="font-semibold text-stone-950"></span>
+        <button type="button" id="clear-filter" onclick="clearFilter()" class="hidden ml-2 text-[#3398e1] font-semibold">絞り込みを解除</button></p>
+      <div class="flex gap-2">
+        <button onclick="exportCSV()" class="bg-white text-stone-800 border border-stone-300 px-4 py-2 rounded-full text-xs font-medium hover:bg-stone-50 transition">CSV出力</button>
+        <button onclick="fetchData()" class="bg-white text-stone-800 border border-stone-300 px-4 py-2 rounded-full text-xs font-medium hover:bg-stone-50 transition">データを更新</button>
       </div>
     </div>
 
@@ -119,24 +95,23 @@
       </div>
     </div>
 
-    <div class="bg-white rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200 overflow-x-auto hidden" id="table-container">
-      <table class="min-w-full text-left text-sm whitespace-nowrap">
-        <thead class="bg-stone-50 border-b border-stone-200 font-semibold text-stone-500 uppercase tracking-wide text-xs">
-          <tr>
-            <th class="py-3 px-4"><input type="checkbox" id="select-all-checkbox" onchange="toggleSelectAll(this)"></th>
-            <th class="py-3 px-4">試験体ID</th>
-            <th class="py-3 px-4">操作</th>
-            <th class="py-3 px-4">素材</th>
-            <th class="py-3 px-4">状態</th>
-
-            <th class="py-3 px-4">現在地</th>
-            <th class="py-3 px-4">暴露日数 (経過/計画)</th>
-            <th class="py-3 px-4">次回測定日</th>
-            <th class="py-3 px-4">終了予定日</th>
-          </tr>
-        </thead>
-        <tbody id="specimen-list" class="divide-y divide-stone-100"></tbody>
-      </table>
+    <div id="table-container" class="hidden">
+      <label class="flex items-center gap-2 mb-2 text-xs text-stone-500 md:hidden"><input type="checkbox" class="select-all w-4 h-4 accent-[#3ba6f1]" onchange="toggleSelectAll(this)"> 表示中をすべて選択</label>
+      <!-- スマホ：カード -->
+      <div id="specimen-cards" class="space-y-2 md:hidden"></div>
+      <!-- PC：表 -->
+      <div class="hidden md:block bg-white rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200 overflow-x-auto">
+        <table class="min-w-full text-left text-sm whitespace-nowrap">
+          <thead class="border-b border-stone-200 font-semibold text-stone-500 text-xs">
+            <tr>
+              <th class="py-3 px-4"><input type="checkbox" class="select-all accent-[#3ba6f1]" aria-label="表示中をすべて選択" onchange="toggleSelectAll(this)"></th>
+              <th class="py-3 px-4">試験体ID</th><th class="py-3 px-4">素材</th><th class="py-3 px-4">状態</th><th class="py-3 px-4">現在地</th>
+              <th class="py-3 px-4">暴露日数</th><th class="py-3 px-4">次回測定日</th><th class="py-3 px-4">終了予定日</th><th class="py-3 px-4"></th>
+            </tr>
+          </thead>
+          <tbody id="specimen-list" class="divide-y divide-stone-100"></tbody>
+        </table>
+      </div>
     </div>
   </main>
 
@@ -173,138 +148,356 @@
     // GASウェブアプリURLはheader.jsのwindow.GAS_API_URL_GLOBALを共通利用
     const GAS_API_URL = window.GAS_API_URL_GLOBAL;
 
+    const Dash = window.DashboardCore;
+    const CONDITION_LABELS = { NE: "暴露なし", CS: "恒温恒湿", CC: "乾湿繰り返し", OD: "屋外暴露", UV: "促進耐候性" };
+    const STATUS_ORDER = ["暴露前", "暴露期間中", "保管中", "暴露終了"];
+    const FACET_LABELS = { condition: "暴露条件", material: "材種", status: "状態", location: "場所" };
+
     let allSpecimens = [];
     let currentFilteredSpecimens = [];
+    let filter = Dash.emptyFilter();
+    let filterLabel = "";              // 「やること」から絞ったときの名前
+    let selectedIds = new Set();
+    let pieces = [];
+    // やることの判定に使う記録。読み込み中は undefined、読めなかったら null
+    let sources = {};
+    const SOURCE_LABELS = { measurements: "重量の記録", photos: "割れ写真", log: "強度試験の記録", koguchi: "木口写真", pieces: "試験片の一覧" };
+    let fetchRound = 0;
+
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 
     window.addEventListener('DOMContentLoaded', () => {
-      populateLocationOptions();
+      window.LOCATIONS.forEach(location => document.getElementById('bulk-location').appendChild(new Option(location, location)));
+      renderTodos();
+      if (window.appPassword) fetchData();
 
-      if (window.appPassword) {
-        fetchData();
-      }
-
-      // フィルター入力欄の値が変わった時に、表を再描画するイベント設定
-      document.getElementById('search-input').addEventListener('input', renderTable);
-      document.getElementById('condition-filter').addEventListener('change', renderTable);
-      document.getElementById('material-filter').addEventListener('input', renderTable);
-      document.getElementById('location-filter').addEventListener('change', renderTable);
-      document.getElementById('days-min').addEventListener('input', renderTable);
-      document.getElementById('days-max').addEventListener('input', renderTable);
+      const number = id => { const value = parseInt(document.getElementById(id).value, 10); return isNaN(value) ? null : value; };
+      ['search-input', 'days-min', 'days-max'].forEach(id => document.getElementById(id).addEventListener('input', () => {
+        filter.text = document.getElementById('search-input').value.trim();
+        filter.daysMin = number('days-min');
+        filter.daysMax = number('days-max');
+        renderList();
+      }));
     });
+    // 撮影や移動のページから「戻る」で帰ってきたときは、済んだ用事が残らないよう読み直す
+    window.addEventListener('pageshow', event => { if (event.persisted && window.appPassword) fetchData(); });
 
-    // 現在地フィルター／一括移動バーの選択肢を、共通のLOCATIONS一覧から生成する
-    function populateLocationOptions() {
-      const filterSelect = document.getElementById('location-filter');
-      const bulkSelect = document.getElementById('bulk-location');
-      window.LOCATIONS.forEach(loc => {
-        filterSelect.appendChild(new Option(loc, loc));
-        bulkSelect.appendChild(new Option(loc, loc));
-      });
+    async function fetchJson(action) {
+      const query = `?password=${encodeURIComponent(appPassword)}${action ? `&action=${action}` : ""}`;
+      return (await fetch(GAS_API_URL + query)).json();
     }
 
     async function fetchData() {
-      document.getElementById('loading').classList.remove('hidden');
-      document.getElementById('table-container').classList.add('hidden');
-      document.getElementById('alert-container').classList.add('hidden');
-
+      const round = ++fetchRound;
+      const firstTime = !allSpecimens.length;
+      document.getElementById('loading').classList.toggle('hidden', !firstTime);
+      loadSources(round);
       try {
-        const response = await fetch(`${GAS_API_URL}?password=${encodeURIComponent(appPassword)}`);
-        const result = await response.json();
-
+        const result = await fetchJson("");
+        if (round !== fetchRound) return;
         if (result.status === "success") {
-          allSpecimens = result.data;
+          allSpecimens = result.data.filter(item => item.specimen_id);
+          sources.specimens = true;
           allMeasurements = null; // 履歴グラフのキャッシュも更新時にクリア
-          renderTable();
-          updateStats();
-          checkAlerts();
         } else if (result.status === "auth_error") {
           await window.showAlert("パスワードが間違っています。再度ログインしてください。");
           logout();
+          return;
         } else {
+          sources.specimens = null;
           await window.showAlert("エラー: " + result.message);
         }
       } catch (error) {
+        if (round !== fetchRound) return;
         console.error("エラー:", error);
+        sources.specimens = null;
         await window.showAlert("通信エラーが発生しました。");
       } finally {
-        document.getElementById('loading').classList.add('hidden');
-        document.getElementById('table-container').classList.remove('hidden');
+        if (round === fetchRound) {
+          document.getElementById('loading').classList.add('hidden');
+          document.getElementById('table-container').classList.remove('hidden');
+          renderList();
+          renderTodos();
+        }
       }
     }
 
-    function renderTable() {
-      const searchVal = document.getElementById('search-input').value.toLowerCase();
-      const conditionVal = document.getElementById('condition-filter').value;
-      const materialVal = document.getElementById('material-filter').value.toLowerCase();
-      const locationVal = document.getElementById('location-filter').value;
-      const daysMinVal = parseInt(document.getElementById('days-min').value, 10);
-      const daysMaxVal = parseInt(document.getElementById('days-max').value, 10);
-      
-      const tbody = document.getElementById('specimen-list');
-      tbody.innerHTML = '';
-
-      const filtered = allSpecimens.filter(item => {
-        const matchId = (item.specimen_id || '').toLowerCase().includes(searchVal);
-        const matchMaterial = (item.material || '').toLowerCase().includes(materialVal);
-        const matchCondition = conditionVal === '' || item.status === conditionVal;
-        const matchLocation = locationVal === '' || item.current_location === locationVal;
-
-        const effective = Number(item.effective_days) || 0;
-        let matchDaysMin = true;
-        let matchDaysMax = true;
-        if (!isNaN(daysMinVal)) matchDaysMin = effective >= daysMinVal;
-        if (!isNaN(daysMaxVal)) matchDaysMax = effective <= daysMaxVal;
-
-        return matchId && matchMaterial && matchCondition && matchLocation && matchDaysMin && matchDaysMax;
+    // 割れ写真の一覧は数秒かかるので、試験体の一覧を待たせずに裏で取り、届いたものから「やること」に足す
+    function loadSources(round) {
+      sources = {};
+      const load = (name, promise) => promise.then(value => value, () => null).then(value => {
+        if (round !== fetchRound) return;
+        sources[name] = value;
+        renderTodos();
       });
+      const rows = (action, check = () => true) => fetchJson(action).then(json => {
+        if (json.status !== "success" || !check(json)) throw new Error(action);
+        return json.data;
+      });
+      const named = json => json.data.every(row => row.name !== undefined);
+      load("measurements", rows("get_measurements"));
+      load("photos", rows("get_crack_photos", named).then(data => data.map(photo => photo.name)));
+      load("koguchi", rows("get_koguchi_photos", named).then(data => data.map(photo => photo.name)));
+      load("log", rows("get_strength_log", window.StrengthCore.isStrengthLog));
+      load("pieces", fetch('data/strength_pieces.json', { cache: 'no-cache' }).then(response => response.json()).then(data => data.pieces));
+    }
 
-      currentFilteredSpecimens = filtered;
+    function queuedCount(key) {
+      try { return (JSON.parse(localStorage.getItem(key)) || []).length; } catch (e) { return 0; }
+    }
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-stone-400">該当するデータがありません</td></tr>`;
-        updateBulkBar();
-        return;
+    // ===== やること =====
+    function todoText(todo) {
+      const body = `${todo.count}体`;
+      switch (todo.kind) {
+        case "queue": return { title: "送信待ちの記録", sub: `${todo.count}件・この端末に残っています` };
+        case "collect": return { title: todo.when === "now" ? "回収・取り出し" : `${shortDay(todo.date)} 回収・取り出し`, sub: `${body}・${idSummary(todo.ids)}` };
+        case "measure": return { title: todo.when === "now" ? "重量測定" : `${shortDay(todo.date)} 重量測定`, sub: `${body}・${idSummary(todo.ids)}` };
+        case "crack": return { title: todo.withWeight ? "割れ撮影・加工前の重量" : "割れ撮影（なぞった後）", sub: `${body}・${idSummary(todo.ids)}` };
+        case "cutweight": return { title: "加工前の重量（調湿後）", sub: `${body}・${idSummary(todo.ids)}` };
+        case "register": return { title: "加工済みの登録", sub: `${todo.count}枚・試験片は測ったが、加工の記録がない` };
+        case "piece-detail": return { title: "加工の続き", sub: `${todo.condition}・残り${todo.count}件` };
+        case "piece-weight": return { title: "試験片の重量", sub: `${todo.condition}・残り${todo.count}体` };
+        case "piece-size": return { title: "試験片の寸法", sub: `${todo.condition}・残り${todo.count}体` };
       }
+    }
 
-      filtered.forEach(item => {
-        const tr = document.createElement('tr');
-        tr.className = "hover:bg-[#c1e1f7]/20 transition duration-150";
+    function todoLink(todo) {
+      const one = todo.ids.length === 1 ? encodeURIComponent(todo.ids[0]) : "";
+      const condition = encodeURIComponent(todo.condition || "");
+      switch (todo.kind) {
+        case "queue": return queuedCount('pending_submissions') ? ["送信する", "form.html"] : ["送信する", "strength.html"];
+        case "collect": return ["移動へ", `form.html?action=episode&id=${encodeURIComponent(todo.ids.join(','))}`];
+        case "measure": return ["測定へ", one ? `form.html?id=${one}` : "form.html"];
+        case "crack": case "cutweight": return [todo.kind === "crack" ? "撮影へ" : "測定へ", one ? `crack.html?id=${one}` : "crack.html"];
+        case "register": return ["登録へ", "strength.html?view=bulk"];
+        default: return ["記録へ", `strength.html?condition=${condition}`];
+      }
+    }
 
-        let badgeStyle = "bg-stone-100 text-stone-600";
-        // バッジの判定を status に戻しました
-        if (item.status === "暴露期間中") badgeStyle = "bg-emerald-100 text-emerald-800 font-semibold";
-        if (item.status === "暴露終了") badgeStyle = "bg-stone-100 text-stone-700";
+    // 「CS-CLT-09・OD-CLT-09 ほか」のように、末尾の番号を除いた名前でまとめる
+    function idSummary(ids) {
+      const groups = [...new Set(ids.map(id => id.replace(/-\d+$/, '')))];
+      return ids.length <= 2 ? ids.join('・') : groups.slice(0, 3).join('・') + (groups.length > 3 ? " ほか" : "");
+    }
 
-        const effective = Number(item.effective_days) || 0;
-        const planned = Number(item.planned_days) || 0;
-        const isOver = planned > 0 && effective >= planned;
-        const daysColor = isOver ? "text-red-600 font-bold" : "text-stone-700";
-        const nextMeasureFormatted = formatDateToYMD(item.next_measurements);
-        const expectedEndFormatted = formatDateToYMD(item.expected_end);
+    function shortDay(text) {
+      const parts = text.match(/(\d+)[\/-](\d+)[\/-](\d+)/);
+      const day = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+      return `${day.getMonth() + 1}/${day.getDate()}（${"日月火水木金土"[day.getDay()]}）`;
+    }
 
-        tr.innerHTML = `
-          <td class="py-3 px-4"><input type="checkbox" class="specimen-checkbox" value="${item.specimen_id || ''}" onchange="updateBulkBar()"></td>
-          <td class="py-3 px-4 font-semibold text-[#3398e1]">${item.specimen_id || '-'}</td>
-          <td class="py-3 px-4">
-            <div class="flex gap-1">
-              <a href="form.html?id=${encodeURIComponent(item.specimen_id || '')}" class="text-[#3398e1] hover:text-stone-950 text-xs font-medium bg-[#c1e1f7]/40 px-2 py-1 rounded-full border border-[#3398e1]/30 transition">
-                記録する
-              </a>
-              <button onclick="showHistory('${item.specimen_id || ''}')" class="text-stone-700 hover:text-stone-950 text-xs font-medium bg-stone-50 px-2 py-1 rounded-full border border-stone-200 transition">
-                📈 履歴
-              </button>
-            </div>
-          </td>
-          <td class="py-3 px-4">${item.material || '-'}</td>
-          <td class="py-3 px-4"><span class="px-2 py-1 rounded-full text-xs ${badgeStyle}">${item.status || '-'}</span></td>
-          <td class="py-3 px-4">${item.current_location || '-'}</td>
-          <td class="py-3 px-4 ${daysColor}">${effective} 日 / ${planned} 日</td>
-          <td class="py-3 px-4">${nextMeasureFormatted}</td>
-          <td class="py-3 px-4">${expectedEndFormatted}</td>
-        `;
-        tbody.appendChild(tr);
+    function renderTodos() {
+      const today = new Date();
+      document.getElementById('todo-date').textContent = `${today.getMonth() + 1}月${today.getDate()}日（${"日月火水木金土"[today.getDay()]}）`;
+      const known = name => Array.isArray(sources[name]) ? sources[name] : null;
+      pieces = known("pieces") || [];
+      const todos = Dash.buildTodos({
+        specimens: allSpecimens, measurements: known("measurements"), photoNames: known("photos"),
+        // 試験片の一覧がないと、どのパネルが加工済みか分からない
+        log: known("pieces") ? known("log") : null, pieces, koguchiNames: known("pieces") ? known("koguchi") : null,
+        queued: queuedCount('pending_submissions') + queuedCount('strength_queue'), today, isConditioned: window.isConditionedMeasurement,
       });
+      const names = ["specimens", ...Object.keys(SOURCE_LABELS)];
+      const loading = names.some(name => sources[name] === undefined);
+      const failed = names.filter(name => sources[name] === null);
+      const nowTodos = todos.filter(todo => todo.when === "now");
+      const soonTodos = todos.filter(todo => todo.when === "soon");
 
+      const nowBox = document.getElementById('todo-now');
+      nowBox.innerHTML = "";
+      const rows = mergeTodos(nowTodos);
+      const pieceRows = rows.filter(todo => todo.parts);
+      rows.filter(todo => !todo.parts).forEach(todo => nowBox.appendChild(todoRow(todo)));
+      // 条件ごとの行が多いと「もうすぐ」が画面の外に出るので、3条件以上は1行に畳む
+      if (pieceRows.length < 3) pieceRows.forEach(todo => nowBox.appendChild(todoRow(todo)));
+      else nowBox.appendChild(pieceGroup(pieceRows));
+      document.getElementById('todo-count').textContent = nowBox.children.length || (loading || failed.length ? "–" : "0");
+      if (!nowBox.children.length) {
+        nowBox.innerHTML = `<p class="py-3 text-sm text-stone-300">${loading ? "確認しています…" : failed.length ? "確認できなかった記録があります。" : "やり残しはありません。"}</p>`;
+      }
+      const soonBox = document.getElementById('todo-soon');
+      soonBox.innerHTML = "";
+      soonTodos.sort((a, b) => Dash.daysUntil(a.date, today) - Dash.daysUntil(b.date, today)).forEach(todo => soonBox.appendChild(todoRow(todo)));
+      document.getElementById('todo-soon-area').classList.toggle('hidden', !soonTodos.length);
+
+      // 読めなかった記録があるのに「やり残しなし」と思わせない
+      const notes = [];
+      if (loading) notes.push("記録を確認中です。届いたものから足します。");
+      if (failed.length) notes.push(`⚠️ 確認できません：${failed.map(name => SOURCE_LABELS[name] || "試験体の一覧").join('・')}（「データを更新」で読み直せます）`);
+      const koguchi = todos.find(todo => todo.kind === "koguchi");
+      if (koguchi) notes.push(`参考：木口（支圧面）の写真がない試験片 ${koguchi.count}体（加工前を含む）`);
+      const note = document.getElementById('todo-note');
+      note.textContent = notes.join("　");
+      note.classList.toggle('hidden', !notes.length);
+      note.classList.toggle('text-red-300', failed.length > 0);
+    }
+
+    // 同じ条件の「加工の続き・重量・寸法」と、同じ試験体の「割れ撮影・加工前の重量」は、それぞれ1行にする
+    function mergeTodos(todos) {
+      const merged = [];
+      todos.forEach(todo => {
+        const same = todo.condition && merged.find(other => other.condition === todo.condition);
+        const crack = todo.kind === "cutweight" && merged.find(other => other.kind === "crack" && other.ids.join() === todo.ids.join());
+        if (same) same.parts.push(todo);
+        else if (crack) crack.withWeight = true;
+        else merged.push(todo.condition ? { ...todo, parts: [todo] } : { ...todo });
+      });
+      return merged;
+    }
+
+    let pieceGroupOpen = false;
+    function pieceGroup(rows) {
+      const left = kind => rows.flatMap(row => row.parts).filter(part => part.kind === kind).reduce((sum, part) => sum + part.count, 0);
+      const parts = [["加工", left("piece-detail"), "件"], ["重量", left("piece-weight"), "体"], ["寸法", left("piece-size"), "体"]]
+        .filter(part => part[1]).map(([label, count, unit]) => `${label} 残り${count}${unit}`).join('・');
+      const details = document.createElement('details');
+      details.open = pieceGroupOpen;  // 記録が届いて描き直しても、開いたままにする
+      details.addEventListener('toggle', () => { pieceGroupOpen = details.open; });
+      details.innerHTML = `
+        <summary class="flex items-center gap-3 py-3 cursor-pointer list-none">
+          <span class="w-2 h-2 shrink-0 rounded-full bg-[#3ba6f1]"></span>
+          <span class="flex-1 min-w-0"><span class="block text-sm md:text-base font-semibold">試験片の記録（${rows.length}条件）</span>
+            <span class="block text-xs text-stone-400 truncate">${parts}</span></span>
+          <span class="shrink-0 rounded-full border border-white/30 px-4 py-2 text-xs font-semibold">条件を見る ▾</span>
+        </summary>
+        <div class="pl-5 divide-y divide-white/10"></div>`;
+      rows.forEach(row => details.lastElementChild.appendChild(todoRow(row)));
+      return details;
+    }
+
+    function todoRow(todo) {
+      const text = todo.parts
+        ? { title: `${todo.condition} の試験片`, sub: todo.parts.map(part => ({ "piece-detail": `加工 残り${part.count}件`, "piece-weight": `重量 残り${part.count}体`, "piece-size": `寸法 残り${part.count}体` })[part.kind]).join('・') }
+        : todoText(todo);
+      const [label, href] = todoLink(todo);
+      const row = document.createElement('div');
+      row.className = "flex items-center gap-3 py-3";
+      const overdue = todo.overdueDays > 0 ? `<span class="ml-2 text-xs font-semibold text-red-300">${todo.overdueDays}日超過</span>` : "";
+      row.innerHTML = `
+        <span class="w-2 h-2 shrink-0 rounded-full ${todo.when === "now" ? (todo.overdueDays > 0 ? "bg-red-400" : "bg-[#3ba6f1]") : "border border-stone-400"}"></span>
+        <button type="button" class="flex-1 min-w-0 text-left ${todo.ids.length ? "" : "cursor-default"}">
+          <span class="block text-sm md:text-base font-semibold">${escapeHtml(text.title)}${overdue}</span>
+          <span class="block text-xs text-stone-400 truncate">${escapeHtml(text.sub)}</span>
+        </button>
+        <a href="${href}" class="shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${todo.when === "now" ? "bg-[#3ba6f1] hover:bg-[#3398e1]" : "border border-white/30 hover:bg-white/10"}">${label}</a>`;
+      if (todo.ids.length) row.querySelector('button').addEventListener('click', () => {
+        clearFilter(false);
+        filter.ids = new Set(todo.ids);
+        filterLabel = text.title;
+        renderList();
+        document.getElementById('filter-panel').scrollIntoView({ behavior: 'smooth' });
+      });
+      return row;
+    }
+
+    // ===== 絞り込みと一覧 =====
+    function clearFilter(redraw = true) {
+      filter = Dash.emptyFilter();
+      filterLabel = "";
+      ['search-input', 'days-min', 'days-max'].forEach(id => { document.getElementById(id).value = ""; });
+      if (redraw) renderList();
+    }
+
+    function isFiltered() {
+      return Boolean(filter.ids || filter.text || filter.daysMin !== null || filter.daysMax !== null || Object.keys(FACET_LABELS).some(name => filter[name].size));
+    }
+
+    function renderChips() {
+      const counts = Dash.facetCounts(allSpecimens, filter);
+      const order = { condition: Object.keys(CONDITION_LABELS), material: [], status: STATUS_ORDER, location: window.LOCATIONS };
+      const box = document.getElementById('filter-chips');
+      box.innerHTML = "";
+      Object.entries(FACET_LABELS).forEach(([name, label]) => {
+        const values = [...new Set(allSpecimens.map(Dash.FACETS[name]).filter(Boolean))];
+        values.sort((a, b) => (order[name].indexOf(a) + 1 || 99) - (order[name].indexOf(b) + 1 || 99));
+        const row = document.createElement('div');
+        row.className = "flex items-start gap-3";
+        row.innerHTML = `<span class="w-14 shrink-0 text-xs font-semibold text-stone-500 pt-2">${label}</span><div class="flex flex-wrap gap-1.5"></div>`;
+        values.forEach(value => {
+          const active = filter[name].has(value);
+          const count = counts[name][value] || 0;
+          const chip = document.createElement('button');
+          chip.type = "button";
+          chip.setAttribute('aria-pressed', String(active));
+          chip.className = "rounded-full border px-3 py-1.5 text-xs font-semibold transition " +
+            (active ? "bg-[#3ba6f1] border-[#3398e1] text-white" : count ? "bg-white border-stone-300 text-stone-700 hover:bg-stone-50" : "bg-white border-stone-200 text-stone-300");
+          chip.innerHTML = `${escapeHtml(name === "condition" ? CONDITION_LABELS[value] || value : value)} <span class="${active ? "text-white/80" : "text-stone-400"}">${count}</span>`;
+          chip.addEventListener('click', () => {
+            if (active) filter[name].delete(value); else filter[name].add(value);
+            renderList();
+          });
+          row.lastElementChild.appendChild(chip);
+        });
+        if (values.length) box.appendChild(row);
+      });
+    }
+
+    function progressBar(item) {
+      const effective = Number(item.effective_days) || 0;
+      const planned = Number(item.planned_days) || 0;
+      if (!planned) return '<span class="text-xs text-stone-400">–</span>';
+      const finished = item.status === Dash.FINISHED;
+      // 終了した試験体は予定どおり終わっただけなので、警告の色にしない
+      const over = !finished && effective >= planned;
+      return `<div class="w-full min-w-[7rem]"><p class="text-xs mb-1 ${over ? "text-red-600 font-bold" : "text-stone-600"}">${effective} / ${planned}日${finished ? "・終了" : over ? "・到達" : ""}</p>
+        <div class="h-1.5 rounded-full bg-stone-200 overflow-hidden"><div class="h-full ${over ? "bg-red-500" : finished ? "bg-stone-400" : "bg-[#3ba6f1]"}" style="width:${Math.min(100, Math.round(effective / planned * 100))}%"></div></div></div>`;
+    }
+
+    function statusBadge(item) {
+      const style = item.status === Dash.ACTIVE ? "bg-emerald-100 text-emerald-800 font-semibold" : "bg-stone-100 text-stone-700";
+      return `<span class="px-2 py-1 rounded-full text-xs ${style}">${escapeHtml(item.status || '-')}</span>`;
+    }
+
+    function actionButtons(item) {
+      return `<a href="form.html?id=${encodeURIComponent(item.specimen_id)}" class="text-[#3398e1] text-xs font-semibold bg-[#c1e1f7]/40 px-3 py-1.5 rounded-full border border-[#3398e1]/30">記録する</a>
+        <button type="button" data-history class="text-stone-700 text-xs font-semibold bg-stone-50 px-3 py-1.5 rounded-full border border-stone-200">📈 履歴</button>`;
+    }
+
+    function renderList() {
+      renderChips();
+      const filtered = Dash.filterSpecimens(allSpecimens, filter);
+      currentFilteredSpecimens = filtered;
+      // 見えていない試験体を選んだまま一括移動しないよう、画面から外れたものは選択も外す
+      const visible = new Set(filtered.map(item => item.specimen_id));
+      selectedIds = new Set([...selectedIds].filter(id => visible.has(id)));
+
+      document.getElementById('result-count').textContent = `${filterLabel ? `「${filterLabel}」 ` : ""}${filtered.length}体${isFiltered() ? ` / ${allSpecimens.length}体` : ""}`;
+      document.getElementById('clear-filter').classList.toggle('hidden', !isFiltered());
+
+      const tbody = document.getElementById('specimen-list');
+      const cards = document.getElementById('specimen-cards');
+      tbody.innerHTML = filtered.length ? "" : '<tr><td colspan="9" class="text-center py-8 text-stone-400">該当する試験体がありません</td></tr>';
+      cards.innerHTML = filtered.length ? "" : '<p class="text-center py-8 text-sm text-stone-400">該当する試験体がありません</p>';
+      filtered.forEach(item => {
+        const id = escapeHtml(item.specimen_id);
+        const check = `<input type="checkbox" class="specimen-checkbox w-4 h-4 accent-[#3ba6f1]" value="${id}" aria-label="${id} を選択">`;
+        // 終わった試験体・暴露前の試験体に残っている次回測定日は、測る予定ではないので出さない
+        const next = item.status === Dash.ACTIVE ? formatDateToYMD(item.next_measurements) : "-";
+        const end = formatDateToYMD(item.expected_end);
+
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-[#c1e1f7]/20 transition";
+        tr.innerHTML = `<td class="py-3 px-4">${check}</td><td class="py-3 px-4 font-semibold text-stone-950">${id}</td>
+          <td class="py-3 px-4">${escapeHtml(item.material || '-')}</td><td class="py-3 px-4">${statusBadge(item)}</td>
+          <td class="py-3 px-4">${escapeHtml(item.current_location || '-')}</td><td class="py-3 px-4">${progressBar(item)}</td>
+          <td class="py-3 px-4">${next}</td><td class="py-3 px-4">${end}</td><td class="py-3 px-4"><div class="flex gap-1">${actionButtons(item)}</div></td>`;
+        const card = document.createElement('div');
+        card.className = "bg-white rounded-[10px] border border-stone-200 shadow-[0_4px_16px_rgba(0,0,0,0.05)] p-4";
+        card.innerHTML = `
+          <div class="flex items-center gap-3 mb-2">${check}<span class="flex-1 font-semibold text-stone-950">${id}</span>${statusBadge(item)}</div>
+          <p class="text-xs text-stone-500 mb-2">${[item.material, item.current_location].filter(Boolean).map(escapeHtml).join('・')}${next !== '-' ? `・次回測定 ${next.slice(5)}` : ""}${end !== '-' ? `・終了予定 ${end.slice(5)}` : ""}</p>
+          <div class="flex items-end gap-3"><div class="flex-1">${progressBar(item)}</div><div class="flex gap-1 shrink-0">${actionButtons(item)}</div></div>`;
+        [tr, card].forEach(element => {
+          element.querySelector('[data-history]').addEventListener('click', () => showHistory(item.specimen_id));
+          element.querySelector('.specimen-checkbox').addEventListener('change', event => {
+            if (event.target.checked) selectedIds.add(item.specimen_id); else selectedIds.delete(item.specimen_id);
+            updateBulkBar();
+          });
+        });
+        tbody.appendChild(tr);
+        cards.appendChild(card);
+      });
       updateBulkBar();
     }
 
@@ -406,26 +599,25 @@
 
     // ===== 一括移動機能 =====
     function toggleSelectAll(checkbox) {
-      document.querySelectorAll('.specimen-checkbox').forEach(cb => cb.checked = checkbox.checked);
+      selectedIds = new Set(checkbox.checked ? currentFilteredSpecimens.map(item => item.specimen_id) : []);
       updateBulkBar();
     }
 
+    // 一覧に出ている順（表とカードの両方に同じチェックボックスがあるので、画面からではなく選択の記録から取る）
     function getSelectedIds() {
-      return Array.from(document.querySelectorAll('.specimen-checkbox:checked')).map(cb => cb.value);
+      return currentFilteredSpecimens.map(item => item.specimen_id).filter(id => selectedIds.has(id));
     }
 
     function updateBulkBar() {
       const ids = getSelectedIds();
       document.getElementById('bulk-count').textContent = ids.length;
       document.getElementById('bulk-action-bar').classList.toggle('hidden', ids.length === 0);
-
-      const allBoxes = document.querySelectorAll('.specimen-checkbox');
-      const selectAll = document.getElementById('select-all-checkbox');
-      selectAll.checked = allBoxes.length > 0 && ids.length === allBoxes.length;
+      document.querySelectorAll('.specimen-checkbox').forEach(box => { box.checked = selectedIds.has(box.value); });
+      document.querySelectorAll('.select-all').forEach(box => { box.checked = ids.length > 0 && ids.length === currentFilteredSpecimens.length; });
     }
 
     function clearSelection() {
-      document.querySelectorAll('.specimen-checkbox').forEach(cb => cb.checked = false);
+      selectedIds = new Set();
       updateBulkBar();
     }
 
@@ -448,7 +640,7 @@
       btn.disabled = true;
 
       let successCount = 0;
-      let failCount = 0;
+      const failedIds = [];
 
       // 何件あっても、ボタンを押した時刻を全件に残す
       const moveNote = window.withMoveTime('一括移動');
@@ -472,25 +664,20 @@
           if (result.status === 'success') {
             successCount++;
           } else {
-            failCount++;
+            failedIds.push(ids[i]);
           }
         } catch (e) {
-          failCount++;
+          failedIds.push(ids[i]);
         }
       }
 
       btn.disabled = false;
       btn.textContent = originalText;
 
-      await window.showAlert(`一括移動が完了しました。成功: ${successCount}件 / 失敗: ${failCount}件`);
-      clearSelection();
+      // 失敗したものは選択に残し、そのまま送り直せるようにする
+      selectedIds = new Set(failedIds);
+      await window.showAlert(`一括移動が終わりました。成功: ${successCount}件 / 失敗: ${failedIds.length}件${failedIds.length ? `\n\n登録できていないかもしれない試験体：\n${failedIds.join('\n')}` : ""}`);
       fetchData();
-    }
-
-    function updateStats() {
-      document.getElementById('stat-total').textContent = allSpecimens.length;
-      document.getElementById('stat-active').textContent = allSpecimens.filter(item => item.status === "暴露期間中").length;
-      document.getElementById('stat-done').textContent = allSpecimens.filter(item => item.status === "暴露終了").length;
     }
 
     function exportCSV() {
@@ -537,39 +724,6 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    }
-
-    function checkAlerts() {
-      const alertContainer = document.getElementById('alert-container');
-      const todayStr = new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '/');
-      let alerts = [];
-
-      allSpecimens.forEach(item => {
-        const effective = Number(item.effective_days) || 0;
-        const planned = Number(item.planned_days) || 0;
-        
-        // 警告の判定を status に戻しました
-        if (planned > 0 && effective >= planned && (item.status === "屋外暴露" || item.status === "促進耐候性試験" || item.status === "暴露期間中")) {
-          alerts.push(`【目標日数到達】試験体 <b>${item.specimen_id}</b> が計画日数（${planned}日）に到達・超過しています。`);
-        }
-        
-        const nextDate = formatDateToYMD(item.next_measurements);
-        if (nextDate && nextDate === todayStr) {
-          alerts.push(`【測定日当日】試験体 <b>${item.specimen_id}</b> の重量測定日です。`);
-        }
-      });
-
-      document.getElementById('stat-alert').textContent = alerts.length;
-
-      if (alerts.length > 0) {
-        alertContainer.innerHTML = `
-          <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-xl shadow-sm">
-            <div class="flex items-center mb-1"><span class="text-red-500 text-lg mr-2">⚠️</span><h3 class="text-red-800 font-bold">システム通知</h3></div>
-            <ul class="list-disc list-inside text-sm text-red-700 space-y-1 ml-6">${alerts.map(a => `<li>${a}</li>`).join('')}</ul>
-          </div>
-        `;
-        alertContainer.classList.remove('hidden');
-      }
     }
   </script>
 </body>

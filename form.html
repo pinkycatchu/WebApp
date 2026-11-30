@@ -245,7 +245,7 @@
       const targetId = params.get('id');
       if (targetId) {
         if (params.get('action') === 'episode') setAction('episode');
-        addSelected(targetId);
+        targetId.split(',').filter(Boolean).forEach(addSelected);
       }
     }
 

@@ -51,6 +51,14 @@
     return Object.fromEntries(Object.entries(faces).map(([panel, set]) => [panel, set.size]));
   }
 
+  // 加工前の重量（調湿後）。CCは調湿せずに撮るので、撮影を始めた日以降の重量でもよい
+  function hasWeightBeforeCutting(panel, measurements, photoNames, isConditioned) {
+    const firstPhoto = photoNames.filter(name => name.startsWith(`${panel}_crack_`))
+      .map(name => (name.match(/_(\d{8})_\d{6}\./) || [])[1]).filter(Boolean).sort()[0];
+    return measurements.some(row => row.specimen_id === panel && (isConditioned(row) ||
+      (panel.startsWith("CC-") && Boolean(firstPhoto) && String(row["測定日時"]).slice(0, 10).replace(/\//g, "") >= firstPhoto)));
+  }
+
   // crackFaces は crackFaceCounts の結果。写真の一覧を読めていない間は null（未撮影と決めつけない）
   function conditionProgress(condition, allPieces, latest, specimens, crackFaces = null) {
     const pieces = allPieces.filter(piece => piece.condition === condition);
@@ -111,5 +119,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFaceCounts, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFaceCounts, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });

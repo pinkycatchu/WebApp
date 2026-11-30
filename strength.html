@@ -143,6 +143,10 @@
       loadBackground();
       await Promise.all([loadLog(), loadSpecimens()]);
       render();
+      // ダッシュボードの「やること」から来たとき
+      const params = new URLSearchParams(location.search);
+      if (conditions().includes(params.get('condition'))) openCondition(params.get('condition'));
+      else if (params.get('view') === 'bulk') openBulk();
       flushQueue();
     });
 
@@ -447,10 +451,7 @@
 
     // CCは調湿せずに撮るので、撮影を始めた日以降の重量でもよい
     function hasWeightBeforeCutting(panel) {
-      const firstPhoto = (crackPhotos || []).filter(name => name.startsWith(`${panel}_crack_`))
-        .map(name => (name.match(/_(\d{8})_\d{6}\./) || [])[1]).filter(Boolean).sort()[0];
-      return measurements.some(row => row.specimen_id === panel && (window.isConditionedMeasurement(row) ||
-        (panel.startsWith("CC-") && firstPhoto && String(row["測定日時"]).slice(0, 10).replace(/\//g, '') >= firstPhoto)));
+      return Core.hasWeightBeforeCutting(panel, measurements, crackPhotos || [], window.isConditionedMeasurement);
     }
 
     // 割れ写真と、加工前の重量（調湿後。CCは調湿せずに撮るので、撮影を始めた日以降の重量でもよい）
