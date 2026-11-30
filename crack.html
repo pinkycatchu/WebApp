@@ -1035,13 +1035,20 @@
         : isTopFace()
         ? "真上から。試験体の四辺を白い枠に合わせ、水平計の点を中央の円に入れる。画面をタップでピント"
         : "側面を上にして地面に置き、真上から。上面側を画面の上に。試験体を白い枠に合わせ、水平計の点を中央の円に入れる。画面をタップでピント";
-      document.getElementById('camera-resolution').textContent = "";
+      showCameraStage("カメラを起動中…");
       document.getElementById('camera-tilt').textContent = "";
       overlay.classList.remove('hidden');
       const session = ++cameraSession;
-      if (!NO_FULLSCREEN) await lockLandscape();
+      // 全画面・横向き固定・センサーの許可は、端末によって完了が返らず、待つとカメラが開かないまま止まる
+      // （2026-11-30 実機で発生）。どれも撮影に必須ではないので、待たずにカメラを開く
+      if (!NO_FULLSCREEN) lockLandscape(session);
       else if (isSideways()) document.getElementById('camera-hint').textContent = "スマホの上端を左にして横に持つ。" + document.getElementById('camera-hint').textContent;
-      await startMotionSensor();
+      startMotionSensor();
+      const slowNotice = setTimeout(() => {
+        if (session === cameraSession && !document.getElementById('camera-video').videoWidth) {
+          showCameraStage(liveStream ? "映像が届きません。「やめる」で開き直してください" : "カメラの応答がありません。「やめる」で開き直してください");
+        }
+      }, 8000);
       let stream;
       try {
         // プレビューは軽い解像度で流し、静止画は ImageCapture でセンサーの最大解像度を使う
@@ -1049,6 +1056,7 @@
           video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false,
         });
       } catch (error) {
+        clearTimeout(slowNotice);
         if (session !== cameraSession) return;
         cancelCamera();
         await window.showAlert("カメラを起動できませんでした。ブラウザのカメラ許可を確認するか、「カメラアプリで撮る」を使ってください。");
@@ -1059,14 +1067,22 @@
       liveStream = stream;
       const video = document.getElementById('camera-video');
       video.srcObject = liveStream;
+      video.play().catch(() => {});
       if (!video.videoWidth) await new Promise(resolve => video.addEventListener('loadedmetadata', resolve, { once: true }));
       if (session !== cameraSession) return;
       const track = liveStream.getVideoTracks()[0];
-      await resetZoom(track);
+      layoutCameraFrame();
+      await withTimeout(resetZoom(track), 1500);
       if (session !== cameraSession) return;
       liveImageCapture = ("ImageCapture" in window) ? new ImageCapture(track) : null;
       layoutCameraFrame();
       showStillResolution();
+    }
+
+    function showCameraStage(text) { document.getElementById('camera-resolution').textContent = text; }
+
+    function withTimeout(promise, milliseconds) {
+      return Promise.race([promise, new Promise(resolve => setTimeout(resolve, milliseconds))]);
     }
 
     async function resetZoom(track) {
@@ -1126,14 +1142,14 @@
 
     // 水平計：重力の向きから、カメラの向きのずれ（2方向）を角度で出す
     let lastLevelOk = null;
-    async function startMotionSensor() {
+    function startMotionSensor() {
+      window.addEventListener('devicemotion', handleMotion);
+      // iPhone は利用の許可が要る。Android の Chrome では許可の応答を待たない（返らないとカメラまで止まるため）
       try {
-        // iPhone は利用の許可が要る（Android の Chrome は不要）
         if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-          await DeviceMotionEvent.requestPermission();
+          DeviceMotionEvent.requestPermission().catch(() => {});
         }
       } catch (e) {}
-      window.addEventListener('devicemotion', handleMotion);
     }
 
     function handleMotion(event) {
@@ -1251,14 +1267,17 @@
       return result;
     }
 
-    async function lockLandscape() {
+    async function lockLandscape(session) {
       // スマホを地面と平行に寝かせると画面の自動回転が効かず、縦長のまま撮ることになる。
       // 横向き固定は全画面のときだけ許されるので、全画面にしてから固定する（対応していなければ案内を出す）
       try {
         if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        // 待っている間に「やめる」が押されていたら、全画面を残さない
+        if (session !== cameraSession) { if (!sequence) unlockOrientation(); return; }
         await screen.orientation.lock("landscape");
+        if (session !== cameraSession && !sequence && document.getElementById('camera-overlay').classList.contains('hidden')) unlockOrientation();
       } catch (e) {
-        if (window.innerWidth < window.innerHeight) {
+        if (session === cameraSession && window.innerWidth < window.innerHeight) {
           document.getElementById('camera-hint').textContent =
             "画面を横向きに固定できませんでした。スマホの「自動回転」をオンにし、横向きにして画面が横長になってから水平に倒してください。";
         }
