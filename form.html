@@ -244,6 +244,7 @@
       const params = new URLSearchParams(window.location.search);
       const targetId = params.get('id');
       if (targetId) {
+        if (params.get('action') === 'episode') setAction('episode');
         addSelected(targetId);
       }
     }

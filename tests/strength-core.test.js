@@ -1,0 +1,105 @@
+// 実行: node --test tests/
+const test = require('node:test');
+const assert = require('node:assert');
+const core = require('../strength-core.js');
+
+let counter = 0;
+const entry = (target_id, stage, item, value, recorded_at = '2026-12-01T00:00:00.000Z', note = '') =>
+  ({ entry_id: `e${++counter}`, target_id, stage, item, value, recorded_at, note });
+const piece = (id, panel, testName, group = '') => ({ id, panel, condition: 'OD-CLT-09', test: testName, group });
+const PIECES = [
+  piece('A-01-S1', 'A-01', '支圧', 'S'), piece('A-01-MC0', 'A-01', '含水率'),
+  piece('A-02-C1-U', 'A-02', '縦圧縮', '上層'), piece('A-02-B1-U', 'A-02', 'ブロックせん断', '上側の接着層'),
+];
+const DONE = [{ specimen_id: 'A-01', status: '暴露終了' }, { specimen_id: 'A-02', status: '暴露終了' }];
+
+test('新しい記録が正になる。並びが逆でも同じ', () => {
+  const a = entry('x', 'weight', '', '300', '2026-12-01T00:00:00.000Z');
+  const b = entry('x', 'weight', '', '310', '2026-12-02T00:00:00.000Z');
+  for (const log of [[a, b], [b, a]]) assert.equal(core.latestEntries(log).get('x|weight|').value, '310');
+});
+
+test('同時刻なら後の行が正', () => {
+  const log = [entry('x', 'weight', '', '1'), entry('x', 'weight', '', '2')];
+  assert.equal(core.latestEntries(log).get('x|weight|').value, '2');
+});
+
+test('空の値は取り消しで、未測定に戻る', () => {
+  const log = [entry('x', 'weight', '', '300'), entry('x', 'weight', '', '', '2026-12-02T00:00:00.000Z')];
+  assert.equal(core.latestEntries(log).has('x|weight|'), false);
+});
+
+test('試験ごとに測る項目が違う', () => {
+  assert.deepEqual(core.sizeItems('支圧'), ['width', 'thickness', 'length']);
+  assert.deepEqual(core.sizeItems('ブロックせん断'), ['width', 'length']);
+  assert.deepEqual(core.sizeItems('含水率'), []);
+  assert.equal(core.needsWeight('ブロックせん断'), false);
+  assert.equal(core.needsWeight('含水率'), true);
+});
+
+test('詳細な加工は、そのパネルにあるものだけ', () => {
+  assert.deepEqual(core.detailItems(PIECES.filter(p => p.panel === 'A-01')), ['tab', 'moisture']);
+  assert.deepEqual(core.detailItems(PIECES.filter(p => p.panel === 'A-02')), ['compression', 'shear']);
+});
+
+test('終わっていない最初の工程が next になる', () => {
+  const at = (log, specimens = DONE) => core.conditionProgress('OD-CLT-09', PIECES, core.latestEntries(log), specimens);
+  assert.equal(at([], [{ specimen_id: 'A-01', status: '暴露期間中' }]).next, 'recovery');
+  assert.equal(at([]).next, 'shopbot');
+  const shop = [entry('A-01', 'shopbot', '', '1'), entry('A-02', 'shopbot', '', '1')];
+  assert.deepEqual(at(shop).shopbot, { done: 2, total: 2 });
+  assert.equal(at(shop).next, 'detail');
+  const detail = [...shop, entry('A-01', 'detail', 'tab', '1'), entry('A-01', 'detail', 'moisture', '1'),
+                  entry('A-02', 'detail', 'compression', '1'), entry('A-02', 'detail', 'shear', '1')];
+  assert.equal(at(detail).next, 'weight');
+  assert.deepEqual(at(detail).weight, { done: 0, total: 3 });
+  const weight = [...detail, ...['A-01-S1', 'A-01-MC0', 'A-02-C1-U'].map(id => entry(id, 'weight', '', '300'))];
+  assert.equal(at(weight).next, 'size');
+  const size = [...weight];
+  for (const id of ['A-01-S1', 'A-02-C1-U']) for (const item of ['width', 'thickness', 'length']) size.push(entry(id, 'size', item, '90'));
+  for (const item of ['width', 'length']) size.push(entry('A-02-B1-U', 'size', item, '30'));
+  assert.deepEqual(at(size).size, { done: 3, total: 3 });
+  assert.equal(at(size).next, null);
+});
+
+test('寸法は項目が全部そろって1体と数える', () => {
+  const log = [entry('A-01-S1', 'size', 'width', '90'), entry('A-01-S1', 'size', 'thickness', '90')];
+  assert.equal(core.conditionProgress('OD-CLT-09', PIECES, core.latestEntries(log), DONE).size.done, 0);
+});
+
+test('暴露なしの条件は回収が不要', () => {
+  const pieces = [{ ...piece('CC-CLT-12-01-S1', 'CC-CLT-12-01', '支圧', 'S'), condition: 'NE-CLT（追加）' }];
+  const progress = core.conditionProgress('NE-CLT（追加）', pieces, new Map(), []);
+  assert.deepEqual(progress.recovery, { done: 0, total: 0 });
+  assert.equal(progress.next, 'shopbot');
+});
+
+test('入力ミスの確認', () => {
+  const peers = [300, 301, 299, 302, 298];
+  assert.equal(core.checkValue('305', 'weight', peers).level, 'ok');
+  assert.equal(core.checkValue('360', 'weight', peers).level, 'ok');
+  assert.equal(core.checkValue('361', 'weight', peers).level, 'confirm');
+  assert.equal(core.checkValue('30.5', 'weight', peers).level, 'confirm');
+  assert.equal(core.checkValue('94.5', 'size', [90, 90, 90, 90, 90]).level, 'ok');
+  assert.equal(core.checkValue('95', 'size', [90, 90, 90, 90, 90]).level, 'confirm');
+  for (const bad of ['', '.', '0', '-3', 'abc', '9.0.1']) assert.equal(core.checkValue(bad, 'size', []).level, 'invalid', bad);
+});
+
+test('記録が5体未満なら桁だけを見る', () => {
+  assert.equal(core.checkValue('250', 'weight', [300, 300, 300, 300]).level, 'ok');
+  assert.equal(core.checkValue('2', 'weight', []).level, 'confirm');
+  assert.equal(core.checkValue('898', 'size', []).level, 'confirm');
+});
+
+test('古いGASが返す試験体一覧を、記録と取り違えない', () => {
+  assert.equal(core.isStrengthLog({ status: 'success', data: [] }), true);
+  assert.equal(core.isStrengthLog({ status: 'success', data: [entry('x', 'weight', '', '1')] }), true);
+  assert.equal(core.isStrengthLog({ status: 'success', data: [{ specimen_id: 'A-01' }] }), false);
+  assert.equal(core.isStrengthLog({ status: 'error', message: 'x' }), false);
+  assert.equal(core.isStrengthLog(null), false);
+});
+
+test('送信待ちとシートの記録は entry_id で重ねない', () => {
+  const a = entry('x', 'weight', '', '1'), b = entry('y', 'weight', '', '2');
+  assert.deepEqual(core.mergeLog([a], [a, b]).map(e => e.entry_id), [a.entry_id, b.entry_id]);
+});

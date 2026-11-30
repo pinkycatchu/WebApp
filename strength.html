@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>強度試験の記録 - 試験体管理</title>
+  <link rel="icon" href="images/favicon.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="strength-core.js"></script>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* 横画面など高さが低いときは、試験片の番号が隠れて取り違えないよう、番号とキーを左右に並べる */
+    @media (max-height: 540px) {
+      #entry:not(.hidden) { display: grid; grid-template: auto 1fr / 1fr 1fr; }
+      #entry > :first-child { grid-column: 1 / -1; padding-top: 0; padding-bottom: 0; }
+      #keypad { width: 100%; align-self: center !important; }
+      #keypad button { padding-top: 1.6vh; padding-bottom: 1.6vh; }
+      #entry.left-hand #keypad { grid-column: 1; grid-row: 2; }
+      #entry-label { font-size: 2rem; line-height: 1.1; }
+      #entry-value { font-size: 2.5rem; line-height: 1.1; }
+      #entry-items, #entry-items + p { margin-top: .25rem; }
+      #entry-items button { padding: .25rem .6rem; }
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800 min-h-screen">
+  <script src="header.js"></script>
+
+  <main class="container mx-auto px-4 py-6 max-w-2xl">
+    <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
+
+    <!-- 条件の一覧 -->
+    <section id="view-conditions">
+      <p class="text-[11px] tracking-[0.25em] text-[#3398e1] font-semibold mb-1">STRENGTH TEST LOG</p>
+      <h2 class="font-display text-2xl text-stone-950 mb-4">条件を選ぶ</h2>
+      <div id="condition-list" class="space-y-3"></div>
+      <button type="button" onclick="openBulk()" class="mt-6 w-full rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-semibold hover:bg-stone-50">加工済みのパネルをまとめて記録</button>
+    </section>
+
+    <!-- 1つの条件の工程 -->
+    <section id="view-stages" class="hidden">
+      <button type="button" onclick="showConditions()" class="text-sm text-[#3398e1] font-semibold mb-2">← 条件の一覧</button>
+      <h2 id="stages-title" class="font-display text-2xl text-stone-950 mb-4"></h2>
+      <div id="stage-list" class="space-y-3"></div>
+    </section>
+
+    <!-- 加工済みのまとめ記録 -->
+    <section id="view-bulk" class="hidden">
+      <button type="button" onclick="showConditions()" class="text-sm text-[#3398e1] font-semibold mb-2">← 条件の一覧</button>
+      <h2 class="font-display text-2xl text-stone-950 mb-2">加工済みのパネルをまとめて記録</h2>
+      <p class="text-sm text-stone-600 mb-4">チェックしたパネルを「ShopBot加工」と「タブ取り」まで済にします（加工した日は「不明」として残ります）。重量が記録されているパネルには、初めからチェックが入っています。</p>
+      <div id="bulk-list" class="space-y-2 mb-4"></div>
+      <button type="button" onclick="submitBulk()" class="w-full rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 text-sm font-semibold hover:bg-[#3398e1]">チェックしたパネルを済にする</button>
+    </section>
+  </main>
+
+  <!-- 連続入力。片手で打てるよう、キーを左右どちらかに寄せられる -->
+  <div id="entry" class="hidden fixed inset-0 z-[55] bg-stone-50 flex flex-col select-none">
+    <div class="flex items-center justify-between px-4 pt-3 pb-1">
+      <button type="button" onclick="closeEntry()" class="text-sm font-semibold text-stone-600 py-2 pr-4">閉じる</button>
+      <p id="entry-count" class="text-sm font-semibold text-stone-500"></p>
+      <button type="button" onclick="toggleHand()" id="entry-hand" class="text-sm font-semibold text-[#3398e1] py-2 pl-4"></button>
+    </div>
+    <div class="flex-1 min-h-0 overflow-y-auto px-4 text-center flex flex-col justify-center">
+      <button type="button" onclick="openChooser()" class="mx-auto">
+        <span id="entry-label" class="block font-display text-5xl text-stone-950"></span>
+        <span id="entry-panel" class="block text-base font-semibold text-stone-700 mt-1"></span>
+        <span id="entry-detail" class="block text-xs text-stone-500"></span>
+        <span class="block text-xs text-[#3398e1] font-semibold mt-1">番号を選ぶ ▾</span>
+      </button>
+      <div id="entry-items" class="flex justify-center gap-2 mt-3"></div>
+      <p class="mt-3"><span id="entry-value" class="text-6xl font-medium text-stone-950"></span> <span id="entry-unit" class="text-xl text-stone-500"></span></p>
+      <p id="entry-previous" class="text-xs text-stone-500 mt-1 h-4"></p>
+    </div>
+    <div id="keypad" class="w-[84%] max-w-md px-3 pb-3">
+      <div class="grid grid-cols-3 gap-2" id="keypad-grid"></div>
+      <div class="grid grid-cols-4 gap-2 mt-2">
+        <button type="button" onclick="moveBack()" class="rounded-[10px] border border-stone-300 bg-white py-4 text-sm font-semibold">戻る</button>
+        <button type="button" onclick="skipTarget()" class="rounded-[10px] border border-stone-300 bg-white py-4 text-sm font-semibold">飛ばす</button>
+        <button type="button" onclick="commitValue()" id="entry-next" class="col-span-2 rounded-[10px] bg-[#3ba6f1] border border-[#3398e1] text-white py-4 text-lg font-semibold">次へ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 番号を選ぶ -->
+  <div id="chooser" class="hidden fixed inset-0 z-[58] bg-stone-950/60 flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-2xl max-h-[85%] overflow-y-auto rounded-t-[16px] sm:rounded-[16px] p-4">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-display text-lg text-stone-950">番号を選ぶ</h3>
+        <button type="button" onclick="closeChooser()" class="text-sm font-semibold text-stone-600 px-3 py-2">閉じる</button>
+      </div>
+      <div id="chooser-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = window.GAS_API_URL_GLOBAL;
+    const Core = window.StrengthCore;
+    const QUEUE_KEY = 'strength_queue';
+    const CACHE_KEY = 'strength_log_cache';
+    const HAND_KEY = 'strength_hand';
+    const STAGES = ["recovery", "shopbot", "detail", "weight", "size"];
+    const STAGE_LABELS = { recovery: "回収", shopbot: "ShopBot加工", detail: "詳細な加工", weight: "重量", size: "寸法" };
+    const DETAIL_LABELS = { tab: "タブ取り", compression: "縦圧縮の切り出し", shear: "ブロックせん断の切り出し", moisture: "含水率の切り出し" };
+    const ITEM_LABELS = { width: "幅", thickness: "厚さ", length: "長さ" };
+    const DATE_UNKNOWN_NOTE = "加工日不明";
+
+    let pieces = [];
+    let processedHint = [];
+    let specimens = [];
+    let serverLog = [];
+    let latest = new Map();
+    // "loading"：確認中、"ready"：記録を読めた、"offline"：読めないが前回の記録がある、"unsupported"：GASが古い、"failed"：読めず前回の記録もない
+    let logState = "loading";
+    let crackPhotos = null;   // 取得できるまで null
+    let measurements = null;
+    let currentCondition = "";
+    let openStage = "";
+    let storageBroken = false;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (!window.requireLogin()) return;
+      buildKeypad();
+      applyHand();
+      window.addEventListener('online', flushQueue);
+      document.addEventListener('keydown', handleKeyboard);
+      try {
+        const data = await (await fetch('data/strength_pieces.json', { cache: 'no-cache' })).json();
+        pieces = data.pieces;
+        processedHint = data.processed_hint;
+      } catch (e) {
+        document.getElementById('condition-list').innerHTML = '<p class="text-sm text-red-600">試験片の一覧を読み込めませんでした。</p>';
+        return;
+      }
+      render();
+      // 加工前の確認に使う記録は遅い（写真の一覧は数秒かかる）ので、待たずに裏で取る
+      loadBackground();
+      await Promise.all([loadLog(), loadSpecimens()]);
+      render();
+      flushQueue();
+    });
+
+    // ---------- 記録の読み書き ----------
+    async function getJson(action) {
+      const query = `?password=${encodeURIComponent(window.appPassword)}${action ? `&action=${action}` : ""}`;
+      const json = await (await fetch(GAS_API_URL + query)).json();
+      if (json.status === "auth_error") { window.logout(); throw new Error("auth"); }
+      return json;
+    }
+
+    function readStored(key) {
+      try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+    }
+
+    function getQueue() { return readStored(QUEUE_KEY) || []; }
+
+    // 端末に残せなかったら false（容量不足など）。残せていないのに次へ進ませないため
+    function saveQueue(queue) {
+      try { localStorage.setItem(QUEUE_KEY, JSON.stringify(queue)); return true; } catch (e) { return false; }
+    }
+
+    function refreshLatest() { latest = Core.latestEntries(Core.mergeLog(serverLog, getQueue())); }
+
+    async function loadLog() {
+      try {
+        const json = await getJson("get_strength_log");
+        if (Core.isStrengthLog(json)) {
+          serverLog = json.data;
+          logState = "ready";
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(serverLog)); } catch (e) { /* 次に電波がないとき使えないだけ */ }
+        } else {
+          logState = "unsupported";
+        }
+      } catch (e) {
+        const cached = readStored(CACHE_KEY);
+        serverLog = cached || [];
+        logState = cached ? "offline" : "failed";
+      }
+      refreshLatest();
+    }
+
+    async function loadSpecimens() {
+      try {
+        const json = await getJson("");
+        if (json.status === "success") specimens = json.data;
+      } catch (e) { /* 回収が未確認と出るだけで、入力はできる */ }
+    }
+
+    async function loadBackground() {
+      getJson("get_measurements").then(json => { if (json.status === "success") measurements = json.data; }).catch(() => {});
+      getJson("get_crack_photos").then(json => { if (json.status === "success") crackPhotos = json.data.map(photo => photo.name); }).catch(() => {});
+    }
+
+    function makeEntry(target, stage, item, value, note = "") {
+      const id = window.crypto && crypto.randomUUID ? crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+      return { entry_id: id, recorded_at: new Date().toISOString(), target_id: target, stage, item, value: String(value), note };
+    }
+
+    async function record(entries) {
+      if (!saveQueue([...getQueue(), ...entries])) {
+        await window.showAlert("端末に記録を残せませんでした（空き容量不足など）。この値は記録されていません。");
+        return false;
+      }
+      refreshLatest();
+      renderSync();
+      flushQueue();
+      return true;
+    }
+
+    let isFlushing = false;
+    let flushError = "";
+    async function flushQueue() {
+      if (isFlushing || logState === "unsupported") return;
+      isFlushing = true;
+      try {
+        while (getQueue().length) {
+          const batch = getQueue().slice(0, 50);
+          const response = await fetch(GAS_API_URL, {
+            method: 'POST', headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ action: "strength_log", password: window.appPassword, entries: batch })
+          });
+          const result = await response.json();
+          if (result.status === "auth_error") { window.logout(); return; }
+          if (result.status !== "success" || !Array.isArray(result.saved) || !result.saved.length) {
+            flushError = result.message || "保存を確認できませんでした";
+            break;
+          }
+          flushError = "";
+          // 送っている間に増えた分を消さないよう、保存できたものだけを取り除く
+          const saved = new Set(result.saved);
+          serverLog = Core.mergeLog(serverLog, batch.filter(entry => saved.has(entry.entry_id)));
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(serverLog)); } catch (e) {}
+          if (!saveQueue(getQueue().filter(entry => !saved.has(entry.entry_id)))) break;
+          refreshLatest();
+          renderSync();
+        }
+      } catch (e) {
+        flushError = "通信できません";
+      } finally {
+        isFlushing = false;
+        renderSync();
+      }
+    }
+
+    function renderSync() {
+      const status = document.getElementById('sync-status');
+      const waiting = getQueue().length;
+      let text = "", alarming = false;
+      if (logState === "unsupported") { text = "GAS がまだ強度試験の記録に対応していません。GAS を更新するまで入力できません。"; alarming = true; }
+      else if (logState === "failed") { text = "記録を読み込めませんでした。電波の良い場所で開き直してください。"; alarming = true; }
+      else if (waiting) { text = `送信待ち ${waiting}件${flushError ? `（${flushError}）` : "…"}。端末には残っています。`; alarming = Boolean(flushError) && flushError !== "通信できません"; }
+      else if (logState === "offline") text = "記録を読み込めないので、この端末に残っている前回の記録を表示しています。";
+      else if (logState === "loading") text = "記録を読み込み中...";
+      status.textContent = text;
+      status.className = (text ? "" : "hidden ") + "mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border " +
+        (alarming ? "text-red-700 bg-red-50 border-red-200" : "text-[#3398e1] bg-[#c1e1f7]/30 border-[#3398e1]/30");
+    }
+
+    // 記録を読めていないまま入力すると、済んだものをまた測らせてしまう
+    function canInput() { return logState === "ready" || logState === "offline"; }
+
+    async function requireInput() {
+      if (canInput()) return true;
+      await window.showAlert(logState === "loading" ? "記録を読み込み中です。少し待ってください。" : document.getElementById('sync-status').textContent);
+      return false;
+    }
+
+    // ---------- 条件の一覧 ----------
+    function conditions() { return [...new Set(pieces.map(piece => piece.condition))]; }
+    function progressOf(condition) { return Core.conditionProgress(condition, pieces, latest, specimens); }
+    function panelsOf(condition) { return [...new Set(pieces.filter(piece => piece.condition === condition).map(piece => piece.panel))]; }
+    function piecesOfPanel(panel) { return pieces.filter(piece => piece.panel === panel); }
+
+    function showView(id) {
+      ['view-conditions', 'view-stages', 'view-bulk'].forEach(view => document.getElementById(view).classList.toggle('hidden', view !== id));
+      window.scrollTo(0, 0);
+    }
+
+    function showConditions() { currentCondition = ""; showView('view-conditions'); render(); }
+
+    function render() {
+      renderSync();
+      if (currentCondition) renderStages();
+      else renderConditions();
+    }
+
+    function bar(done, total) {
+      const percent = total ? Math.round(done / total * 100) : 100;
+      return `<div class="h-1.5 rounded-full bg-stone-200 overflow-hidden"><div class="h-full bg-[#3ba6f1]" style="width:${percent}%"></div></div>`;
+    }
+
+    function renderConditions() {
+      const list = document.getElementById('condition-list');
+      list.innerHTML = "";
+      conditions().forEach(condition => {
+        const progress = progressOf(condition);
+        const stages = STAGES.filter(stage => progress[stage].total);
+        const button = document.createElement('button');
+        button.type = "button";
+        button.className = "block w-full text-left bg-white rounded-[10px] border border-stone-200 shadow-[0_4px_16px_rgba(0,0,0,0.05)] p-4 hover:border-[#3398e1] transition";
+        button.innerHTML = `
+          <div class="flex justify-between items-baseline mb-2">
+            <span class="text-lg font-semibold text-stone-950">${condition}</span>
+            <span class="text-xs font-semibold ${progress.next ? "text-[#3398e1]" : "text-emerald-700"}">${progress.next ? `次：${STAGE_LABELS[progress.next]}` : "✓ すべて済"}</span>
+          </div>
+          <div class="grid gap-2" style="grid-template-columns:repeat(${stages.length},minmax(0,1fr))">
+            ${stages.map(stage => `<div><p class="text-[10px] text-stone-500 mb-1 truncate">${STAGE_LABELS[stage]} ${progress[stage].done}/${progress[stage].total}</p>${bar(progress[stage].done, progress[stage].total)}</div>`).join("")}
+          </div>`;
+        button.addEventListener('click', () => openCondition(condition));
+        list.appendChild(button);
+      });
+    }
+
+    function openCondition(condition) {
+      currentCondition = condition;
+      openStage = progressOf(condition).next || "";
+      showView('view-stages');
+      render();
+    }
+
+    // ---------- 工程 ----------
+    function renderStages() {
+      document.getElementById('stages-title').textContent = currentCondition;
+      const progress = progressOf(currentCondition);
+      const list = document.getElementById('stage-list');
+      list.innerHTML = "";
+      STAGES.filter(stage => progress[stage].total).forEach(stage => {
+        const { done, total } = progress[stage];
+        const finished = done === total;
+        const card = document.createElement('div');
+        card.className = "bg-white rounded-[10px] border shadow-[0_4px_16px_rgba(0,0,0,0.05)] " + (stage === progress.next ? "border-[#3398e1]" : "border-stone-200");
+        const head = document.createElement('button');
+        head.type = "button";
+        head.className = "w-full flex items-center gap-3 p-4 text-left";
+        head.innerHTML = `
+          <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${finished ? "bg-emerald-100 text-emerald-700" : stage === progress.next ? "bg-[#3ba6f1] text-white" : "bg-stone-100 text-stone-500"}">${finished ? "✓" : STAGES.indexOf(stage) + 1}</span>
+          <span class="flex-1 font-semibold text-stone-950">${STAGE_LABELS[stage]}</span>
+          <span class="text-sm text-stone-500">${done}/${total}${stage === "weight" || stage === "size" ? "体" : stage === "detail" ? "" : "枚"}</span>`;
+        head.setAttribute('aria-expanded', String(openStage === stage));
+        head.addEventListener('click', () => { openStage = openStage === stage ? "" : stage; renderStages(); });
+        card.appendChild(head);
+        if (openStage === stage) {
+          const body = document.createElement('div');
+          body.className = "px-4 pb-4";
+          ({ recovery: renderRecovery, shopbot: renderShopbot, detail: renderDetail, weight: renderMeasure, size: renderMeasure })[stage](body, stage);
+          card.appendChild(body);
+        }
+        list.appendChild(card);
+      });
+    }
+
+    function actionButton(label, done, onClick) {
+      const button = document.createElement('button');
+      button.type = "button";
+      button.className = "w-full flex justify-between items-center rounded-[10px] border px-4 py-3 text-left font-semibold transition " +
+        (done ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-white border-stone-300 text-stone-800 hover:bg-stone-50");
+      button.innerHTML = `<span>${label}</span><span class="text-xs">${done || "未"}</span>`;
+      button.addEventListener('click', onClick);
+      return button;
+    }
+
+    function doneText(entry) {
+      if (!entry) return "";
+      return entry.note === DATE_UNKNOWN_NOTE ? "✓ 済" : `✓ ${window.formatDateToYMD(entry.recorded_at)}`;
+    }
+
+    function renderRecovery(body) {
+      body.className += " space-y-2";
+      panelsOf(currentCondition).forEach(panel => {
+        const specimen = specimens.find(item => item.specimen_id === panel);
+        const done = (specimen && specimen.status === "暴露終了") || latest.has(Core.keyOf(panel, "shopbot"));
+        body.appendChild(actionButton(panel, done ? "✓ 回収済み" : (specimen ? "移動を記録 →" : "状態を確認できません"),
+          () => { if (!done) location.href = `form.html?id=${encodeURIComponent(panel)}&action=episode`; }));
+      });
+    }
+
+    async function toggleProcess(panel, stage, item, label) {
+      if (!(await requireInput())) return;
+      const entry = latest.get(Core.keyOf(panel, stage, item));
+      if (entry) {
+        if (!(await window.showConfirm(`${panel} の「${label}」は記録済みです。\n\n取り消しますか？`))) return;
+        if (await record([makeEntry(panel, stage, item, "")])) render();
+        return;
+      }
+      const warnings = stage === "shopbot" ? warningsBeforeCutting(panel) : [];
+      const message = warnings.length
+        ? `⚠️ ${panel} を加工する前に確かめてください。\n\n${warnings.map(text => `・${text}`).join('\n')}\n\n加工すると測れなくなります。このまま「${label}」を記録しますか？`
+        : `${panel} の「${label}」を済にしますか？`;
+      if (!(await window.showConfirm(message))) return;
+      if (await record([makeEntry(panel, stage, item, "1")])) render();
+    }
+
+    // 割れ写真と、加工前の重量（調湿後。CCは調湿せずに撮るので、撮影を始めた日以降の重量でもよい）
+    function warningsBeforeCutting(panel) {
+      if (!Core.needsRecovery(currentCondition)) return [];
+      const warnings = [];
+      if (crackPhotos === null) warnings.push("割れ写真がそろっているか確認できません（読み込み中か、通信できません）");
+      else {
+        const faces = new Set(crackPhotos.filter(name => name.startsWith(`${panel}_crack_`) && name.includes('_after_')).map(name => name.split('_')[2]));
+        if (faces.size < 5) warnings.push(`割れ写真（なぞった後）が ${faces.size}/5面です`);
+      }
+      if (measurements === null) warnings.push("加工前の重量を確認できません（読み込み中か、通信できません）");
+      else {
+        const rows = measurements.filter(row => row.specimen_id === panel);
+        const firstPhoto = (crackPhotos || []).filter(name => name.startsWith(`${panel}_crack_`))
+          .map(name => (name.match(/_(\d{8})_\d{6}\./) || [])[1]).filter(Boolean).sort()[0];
+        const recorded = rows.some(row => window.isConditionedMeasurement(row) ||
+          (panel.startsWith("CC-") && firstPhoto && String(row["測定日時"]).slice(0, 10).replace(/\//g, '') >= firstPhoto));
+        if (!recorded) warnings.push("加工前の重量（調湿後）が記録されていません");
+      }
+      return warnings;
+    }
+
+    function renderShopbot(body) {
+      body.className += " space-y-2";
+      panelsOf(currentCondition).forEach(panel =>
+        body.appendChild(actionButton(panel, doneText(latest.get(Core.keyOf(panel, "shopbot"))), () => toggleProcess(panel, "shopbot", "", STAGE_LABELS.shopbot))));
+    }
+
+    function renderDetail(body) {
+      panelsOf(currentCondition).forEach(panel => {
+        const heading = document.createElement('p');
+        heading.className = "text-xs font-bold text-stone-700 mt-3 mb-1";
+        heading.textContent = panel + (latest.has(Core.keyOf(panel, "shopbot")) ? "" : "（ShopBot加工がまだ）");
+        body.appendChild(heading);
+        const group = document.createElement('div');
+        group.className = "space-y-2";
+        Core.detailItems(piecesOfPanel(panel)).forEach(item =>
+          group.appendChild(actionButton(DETAIL_LABELS[item], doneText(latest.get(Core.keyOf(panel, "detail", item))), () => toggleProcess(panel, "detail", item, DETAIL_LABELS[item]))));
+        body.appendChild(group);
+      });
+    }
+
+    function targetsFor(stage) {
+      return pieces.filter(piece => piece.condition === currentCondition &&
+        (stage === "weight" ? Core.needsWeight(piece.test) : Core.sizeItems(piece.test).length));
+    }
+
+    function isMeasured(piece, stage) {
+      return stage === "weight" ? latest.has(Core.keyOf(piece.id, "weight"))
+        : Core.sizeItems(piece.test).every(item => latest.has(Core.keyOf(piece.id, "size", item)));
+    }
+
+    // 加工が済んでいない試験片はまだ手元にない。順番が前後しても測れるよう、止めずに後ろへ回す
+    function isCut(piece) { return latest.has(Core.keyOf(piece.panel, "shopbot")); }
+
+    function renderMeasure(body, stage) {
+      const targets = targetsFor(stage);
+      const left = targets.filter(piece => !isMeasured(piece, stage));
+      const uncut = left.filter(piece => !isCut(piece)).length;
+      if (uncut) {
+        const notice = document.createElement('p');
+        notice.className = "text-xs text-stone-500 mb-2";
+        notice.textContent = `うち${uncut}体は、ShopBot加工の記録がまだありません。`;
+        body.appendChild(notice);
+      }
+      const start = document.createElement('button');
+      start.type = "button";
+      start.className = "w-full rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 font-semibold hover:bg-[#3398e1] disabled:opacity-40";
+      start.textContent = left.length ? `残り${left.length}体を続けて入力` : "すべて入力済み";
+      start.disabled = !left.length;
+      start.addEventListener('click', () => startEntry(stage, false));
+      body.appendChild(start);
+      // まとまりB'は調湿中に重量を2〜3日おきに測るので、入力済みでも測り直せるようにする
+      const again = document.createElement('button');
+      again.type = "button";
+      again.className = "w-full mt-2 rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-stone-50";
+      again.textContent = stage === "weight" ? "もう一度、全部測る（調湿中の重量など）" : "入力済みの値を見る・直す";
+      again.addEventListener('click', () => startEntry(stage, true));
+      body.appendChild(again);
+    }
+
+    // ---------- 加工済みをまとめて記録 ----------
+    function openBulk() {
+      const remaining = [...new Set(pieces.map(piece => piece.panel))].filter(panel => !latest.has(Core.keyOf(panel, "shopbot")));
+      const list = document.getElementById('bulk-list');
+      list.innerHTML = remaining.length ? "" : '<p class="text-sm text-stone-500">すべてのパネルが記録済みです。</p>';
+      remaining.forEach(panel => {
+        const label = document.createElement('label');
+        label.className = "flex items-center gap-3 bg-white border border-stone-200 rounded-[10px] px-4 py-3";
+        const hinted = processedHint.includes(panel);
+        label.innerHTML = `<input type="checkbox" value="${panel}" class="w-5 h-5 accent-[#3ba6f1]" ${hinted ? "checked" : ""}>
+          <span class="font-semibold flex-1">${panel}</span><span class="text-xs text-stone-500">${piecesOfPanel(panel)[0].condition}${hinted ? "・重量あり" : ""}</span>`;
+        list.appendChild(label);
+      });
+      showView('view-bulk');
+    }
+
+    async function submitBulk() {
+      if (!(await requireInput())) return;
+      const panels = [...document.querySelectorAll('#bulk-list input:checked')].map(input => input.value);
+      if (!panels.length) { await window.showAlert("パネルを選んでください。"); return; }
+      if (!(await window.showConfirm(`${panels.length}枚を加工済みとして記録します。\n\n${panels.join('\n')}`))) return;
+      const entries = panels.flatMap(panel => [
+        makeEntry(panel, "shopbot", "", "1", DATE_UNKNOWN_NOTE),
+        ...(Core.detailItems(piecesOfPanel(panel)).includes("tab") ? [makeEntry(panel, "detail", "tab", "1", DATE_UNKNOWN_NOTE)] : []),
+      ]);
+      if (await record(entries)) showConditions();
+    }
+
+    // ---------- 連続入力 ----------
+    // session.order：測る順、index：今の位置、done：この回に入力した試験片（「全部測る」のときの進み具合）
+    let session = null;
+    let typed = "";
+    let pristine = false;   // 記録済みの値を表示しているだけ。数字を押したら打ち直しになる
+    let committing = false;
+
+    async function startEntry(stage, everything) {
+      if (!(await requireInput())) return;
+      const targets = targetsFor(stage).filter(piece => everything || !isMeasured(piece, stage));
+      const order = [...targets.filter(isCut), ...targets.filter(piece => !isCut(piece))];
+      if (!order.length) return;
+      session = { stage, everything, order, index: 0, item: 0, done: new Set() };
+      moveTo(0, everything ? 0 : firstMissingItem(order[0]));
+      document.getElementById('entry').classList.remove('hidden');
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeEntry() {
+      session = null;
+      document.getElementById('entry').classList.add('hidden');
+      closeChooser();
+      document.body.style.overflow = "";
+      render();
+    }
+
+    function itemsOf(piece) { return session.stage === "weight" ? [""] : Core.sizeItems(piece.test); }
+    function currentPiece() { return session.order[session.index]; }
+    function entryFor(piece, item) { return latest.get(Core.keyOf(piece.id, session.stage, item)); }
+
+    function firstMissingItem(piece) {
+      const index = itemsOf(piece).findIndex(item => !entryFor(piece, item));
+      return index === -1 ? 0 : index;
+    }
+
+    function moveTo(index, item) {
+      session.index = index;
+      session.item = item;
+      const existing = entryFor(currentPiece(), itemsOf(currentPiece())[item]);
+      // 重量の「全部測る」は新しく測るので、前の値を入れておかない（見ずに「次へ」で前の値が残るのを防ぐ）
+      const blank = session.everything && session.stage === "weight" && !session.done.has(currentPiece().id);
+      typed = existing && !blank ? existing.value : "";
+      pristine = Boolean(typed);
+      renderEntry();
+    }
+
+    function renderEntry() {
+      const piece = currentPiece();
+      const items = itemsOf(piece);
+      const item = items[session.item];
+      const existing = entryFor(piece, item);
+      const left = session.everything ? session.order.length - session.done.size
+        : session.order.filter(target => !isMeasured(target, session.stage)).length;
+      document.getElementById('entry-count').textContent = `${STAGE_LABELS[session.stage]}　残り${left}体`;
+      document.getElementById('entry-label').textContent = piece.label;
+      document.getElementById('entry-panel').textContent = piece.panel;
+      document.getElementById('entry-detail').textContent =
+        [piece.test, piece.test === "支圧" ? (piece.group === "S" ? "強軸" : "弱軸") : piece.group, piece.position, piece.dic ? "DIC" : "", isCut(piece) ? "" : "加工の記録なし"].filter(Boolean).join("・");
+      document.getElementById('entry-items').innerHTML = items.length < 2 ? "" : items.map((name, index) => {
+        const value = entryFor(piece, name);
+        const active = index === session.item;
+        return `<button type="button" onclick="moveTo(${session.index}, ${index})" class="rounded-full border px-4 py-2 text-sm font-semibold ${active ? "bg-[#3ba6f1] border-[#3398e1] text-white" : "bg-white border-stone-300 text-stone-700"}">${ITEM_LABELS[name]}${value ? ` ${value.value}` : ""}</button>`;
+      }).join("");
+      const value = document.getElementById('entry-value');
+      value.textContent = typed || "–";
+      value.className = "text-6xl font-medium " + (typed ? (pristine ? "text-stone-400" : "text-stone-950") : "text-stone-300");
+      document.getElementById('entry-unit').textContent = session.stage === "weight" ? "g" : "mm";
+      document.getElementById('entry-previous').innerHTML = existing
+        ? `記録済み ${existing.value}（${window.formatDateToYMD(existing.recorded_at)}） <button type="button" onclick="eraseValue()" class="underline px-2">取り消す</button>` : "";
+      document.getElementById('entry-next').textContent = session.item < items.length - 1 ? `次へ（${ITEM_LABELS[items[session.item + 1]]}）` : "次へ";
+    }
+
+    function buildKeypad() {
+      const grid = document.getElementById('keypad-grid');
+      ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫"].forEach(key => {
+        const button = document.createElement('button');
+        button.type = "button";
+        button.className = "rounded-[10px] border border-stone-200 bg-white shadow-sm py-[2.1vh] text-3xl font-medium active:bg-[#c1e1f7] touch-manipulation";
+        button.textContent = key;
+        button.setAttribute('aria-label', key === "⌫" ? "1文字消す" : key);
+        button.addEventListener('click', () => pressKey(key));
+        grid.appendChild(button);
+      });
+    }
+
+    function pressKey(key) {
+      if (!session || committing) return;
+      if (pristine) { typed = ""; pristine = false; if (key === "⌫") { renderEntry(); return; } }
+      if (key === "⌫") typed = typed.slice(0, -1);
+      else if (key === "." && typed.includes(".")) return;
+      else if (typed.length < 8) typed += key === "." && !typed ? "0." : key;
+      if (navigator.vibrate) navigator.vibrate(10);
+      renderEntry();
+    }
+
+    function handleKeyboard(event) {
+      if (!session || !document.getElementById('chooser').classList.contains('hidden')) return;
+      if (!document.getElementById('custom-dialog-overlay').classList.contains('hidden')) return;
+      if (/^[0-9.]$/.test(event.key)) pressKey(event.key);
+      else if (event.key === "Backspace") pressKey("⌫");
+      else if (event.key === "Enter") commitValue();
+      else return;
+      event.preventDefault();
+    }
+
+    function peersOf(piece, item) {
+      return pieces.filter(other => other.id !== piece.id && other.test === piece.test && other.group === piece.group)
+        .map(other => latest.get(Core.keyOf(other.id, session.stage, item)))
+        .filter(Boolean).map(entry => Number(entry.value)).filter(value => value > 0);
+    }
+
+    async function commitValue() {
+      if (!session || committing) return;
+      committing = true;  // 二度押しで次の試験片に同じ値が入らないように
+      try {
+        const piece = currentPiece();
+        const item = itemsOf(piece)[session.item];
+        if (!pristine) {
+          const text = typed.replace(/\.$/, "").replace(/^0+(?=\d)/, "");
+          const check = Core.checkValue(text, session.stage, peersOf(piece, item));
+          if (check.level === "invalid") { await window.showAlert(check.message); return; }
+          if (check.level === "confirm" &&
+              !(await window.showConfirm(`⚠️ ${piece.id} ${ITEM_LABELS[item] || "重量"}：${text}\n\n${check.message}\n\n正しければ「OK」で記録します。`))) return;
+          if (!(await record([makeEntry(piece.id, session.stage, item, text)]))) return;
+        }
+        if (session.item < itemsOf(piece).length - 1) { moveTo(session.index, session.item + 1); return; }
+        session.done.add(piece.id);
+        await advance();
+      } finally {
+        committing = false;
+      }
+    }
+
+    function isPending(index) {
+      const piece = session.order[index];
+      return session.everything ? !session.done.has(piece.id) || !isMeasured(piece, session.stage) : !isMeasured(piece, session.stage);
+    }
+
+    // 今の位置より後ろの、まだの試験片へ。なければ先頭に戻って探す（飛ばしたもの）
+    async function advance() {
+      const count = session.order.length;
+      for (let step = 1; step <= count; step++) {
+        const index = (session.index + step) % count;
+        if (isPending(index) && index !== session.index) {
+          moveTo(index, session.everything ? 0 : firstMissingItem(session.order[index]));
+          return;
+        }
+      }
+      if (isPending(session.index)) { moveTo(session.index, firstMissingItem(currentPiece())); return; }
+      const label = STAGE_LABELS[session.stage];
+      closeEntry();
+      openStage = progressOf(currentCondition).next || "";
+      render();
+      await window.showAlert(`✅ ${currentCondition} の${label}を入力し終えました。`);
+    }
+
+    async function skipTarget() {
+      if (!session || committing) return;
+      if (!session.order.some((piece, index) => index !== session.index && isPending(index))) {
+        await window.showAlert("ほかに残っている試験片はありません。");
+        return;
+      }
+      await advance();
+    }
+
+    function moveBack() {
+      if (!session || committing) return;
+      if (session.item > 0) moveTo(session.index, session.item - 1);
+      else if (session.index > 0) moveTo(session.index - 1, itemsOf(session.order[session.index - 1]).length - 1);
+    }
+
+    async function eraseValue() {
+      const piece = currentPiece();
+      const item = itemsOf(piece)[session.item];
+      if (!(await window.showConfirm(`${piece.id} の${ITEM_LABELS[item] || "重量"}の記録を取り消しますか？`))) return;
+      if (!(await record([makeEntry(piece.id, session.stage, item, "")]))) return;
+      session.done.delete(piece.id);
+      moveTo(session.index, session.item);
+    }
+
+    // ---------- 番号を選ぶ（手に取った順に測れるように） ----------
+    function openChooser() {
+      const list = document.getElementById('chooser-list');
+      list.innerHTML = "";
+      [...new Set(session.order.map(piece => piece.panel))].forEach(panel => {
+        const heading = document.createElement('p');
+        heading.className = "text-xs font-bold text-stone-700 mt-2 mb-1";
+        heading.textContent = panel;
+        list.appendChild(heading);
+        const grid = document.createElement('div');
+        grid.className = "grid grid-cols-4 gap-2";
+        session.order.forEach((piece, index) => {
+          if (piece.panel !== panel) return;
+          const pending = isPending(index);
+          const button = document.createElement('button');
+          button.type = "button";
+          button.className = "rounded-[10px] border py-3 font-semibold " + (index === session.index ? "bg-[#c1e1f7] border-[#3398e1]"
+            : pending ? "bg-white border-stone-300" : "bg-emerald-50 border-emerald-200 text-emerald-800");
+          button.textContent = (pending ? "" : "✓ ") + piece.label;
+          button.addEventListener('click', () => { closeChooser(); moveTo(index, firstMissingItem(piece)); });
+          grid.appendChild(button);
+        });
+        list.appendChild(grid);
+      });
+      document.getElementById('chooser').classList.remove('hidden');
+    }
+
+    function closeChooser() { document.getElementById('chooser').classList.add('hidden'); }
+
+    // ---------- 左手・右手 ----------
+    function applyHand() {
+      let left = false;
+      try { left = localStorage.getItem(HAND_KEY) === "left"; } catch (e) {}
+      document.getElementById('keypad').style.alignSelf = left ? "flex-start" : "flex-end";
+      document.getElementById('entry').classList.toggle('left-hand', left);
+      document.getElementById('entry-hand').textContent = left ? "右手に" : "左手に";
+    }
+
+    function toggleHand() {
+      try { localStorage.setItem(HAND_KEY, localStorage.getItem(HAND_KEY) === "left" ? "right" : "left"); } catch (e) {}
+      applyHand();
+    }
+  </script>
+</body>
+</html>

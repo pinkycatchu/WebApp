@@ -1,0 +1,4350 @@
+{
+"source": "試験片一覧.xlsx",
+"processed_hint": [
+"CC-CLT-03-01",
+"CC-CLT-03-02",
+"CC-CLT-03-03",
+"CS-CLT-03-02",
+"CS-CLT-06-01",
+"CS-CLT-06-02",
+"NE-CLT-00-01",
+"NE-CLT-00-02",
+"OD-CLT-03-01",
+"OD-CLT-03-03",
+"OD-CLT-06-01",
+"OD-CLT-06-02",
+"OD-CLT-06-03"
+],
+"pieces": [
+{
+"id": "NE-CLT-00-01-S1",
+"panel": "NE-CLT-00-01",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "NE-CLT-00-01-S2",
+"panel": "NE-CLT-00-01",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "NE-CLT-00-01-S3",
+"panel": "NE-CLT-00-01",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": true
+},
+{
+"id": "NE-CLT-00-01-S4",
+"panel": "NE-CLT-00-01",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "NE-CLT-00-01-W1",
+"panel": "NE-CLT-00-01",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "NE-CLT-00-01-W2",
+"panel": "NE-CLT-00-01",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "NE-CLT-00-01-W3",
+"panel": "NE-CLT-00-01",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "NE-CLT-00-01-W4",
+"panel": "NE-CLT-00-01",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": true
+},
+{
+"id": "NE-CLT-00-02-S5",
+"panel": "NE-CLT-00-02",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "S",
+"label": "S5",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "NE-CLT-00-02-S6",
+"panel": "NE-CLT-00-02",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "S",
+"label": "S6",
+"position": "A中央",
+"dic": true
+},
+{
+"id": "NE-CLT-00-02-S7",
+"panel": "NE-CLT-00-02",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "S",
+"label": "S7",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "NE-CLT-00-02-S8",
+"panel": "NE-CLT-00-02",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "S",
+"label": "S8",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "NE-CLT-00-02-W5",
+"panel": "NE-CLT-00-02",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "W",
+"label": "W5",
+"position": "A-D角",
+"dic": true
+},
+{
+"id": "NE-CLT-00-02-W6",
+"panel": "NE-CLT-00-02",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "W",
+"label": "W6",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "NE-CLT-00-02-W7",
+"panel": "NE-CLT-00-02",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "W",
+"label": "W7",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "NE-CLT-00-02-W8",
+"panel": "NE-CLT-00-02",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "W",
+"label": "W8",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-S9",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-W9",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "CC-CLT-12-01-S1",
+"panel": "CC-CLT-12-01",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-01-S2",
+"panel": "CC-CLT-12-01",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "CC-CLT-12-01-S3",
+"panel": "CC-CLT-12-01",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-01-S4",
+"panel": "CC-CLT-12-01",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CC-CLT-12-01-W1",
+"panel": "CC-CLT-12-01",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-01-W2",
+"panel": "CC-CLT-12-01",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "CC-CLT-12-01-W3",
+"panel": "CC-CLT-12-01",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-01-W4",
+"panel": "CC-CLT-12-01",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "CC-CLT-12-02-S5",
+"panel": "CC-CLT-12-02",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S5",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-02-S6",
+"panel": "CC-CLT-12-02",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S6",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "CC-CLT-12-02-S7",
+"panel": "CC-CLT-12-02",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S7",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-02-S8",
+"panel": "CC-CLT-12-02",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S8",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CC-CLT-12-02-W5",
+"panel": "CC-CLT-12-02",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W5",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-02-W6",
+"panel": "CC-CLT-12-02",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W6",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "CC-CLT-12-02-W7",
+"panel": "CC-CLT-12-02",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W7",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-02-W8",
+"panel": "CC-CLT-12-02",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W8",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "CC-CLT-12-03-S9",
+"panel": "CC-CLT-12-03",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-03-S10",
+"panel": "CC-CLT-12-03",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S10",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "CC-CLT-12-03-S11",
+"panel": "CC-CLT-12-03",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S11",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-03-S12",
+"panel": "CC-CLT-12-03",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "S",
+"label": "S12",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CC-CLT-12-03-W9",
+"panel": "CC-CLT-12-03",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-03-W10",
+"panel": "CC-CLT-12-03",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W10",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "CC-CLT-12-03-W11",
+"panel": "CC-CLT-12-03",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W11",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-03-W12",
+"panel": "CC-CLT-12-03",
+"condition": "NE-CLT（追加）",
+"test": "支圧",
+"group": "W",
+"label": "W12",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "NE-GLT-00-01-S1",
+"panel": "NE-GLT-00-01",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "NE-GLT-00-01-S2",
+"panel": "NE-GLT-00-01",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": true
+},
+{
+"id": "NE-GLT-00-01-S3",
+"panel": "NE-GLT-00-01",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "NE-GLT-00-01-S4",
+"panel": "NE-GLT-00-01",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "NE-GLT-00-01-W1",
+"panel": "NE-GLT-00-01",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": true
+},
+{
+"id": "NE-GLT-00-01-W2",
+"panel": "NE-GLT-00-01",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "NE-GLT-00-01-W3",
+"panel": "NE-GLT-00-01",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "NE-GLT-00-01-W4",
+"panel": "NE-GLT-00-01",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "NE-GLT-00-02-S5",
+"panel": "NE-GLT-00-02",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "S",
+"label": "S5",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "NE-GLT-00-02-S6",
+"panel": "NE-GLT-00-02",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "S",
+"label": "S6",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "NE-GLT-00-02-S7",
+"panel": "NE-GLT-00-02",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "S",
+"label": "S7",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "NE-GLT-00-02-S8",
+"panel": "NE-GLT-00-02",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "S",
+"label": "S8",
+"position": "C中央",
+"dic": true
+},
+{
+"id": "NE-GLT-00-02-W5",
+"panel": "NE-GLT-00-02",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "W",
+"label": "W5",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "NE-GLT-00-02-W6",
+"panel": "NE-GLT-00-02",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "W",
+"label": "W6",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "NE-GLT-00-02-W7",
+"panel": "NE-GLT-00-02",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "W",
+"label": "W7",
+"position": "B-C角",
+"dic": true
+},
+{
+"id": "NE-GLT-00-02-W8",
+"panel": "NE-GLT-00-02",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "W",
+"label": "W8",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-S9",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-W9",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-S10",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "S",
+"label": "S10",
+"position": "P3",
+"dic": false
+},
+{
+"id": "CS-CLT-03-01-S1",
+"panel": "CS-CLT-03-01",
+"condition": "CS-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": true
+},
+{
+"id": "CS-CLT-03-01-S2",
+"panel": "CS-CLT-03-01",
+"condition": "CS-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "CS-CLT-03-01-S3",
+"panel": "CS-CLT-03-01",
+"condition": "CS-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "CS-CLT-03-01-S4",
+"panel": "CS-CLT-03-01",
+"condition": "CS-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CS-CLT-03-01-W1",
+"panel": "CS-CLT-03-01",
+"condition": "CS-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CS-CLT-03-01-W2",
+"panel": "CS-CLT-03-01",
+"condition": "CS-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": true
+},
+{
+"id": "CS-CLT-03-01-W3",
+"panel": "CS-CLT-03-01",
+"condition": "CS-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "CS-CLT-03-01-W4",
+"panel": "CS-CLT-03-01",
+"condition": "CS-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-S9",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-W9",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "CS-CLT-06-01-S1",
+"panel": "CS-CLT-06-01",
+"condition": "CS-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "CS-CLT-06-01-S2",
+"panel": "CS-CLT-06-01",
+"condition": "CS-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "CS-CLT-06-01-S3",
+"panel": "CS-CLT-06-01",
+"condition": "CS-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "CS-CLT-06-01-S4",
+"panel": "CS-CLT-06-01",
+"condition": "CS-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": true
+},
+{
+"id": "CS-CLT-06-01-W1",
+"panel": "CS-CLT-06-01",
+"condition": "CS-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CS-CLT-06-01-W2",
+"panel": "CS-CLT-06-01",
+"condition": "CS-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "CS-CLT-06-01-W3",
+"panel": "CS-CLT-06-01",
+"condition": "CS-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "CS-CLT-06-01-W4",
+"panel": "CS-CLT-06-01",
+"condition": "CS-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": true
+},
+{
+"id": "CS-CLT-06-02-S9",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-W9",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "CS-CLT-09-01-S1",
+"panel": "CS-CLT-09-01",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "CS-CLT-09-01-S2",
+"panel": "CS-CLT-09-01",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "CS-CLT-09-01-S3",
+"panel": "CS-CLT-09-01",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": true
+},
+{
+"id": "CS-CLT-09-01-S4",
+"panel": "CS-CLT-09-01",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CS-CLT-09-01-W1",
+"panel": "CS-CLT-09-01",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": true
+},
+{
+"id": "CS-CLT-09-01-W2",
+"panel": "CS-CLT-09-01",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "CS-CLT-09-01-W3",
+"panel": "CS-CLT-09-01",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "CS-CLT-09-01-W4",
+"panel": "CS-CLT-09-01",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-S9",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-W9",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-W10",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W10",
+"position": "P3",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-S10",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S10",
+"position": "P4",
+"dic": false
+},
+{
+"id": "CS-GLT-09-01-S1",
+"panel": "CS-GLT-09-01",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "CS-GLT-09-01-S2",
+"panel": "CS-GLT-09-01",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": true
+},
+{
+"id": "CS-GLT-09-01-S3",
+"panel": "CS-GLT-09-01",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "CS-GLT-09-01-S4",
+"panel": "CS-GLT-09-01",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CS-GLT-09-01-W1",
+"panel": "CS-GLT-09-01",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CS-GLT-09-01-W2",
+"panel": "CS-GLT-09-01",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": true
+},
+{
+"id": "CS-GLT-09-01-W3",
+"panel": "CS-GLT-09-01",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "CS-GLT-09-01-W4",
+"panel": "CS-GLT-09-01",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-S9",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-W9",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-S10",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S10",
+"position": "P4",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-W10",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W10",
+"position": "P3",
+"dic": false
+},
+{
+"id": "CC-CLT-03-01-S1",
+"panel": "CC-CLT-03-01",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "CC-CLT-03-01-S2",
+"panel": "CC-CLT-03-01",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "CC-CLT-03-01-S3",
+"panel": "CC-CLT-03-01",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": true
+},
+{
+"id": "CC-CLT-03-01-S4",
+"panel": "CC-CLT-03-01",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CC-CLT-03-01-W1",
+"panel": "CC-CLT-03-01",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-03-01-W2",
+"panel": "CC-CLT-03-01",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "CC-CLT-03-01-W3",
+"panel": "CC-CLT-03-01",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": true
+},
+{
+"id": "CC-CLT-03-01-W4",
+"panel": "CC-CLT-03-01",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "CC-CLT-03-02-S5",
+"panel": "CC-CLT-03-02",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S5",
+"position": "A-B角",
+"dic": true
+},
+{
+"id": "CC-CLT-03-02-S6",
+"panel": "CC-CLT-03-02",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S6",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "CC-CLT-03-02-S7",
+"panel": "CC-CLT-03-02",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S7",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-03-02-S8",
+"panel": "CC-CLT-03-02",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S8",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CC-CLT-03-02-W5",
+"panel": "CC-CLT-03-02",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W5",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-03-02-W6",
+"panel": "CC-CLT-03-02",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W6",
+"position": "D中央",
+"dic": true
+},
+{
+"id": "CC-CLT-03-02-W7",
+"panel": "CC-CLT-03-02",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W7",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "CC-CLT-03-02-W8",
+"panel": "CC-CLT-03-02",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W8",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-S9",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-W9",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "CC-CLT-06-01-S1",
+"panel": "CC-CLT-06-01",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "CC-CLT-06-01-S2",
+"panel": "CC-CLT-06-01",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": true
+},
+{
+"id": "CC-CLT-06-01-S3",
+"panel": "CC-CLT-06-01",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-06-01-S4",
+"panel": "CC-CLT-06-01",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CC-CLT-06-01-W1",
+"panel": "CC-CLT-06-01",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-06-01-W2",
+"panel": "CC-CLT-06-01",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "CC-CLT-06-01-W3",
+"panel": "CC-CLT-06-01",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": true
+},
+{
+"id": "CC-CLT-06-01-W4",
+"panel": "CC-CLT-06-01",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "CC-CLT-06-02-S5",
+"panel": "CC-CLT-06-02",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S5",
+"position": "A-B角",
+"dic": true
+},
+{
+"id": "CC-CLT-06-02-S6",
+"panel": "CC-CLT-06-02",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S6",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "CC-CLT-06-02-S7",
+"panel": "CC-CLT-06-02",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S7",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-06-02-S8",
+"panel": "CC-CLT-06-02",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S8",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CC-CLT-06-02-W5",
+"panel": "CC-CLT-06-02",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W5",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CC-CLT-06-02-W6",
+"panel": "CC-CLT-06-02",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W6",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "CC-CLT-06-02-W7",
+"panel": "CC-CLT-06-02",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W7",
+"position": "B-C角",
+"dic": true
+},
+{
+"id": "CC-CLT-06-02-W8",
+"panel": "CC-CLT-06-02",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W8",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-S9",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-W9",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-W10",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W10",
+"position": "P3",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-S10",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S10",
+"position": "P4",
+"dic": false
+},
+{
+"id": "CC-GLT-09-01-S1",
+"panel": "CC-GLT-09-01",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "CC-GLT-09-01-S2",
+"panel": "CC-GLT-09-01",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "CC-GLT-09-01-S3",
+"panel": "CC-GLT-09-01",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": true
+},
+{
+"id": "CC-GLT-09-01-S4",
+"panel": "CC-GLT-09-01",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CC-GLT-09-01-W1",
+"panel": "CC-GLT-09-01",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CC-GLT-09-01-W2",
+"panel": "CC-GLT-09-01",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "CC-GLT-09-01-W3",
+"panel": "CC-GLT-09-01",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": true
+},
+{
+"id": "CC-GLT-09-01-W4",
+"panel": "CC-GLT-09-01",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "CC-GLT-09-02-S5",
+"panel": "CC-GLT-09-02",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S5",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "CC-GLT-09-02-S6",
+"panel": "CC-GLT-09-02",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S6",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "CC-GLT-09-02-S7",
+"panel": "CC-GLT-09-02",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S7",
+"position": "C-D角",
+"dic": true
+},
+{
+"id": "CC-GLT-09-02-S8",
+"panel": "CC-GLT-09-02",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S8",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "CC-GLT-09-02-W5",
+"panel": "CC-GLT-09-02",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W5",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "CC-GLT-09-02-W6",
+"panel": "CC-GLT-09-02",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W6",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "CC-GLT-09-02-W7",
+"panel": "CC-GLT-09-02",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W7",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "CC-GLT-09-02-W8",
+"panel": "CC-GLT-09-02",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W8",
+"position": "B中央",
+"dic": true
+},
+{
+"id": "CC-GLT-09-03-S9",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-W9",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-S10",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S10",
+"position": "P4",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-W10",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W10",
+"position": "P3",
+"dic": false
+},
+{
+"id": "OD-CLT-03-01-S1",
+"panel": "OD-CLT-03-01",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "OD-CLT-03-01-S2",
+"panel": "OD-CLT-03-01",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "OD-CLT-03-01-S3",
+"panel": "OD-CLT-03-01",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": true
+},
+{
+"id": "OD-CLT-03-01-S4",
+"panel": "OD-CLT-03-01",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "OD-CLT-03-01-W1",
+"panel": "OD-CLT-03-01",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": true
+},
+{
+"id": "OD-CLT-03-01-W2",
+"panel": "OD-CLT-03-01",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "OD-CLT-03-01-W3",
+"panel": "OD-CLT-03-01",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "OD-CLT-03-01-W4",
+"panel": "OD-CLT-03-01",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-S9",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-W9",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "OD-CLT-03-03-S5",
+"panel": "OD-CLT-03-03",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S5",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "OD-CLT-03-03-S6",
+"panel": "OD-CLT-03-03",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S6",
+"position": "A中央",
+"dic": true
+},
+{
+"id": "OD-CLT-03-03-S7",
+"panel": "OD-CLT-03-03",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S7",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "OD-CLT-03-03-S8",
+"panel": "OD-CLT-03-03",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S8",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "OD-CLT-03-03-W5",
+"panel": "OD-CLT-03-03",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W5",
+"position": "A-D角",
+"dic": true
+},
+{
+"id": "OD-CLT-03-03-W6",
+"panel": "OD-CLT-03-03",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W6",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "OD-CLT-03-03-W7",
+"panel": "OD-CLT-03-03",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W7",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "OD-CLT-03-03-W8",
+"panel": "OD-CLT-03-03",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "W",
+"label": "W8",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "OD-CLT-06-01-S1",
+"panel": "OD-CLT-06-01",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": true
+},
+{
+"id": "OD-CLT-06-01-S2",
+"panel": "OD-CLT-06-01",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "OD-CLT-06-01-S3",
+"panel": "OD-CLT-06-01",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "OD-CLT-06-01-S4",
+"panel": "OD-CLT-06-01",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "OD-CLT-06-01-W1",
+"panel": "OD-CLT-06-01",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "OD-CLT-06-01-W2",
+"panel": "OD-CLT-06-01",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": true
+},
+{
+"id": "OD-CLT-06-01-W3",
+"panel": "OD-CLT-06-01",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "OD-CLT-06-01-W4",
+"panel": "OD-CLT-06-01",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "OD-CLT-06-02-S5",
+"panel": "OD-CLT-06-02",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S5",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "OD-CLT-06-02-S6",
+"panel": "OD-CLT-06-02",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S6",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "OD-CLT-06-02-S7",
+"panel": "OD-CLT-06-02",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S7",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "OD-CLT-06-02-S8",
+"panel": "OD-CLT-06-02",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S8",
+"position": "C中央",
+"dic": true
+},
+{
+"id": "OD-CLT-06-02-W5",
+"panel": "OD-CLT-06-02",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W5",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "OD-CLT-06-02-W6",
+"panel": "OD-CLT-06-02",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W6",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "OD-CLT-06-02-W7",
+"panel": "OD-CLT-06-02",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W7",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "OD-CLT-06-02-W8",
+"panel": "OD-CLT-06-02",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W8",
+"position": "B中央",
+"dic": true
+},
+{
+"id": "OD-CLT-06-03-S9",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-W9",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "OD-CLT-09-01-S1",
+"panel": "OD-CLT-09-01",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "OD-CLT-09-01-S2",
+"panel": "OD-CLT-09-01",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "OD-CLT-09-01-S3",
+"panel": "OD-CLT-09-01",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": true
+},
+{
+"id": "OD-CLT-09-01-S4",
+"panel": "OD-CLT-09-01",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": false
+},
+{
+"id": "OD-CLT-09-01-W1",
+"panel": "OD-CLT-09-01",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "OD-CLT-09-01-W2",
+"panel": "OD-CLT-09-01",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "OD-CLT-09-01-W3",
+"panel": "OD-CLT-09-01",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "OD-CLT-09-01-W4",
+"panel": "OD-CLT-09-01",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": true
+},
+{
+"id": "OD-CLT-09-02-S5",
+"panel": "OD-CLT-09-02",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S5",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "OD-CLT-09-02-S6",
+"panel": "OD-CLT-09-02",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S6",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "OD-CLT-09-02-S7",
+"panel": "OD-CLT-09-02",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S7",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "OD-CLT-09-02-S8",
+"panel": "OD-CLT-09-02",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S8",
+"position": "C中央",
+"dic": true
+},
+{
+"id": "OD-CLT-09-02-W5",
+"panel": "OD-CLT-09-02",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W5",
+"position": "A-D角",
+"dic": true
+},
+{
+"id": "OD-CLT-09-02-W6",
+"panel": "OD-CLT-09-02",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W6",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "OD-CLT-09-02-W7",
+"panel": "OD-CLT-09-02",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W7",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "OD-CLT-09-02-W8",
+"panel": "OD-CLT-09-02",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W8",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-S9",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-W9",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-W10",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W10",
+"position": "P3",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-S10",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S10",
+"position": "P4",
+"dic": false
+},
+{
+"id": "OD-GLT-09-01-S1",
+"panel": "OD-GLT-09-01",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S1",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "OD-GLT-09-01-S2",
+"panel": "OD-GLT-09-01",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S2",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "OD-GLT-09-01-S3",
+"panel": "OD-GLT-09-01",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "OD-GLT-09-01-S4",
+"panel": "OD-GLT-09-01",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S4",
+"position": "C中央",
+"dic": true
+},
+{
+"id": "OD-GLT-09-01-W1",
+"panel": "OD-GLT-09-01",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W1",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "OD-GLT-09-01-W2",
+"panel": "OD-GLT-09-01",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W2",
+"position": "D中央",
+"dic": true
+},
+{
+"id": "OD-GLT-09-01-W3",
+"panel": "OD-GLT-09-01",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "B-C角",
+"dic": false
+},
+{
+"id": "OD-GLT-09-01-W4",
+"panel": "OD-GLT-09-01",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W4",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "OD-GLT-09-02-S5",
+"panel": "OD-GLT-09-02",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S5",
+"position": "A-B角",
+"dic": false
+},
+{
+"id": "OD-GLT-09-02-S6",
+"panel": "OD-GLT-09-02",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S6",
+"position": "A中央",
+"dic": false
+},
+{
+"id": "OD-GLT-09-02-S7",
+"panel": "OD-GLT-09-02",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S7",
+"position": "C-D角",
+"dic": false
+},
+{
+"id": "OD-GLT-09-02-S8",
+"panel": "OD-GLT-09-02",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S8",
+"position": "C中央",
+"dic": true
+},
+{
+"id": "OD-GLT-09-02-W5",
+"panel": "OD-GLT-09-02",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W5",
+"position": "A-D角",
+"dic": false
+},
+{
+"id": "OD-GLT-09-02-W6",
+"panel": "OD-GLT-09-02",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W6",
+"position": "D中央",
+"dic": false
+},
+{
+"id": "OD-GLT-09-02-W7",
+"panel": "OD-GLT-09-02",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W7",
+"position": "B-C角",
+"dic": true
+},
+{
+"id": "OD-GLT-09-02-W8",
+"panel": "OD-GLT-09-02",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W8",
+"position": "B中央",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-S9",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-W9",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W9",
+"position": "P2",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-S10",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "S",
+"label": "S10",
+"position": "P4",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-W10",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "支圧",
+"group": "W",
+"label": "W10",
+"position": "P3",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-C1-U",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-C1-M",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-C2-U",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-C2-M",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-C3-U",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-C3-M",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-C1-U",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-C1-M",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-C2-U",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-C2-M",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-C3-U",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-C3-M",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-C1-U",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-C1-M",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-C2-U",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-C2-M",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-C3-U",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-C3-M",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-C1-U",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-C1-M",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-C2-U",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-C2-M",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-C3-U",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-C3-M",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-C1-U",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-C1-M",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-C2-U",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-C2-M",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-C3-U",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-C3-M",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-C1-U",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-C1-M",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-C2-U",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-C2-M",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-C3-U",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-C3-M",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-C1-U",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-C1-M",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-C2-U",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-C2-M",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-C3-U",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-C3-M",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-C1-U",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-C1-M",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-C2-U",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-C2-M",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-C3-U",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-C3-M",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-C1-U",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-C1-M",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-C2-U",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-C2-M",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-C3-U",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-C3-M",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-C1-U",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-C1-M",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-C2-U",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-C2-M",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-C3-U",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-C3-M",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-C1-U",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-C1-M",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-C2-U",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-C2-M",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-C3-U",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-C3-M",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-C1-U",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-C1-M",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-C2-U",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-C2-M",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-C3-U",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-C3-M",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-C1-U",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-C1-M",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C1-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-C2-U",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-C2-M",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C2-M",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-C3-U",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-C3-M",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C3-M",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-B1-U",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-B1-L",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-B2-U",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": true
+},
+{
+"id": "NE-CLT-00-03-B2-L",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": true
+},
+{
+"id": "NE-CLT-00-03-B3-U",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-B3-L",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-B1-U",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-B1-L",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-B2-U",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": true
+},
+{
+"id": "NE-GLT-00-03-B2-L",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": true
+},
+{
+"id": "NE-GLT-00-03-B3-U",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-B3-L",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-B1-U",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-B1-L",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-B2-U",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": true
+},
+{
+"id": "CS-CLT-03-02-B2-L",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": true
+},
+{
+"id": "CS-CLT-03-02-B3-U",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-B3-L",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-B1-U",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": true
+},
+{
+"id": "CS-CLT-06-02-B1-L",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": true
+},
+{
+"id": "CS-CLT-06-02-B2-U",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-B2-L",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-B3-U",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-B3-L",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-B1-U",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-B1-L",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-B2-U",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-B2-L",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-B3-U",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": true
+},
+{
+"id": "CS-CLT-09-02-B3-L",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": true
+},
+{
+"id": "CS-GLT-09-02-B1-U",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-B1-L",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-B2-U",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": true
+},
+{
+"id": "CS-GLT-09-02-B2-L",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": true
+},
+{
+"id": "CS-GLT-09-02-B3-U",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-B3-L",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-B1-U",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-B1-L",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-B2-U",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-B2-L",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-B3-U",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": true
+},
+{
+"id": "CC-CLT-03-03-B3-L",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": true
+},
+{
+"id": "CC-CLT-06-03-B1-U",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-B1-L",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-B2-U",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": true
+},
+{
+"id": "CC-CLT-06-03-B2-L",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": true
+},
+{
+"id": "CC-CLT-06-03-B3-U",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-B3-L",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-B1-U",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-B1-L",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-B2-U",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": true
+},
+{
+"id": "CC-GLT-09-03-B2-L",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": true
+},
+{
+"id": "CC-GLT-09-03-B3-U",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-B3-L",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-B1-U",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-B1-L",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-B2-U",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-B2-L",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-B3-U",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": true
+},
+{
+"id": "OD-CLT-03-02-B3-L",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": true
+},
+{
+"id": "OD-CLT-06-03-B1-U",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-B1-L",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-B2-U",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-B2-L",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-B3-U",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": true
+},
+{
+"id": "OD-CLT-06-03-B3-L",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": true
+},
+{
+"id": "OD-CLT-09-03-B1-U",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-B1-L",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-B2-U",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-B2-L",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-B3-U",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": true
+},
+{
+"id": "OD-CLT-09-03-B3-L",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": true
+},
+{
+"id": "OD-GLT-09-03-B1-U",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B1-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-B1-L",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B1-L",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-B2-U",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B2-U",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-B2-L",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B2-L",
+"position": "",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-B3-U",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "ブロックせん断",
+"group": "上側の接着層",
+"label": "B3-U",
+"position": "",
+"dic": true
+},
+{
+"id": "OD-GLT-09-03-B3-L",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "ブロックせん断",
+"group": "下側の接着層",
+"label": "B3-L",
+"position": "",
+"dic": true
+},
+{
+"id": "NE-CLT-00-01-MC0",
+"panel": "NE-CLT-00-01",
+"condition": "NE-CLT",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "NE-CLT-00-02-MC0",
+"panel": "NE-CLT-00-02",
+"condition": "NE-CLT",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "NE-CLT-00-03-MC",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "CC-CLT-12-01-MC0",
+"panel": "CC-CLT-12-01",
+"condition": "NE-CLT（追加）",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CC-CLT-12-02-MC0",
+"panel": "CC-CLT-12-02",
+"condition": "NE-CLT（追加）",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CC-CLT-12-03-MC0",
+"panel": "CC-CLT-12-03",
+"condition": "NE-CLT（追加）",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "NE-GLT-00-01-MC0",
+"panel": "NE-GLT-00-01",
+"condition": "NE-GLT",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "NE-GLT-00-02-MC0",
+"panel": "NE-GLT-00-02",
+"condition": "NE-GLT",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "NE-GLT-00-03-MC",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "CS-CLT-03-01-MC0",
+"panel": "CS-CLT-03-01",
+"condition": "CS-CLT-03",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CS-CLT-03-02-MC",
+"panel": "CS-CLT-03-02",
+"condition": "CS-CLT-03",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "CS-CLT-06-01-MC0",
+"panel": "CS-CLT-06-01",
+"condition": "CS-CLT-06",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CS-CLT-06-02-MC",
+"panel": "CS-CLT-06-02",
+"condition": "CS-CLT-06",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "CS-CLT-09-01-MC0",
+"panel": "CS-CLT-09-01",
+"condition": "CS-CLT-09",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CS-CLT-09-02-MC",
+"panel": "CS-CLT-09-02",
+"condition": "CS-CLT-09",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "CS-GLT-09-01-MC0",
+"panel": "CS-GLT-09-01",
+"condition": "CS-GLT-09",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CS-GLT-09-02-MC",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "CC-CLT-03-01-MC0",
+"panel": "CC-CLT-03-01",
+"condition": "CC-CLT-03",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CC-CLT-03-02-MC0",
+"panel": "CC-CLT-03-02",
+"condition": "CC-CLT-03",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CC-CLT-03-03-MC",
+"panel": "CC-CLT-03-03",
+"condition": "CC-CLT-03",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "CC-CLT-06-01-MC0",
+"panel": "CC-CLT-06-01",
+"condition": "CC-CLT-06",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CC-CLT-06-02-MC0",
+"panel": "CC-CLT-06-02",
+"condition": "CC-CLT-06",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CC-CLT-06-03-MC",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "CC-GLT-09-01-MC0",
+"panel": "CC-GLT-09-01",
+"condition": "CC-GLT-06",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CC-GLT-09-02-MC0",
+"panel": "CC-GLT-09-02",
+"condition": "CC-GLT-06",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "CC-GLT-09-03-MC",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "OD-CLT-03-01-MC0",
+"panel": "OD-CLT-03-01",
+"condition": "OD-CLT-03",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "OD-CLT-03-02-MC",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "OD-CLT-03-03-MC0",
+"panel": "OD-CLT-03-03",
+"condition": "OD-CLT-03",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "OD-CLT-06-01-MC0",
+"panel": "OD-CLT-06-01",
+"condition": "OD-CLT-06",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "OD-CLT-06-02-MC0",
+"panel": "OD-CLT-06-02",
+"condition": "OD-CLT-06",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "OD-CLT-06-03-MC",
+"panel": "OD-CLT-06-03",
+"condition": "OD-CLT-06",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "OD-CLT-09-01-MC0",
+"panel": "OD-CLT-09-01",
+"condition": "OD-CLT-09",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "OD-CLT-09-02-MC0",
+"panel": "OD-CLT-09-02",
+"condition": "OD-CLT-09",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "OD-CLT-09-03-MC",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+},
+{
+"id": "OD-GLT-09-01-MC0",
+"panel": "OD-GLT-09-01",
+"condition": "OD-GLT-09",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "OD-GLT-09-02-MC0",
+"panel": "OD-GLT-09-02",
+"condition": "OD-GLT-09",
+"test": "含水率",
+"group": "",
+"label": "MC0",
+"position": "中央の残材",
+"dic": false
+},
+{
+"id": "OD-GLT-09-03-MC",
+"panel": "OD-GLT-09-03",
+"condition": "OD-GLT-09",
+"test": "含水率",
+"group": "",
+"label": "MC",
+"position": "75角",
+"dic": false
+}
+]
+}
