@@ -12,6 +12,7 @@ xlsx は研究課の持ち物なので、実行は研究課。何も付けなけ
     - 空欄にだけ書く。手で入れた値・食い違う値は書かずに一覧で知らせる
     - 重量・寸法は最後に測った値。加工日は詳細な加工を記録した日（日本時間）。「加工日不明」は書かない。
       アプリができる前に加工した条件（CUT_BEFORE_APP）は、登録した日が加工した日ではないので加工日を書かない
+    - 含水率の測定日は、取り込む重量を測った日（日本時間）。「測定日不明」の記録と、食い違って書かない重量では書かない
     - 書く前に、同じ場所の 旧版/取り込み前/ にバックアップを残す。書いた後に読み直し、狙ったセル以外が
       変わっていないかを確かめてから置き換える
     - 含水率_% の式は残るが、計算結果はExcelで開いて保存するまで空になる（openpyxl は計算しないため）
@@ -38,6 +39,8 @@ XLSX = Path(r"L:\My Drive\Labo\Master_Thesis\data\Strength_Test\試験片一覧.
 PASSWORD_FILE = Path(r"C:\Users\pinky\UTokyo\Labo\.exposure_app_password")
 JAPAN = dt.timezone(dt.timedelta(hours=9))
 DATE_UNKNOWN_NOTE = "加工日不明"
+MEASURED_UNKNOWN_NOTE = "測定日不明"
+MEASURED_DATE_COLUMN = "測定日"
 # アプリの工程の記録（2026-11-30）より前に加工した条件（まとまりA）。後から登録した日を加工日にしない
 CUT_BEFORE_APP = {"NE-CLT", "NE-CLT（追加）", "NE-GLT", "CS-CLT-03", "CS-CLT-06", "CC-CLT-03", "OD-CLT-03", "OD-CLT-06"}
 LOG_COLUMNS = {"entry_id", "recorded_at", "target_id", "stage", "item", "value", "note"}
@@ -128,7 +131,7 @@ def read_columns(book: Workbook) -> dict[str, dict[str, int]]:
             sys.exit(f"シート「{name}」がありません")
         sheet = book[name]
         columns[name] = {cell.value: cell.column for cell in sheet[1] if cell.value}
-        missing = {"試験片ID", "暴露試験体ID", "条件", "加工日", *mapping.values()} - set(columns[name])
+        missing = {"試験片ID", "暴露試験体ID", "条件", "加工日", *mapping.values(), *([MEASURED_DATE_COLUMN] if name == "含水率" else [])} - set(columns[name])
         if missing:
             sys.exit(f"シート「{name}」に列がありません: {sorted(missing)}")
         for row in range(2, sheet.max_row + 1):
@@ -166,7 +169,13 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
                 if entries and entries[-1]["value"] != "" and values[-1] is None:
                     plan.problems.append(f"{piece} の {column}：数値として読めない値「{entries[-1]['value']}」")
                     continue
+                conflicts = len(plan.conflict)
                 add_change(plan, name, row, piece, column, sheet.cell(row, columns[name][column]).value, values)
+                if name == "含水率" and entries and values[-1] is not None and len(plan.conflict) == conflicts:
+                    days = [None if value is None or MEASURED_UNKNOWN_NOTE in entry["note"] else parse_time(entry["recorded_at"]).astimezone(JAPAN).date()
+                            for entry, value in zip(entries, values)]
+                    if days[-1] is not None:
+                        add_change(plan, name, row, piece, MEASURED_DATE_COLUMN, sheet.cell(row, columns[name][MEASURED_DATE_COLUMN]).value, days)
             if sheet.cell(row, columns[name]["条件"]).value in CUT_BEFORE_APP:
                 continue
             dates = [None if entry["value"] == "" or entry["note"] == DATE_UNKNOWN_NOTE else parse_time(entry["recorded_at"]).astimezone(JAPAN).date()

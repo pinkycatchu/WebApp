@@ -88,7 +88,7 @@ python -m http.server 8000
 - GASはPOST `strength_log`（`entries`をまとめて送る。同じ`entry_id`は二重に書かない）とGET `get_strength_log`。送信待ちは`localStorage['strength_queue']`で、`form.html`の`pending_submissions`とは別。
 - 試験片の一覧は`data/strength_pieces.json`（`scripts/export_strength_pieces.py`）。公開リポジトリなので重量・寸法は入れない。割付が変わったら`export_bearing_pieces.py`と両方を実行し直す。
 - NE-CLT（追加）（CC-CLT-12-01〜03）は取りやめになったので、一覧の書き出しで除いている（`EXCLUDED_CONDITIONS`。2026-11-30 矢野さん）。xlsxと記録は消していない。
-- `試験片一覧.xlsx`への取り込みは`scripts/import_strength_log.py`（**実行は研究課**。付けなければ表示だけ、`--write`で空欄にだけ書く、`--update`で前に取り込んだ値を測り直した値に更新。テストは`python -m unittest discover tests`）。書く前にバックアップを取り、狙ったセル以外が変わっていないかを確かめてから置き換える。アプリより前に加工した条件（`CUT_BEFORE_APP`）は、登録した日が加工した日ではないので加工日を書かない。
+- `試験片一覧.xlsx`への取り込みは`scripts/import_strength_log.py`（**実行は研究課**。付けなければ表示だけ、`--write`で空欄にだけ書く、`--update`で前に取り込んだ値を測り直した値に更新。テストは`python -m unittest discover tests`）。書く前にバックアップを取り、狙ったセル以外が変わっていないかを確かめてから置き換える。アプリより前に加工した条件（`CUT_BEFORE_APP`）は、登録した日が加工した日ではないので加工日を書かない。含水率の測定日は、取り込む重量を測った日を書く。
 - 2026-11-30に、xlsxの重量80体分を移した（`entry_id`が`xlsx-20261130-`で始まる行。測定日は不明）。`stage`が`test`の行は確認用で、消してよい。
 - 備考が「加工日不明」の行は、まとめて記録したもの（加工日として使わない）。
 
