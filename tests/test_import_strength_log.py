@@ -1,0 +1,178 @@
+"""取り込みの判定とxlsxへの書き込みのテスト。実行: ..\\..\\.venv\\Scripts\\python -m unittest discover tests"""
+from __future__ import annotations
+
+import datetime as dt
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from openpyxl import Workbook, load_workbook
+from openpyxl.worksheet.datavalidation import DataValidation
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import import_strength_log as importer  # noqa: E402
+
+counter = 0
+
+
+def entry(target: str, stage: str, item: str = "", value: str = "1", at: str = "2026-12-01T03:00:00.000Z", note: str = "") -> dict:
+    global counter
+    counter += 1
+    return {"entry_id": f"e{counter}", "recorded_at": at, "target_id": target, "stage": stage, "item": item, "value": value, "note": note}
+
+
+def make_workbook(path: Path, values: dict[tuple[str, str], object] | None = None) -> None:
+    columns = {
+        "支圧": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "メモ"],
+        "縦圧縮": ["試験片ID", "暴露試験体ID", "条件", "加工日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g"],
+        "ブロックせん断": ["試験片ID", "暴露試験体ID", "条件", "加工日", "せん断面_幅_mm", "せん断面_長さ_mm"],
+        "含水率": ["試験片ID", "暴露試験体ID", "条件", "加工日", "重量_g", "全乾重量_g", "含水率_%"],
+    }
+    rows = {"支圧": ["A-S1", "A-S2", "B-S1"], "縦圧縮": ["A-C1-U"], "ブロックせん断": ["A-B1-U"], "含水率": ["A-MC"]}
+    book = Workbook()
+    book.remove(book.active)
+    for name, header in columns.items():
+        sheet = book.create_sheet(name)
+        sheet.append(header)
+        for piece in rows[name]:
+            sheet.append([piece, piece.split("-")[0]] + [(values or {}).get((piece, "条件"), "OD-CLT-09")] + [(values or {}).get((piece, column)) for column in header[3:]])
+    book["含水率"]["G2"] = '=IF(ISNUMBER(E2),E2,"")'
+    rule = DataValidation(type="decimal", operator="greaterThan", formula1="0")
+    rule.add("F2:I4")
+    book["支圧"].add_data_validation(rule)
+    book["支圧"].freeze_panes = "B2"
+    book["支圧"]["D2"].number_format = "yyyy/mm/dd"
+    book.save(path)
+
+
+class ImportTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.folder = tempfile.TemporaryDirectory()
+        self.path = Path(self.folder.name) / "試験片一覧.xlsx"
+
+    def tearDown(self) -> None:
+        self.folder.cleanup()
+
+    def plan(self, log: list[dict], values: dict | None = None) -> importer.Plan:
+        make_workbook(self.path, values)
+        return importer.make_plan(log, load_workbook(self.path))
+
+    def cells(self, changes: list[importer.Change]) -> list[tuple]:
+        return [(change.sheet, change.piece, change.column, change.value) for change in changes]
+
+    def test_それぞれのシートの列に入る(self) -> None:
+        plan = self.plan([entry("A-S1", "weight", "", "300.5"), entry("A-S1", "size", "width", "90.1"), entry("A-S1", "size", "thickness", "89.8"),
+                          entry("A-S1", "size", "length", "90.0"), entry("A-C1-U", "size", "width", "20.1"), entry("A-C1-U", "weight", "", "10.2"),
+                          entry("A-B1-U", "size", "width", "35.1"), entry("A-B1-U", "size", "length", "34.9"), entry("A-MC", "weight", "", "200")])
+        self.assertEqual(sorted(self.cells(plan.fill)), sorted([
+            ("支圧", "A-S1", "重量_g", 300.5), ("支圧", "A-S1", "幅_mm", 90.1), ("支圧", "A-S1", "厚さ_mm", 89.8), ("支圧", "A-S1", "長さ_mm", 90.0),
+            ("縦圧縮", "A-C1-U", "幅_mm", 20.1), ("縦圧縮", "A-C1-U", "重量_g", 10.2),
+            ("ブロックせん断", "A-B1-U", "せん断面_幅_mm", 35.1), ("ブロックせん断", "A-B1-U", "せん断面_長さ_mm", 34.9), ("含水率", "A-MC", "重量_g", 200.0)]))
+
+    def test_新しい記録が正で同時刻は後の行(self) -> None:
+        log = [entry("A-S1", "weight", "", "301", "2026-12-02T00:00:00.000Z"), entry("A-S1", "weight", "", "300", "2026-12-01T00:00:00.000Z"),
+               entry("A-S2", "weight", "", "1.5"), entry("A-S2", "weight", "", "2.5")]
+        self.assertEqual({c.piece: c.value for c in self.plan(log).fill}, {"A-S1": 301.0, "A-S2": 2.5})
+
+    def test_取り消した記録は入れない(self) -> None:
+        log = [entry("A-S1", "weight", "", "300"), entry("A-S1", "weight", "", "", "2026-12-02T00:00:00.000Z")]
+        plan = self.plan(log)
+        self.assertEqual((plan.fill, plan.conflict), ([], []))
+
+    def test_加工日は詳細な加工を記録した日本の日付で試験ごとに違う(self) -> None:
+        log = [entry("A", "detail", "tab", "1", "2026-12-08T15:30:00.000Z"), entry("A", "detail", "compression", "1", "2026-12-09T03:00:00.000Z"),
+               entry("A", "shopbot", "", "1", "2026-12-07T03:00:00.000Z")]
+        self.assertEqual({(c.piece, c.column): c.value for c in self.plan(log).fill}, {
+            ("A-S1", "加工日"): dt.date(2026, 12, 9), ("A-S2", "加工日"): dt.date(2026, 12, 9), ("A-C1-U", "加工日"): dt.date(2026, 12, 9)})
+
+    def test_加工日不明は入れない(self) -> None:
+        self.assertEqual(self.plan([entry("A", "detail", "tab", "1", note="加工日不明")]).fill, [])
+
+    def test_アプリより前に加工した条件は登録した日を加工日にしない(self) -> None:
+        log = [entry("A", "detail", "tab", "1"), entry("A-S1", "weight", "", "300")]
+        plan = self.plan(log, {("A-S1", "条件"): "OD-CLT-06", ("A-S2", "条件"): "NE-GLT"})
+        self.assertEqual(self.cells(plan.fill), [("支圧", "A-S1", "重量_g", 300.0)])
+
+    def test_同じ値が入っていれば何もしない(self) -> None:
+        plan = self.plan([entry("A-S1", "weight", "", "300.50"), entry("A", "detail", "tab", "1")],
+                         {("A-S1", "重量_g"): 300.5, ("A-S1", "加工日"): dt.datetime(2026, 12, 1), ("A-S2", "加工日"): dt.date(2026, 12, 1)})
+        self.assertEqual((plan.fill, plan.update, plan.conflict), ([], [], []))
+
+    def test_違う値が入っていれば書かずに知らせる(self) -> None:
+        plan = self.plan([entry("A-S1", "weight", "", "300")], {("A-S1", "重量_g"): 310})
+        self.assertEqual((plan.fill, plan.update, [(c.piece, c.current, c.value) for c in plan.conflict]), ([], [], [("A-S1", 310, 300.0)]))
+
+    def test_前に取り込んだ値の測り直しは更新の候補にする(self) -> None:
+        log = [entry("A-S1", "weight", "", "300", "2026-12-01T00:00:00.000Z"), entry("A-S1", "weight", "", "295", "2026-12-03T00:00:00.000Z")]
+        plan = self.plan(log, {("A-S1", "重量_g"): 300})
+        self.assertEqual((plan.fill, [(c.current, c.value) for c in plan.update], plan.conflict), ([], [(300, 295.0)], []))
+
+    def test_前に取り込んだ値が後から取り消されたら知らせる(self) -> None:
+        log = [entry("A-S1", "weight", "", "300"), entry("A-S1", "weight", "", "", "2026-12-02T00:00:00.000Z")]
+        plan = self.plan(log, {("A-S1", "重量_g"): 300})
+        self.assertEqual([(c.piece, c.current, c.value) for c in plan.conflict], [("A-S1", 300, None)])
+
+    def test_文字が入ったセルも空欄とみなさない(self) -> None:
+        plan = self.plan([entry("A-S1", "size", "width", "90")], {("A-S1", "幅_mm"): "測れず"})
+        self.assertEqual((plan.fill, plan.conflict[0].current), ([], "測れず"))
+
+    def test_分からない記録は無視せず知らせる(self) -> None:
+        plan = self.plan([entry("X-S1", "weight", "", "300"), entry("A-S1", "weight", "", "abc"), entry("A-S1", "size", "height", "90"),
+                          entry("A-S1", "size", "width", "-3"), entry("A-S1", "size", "length", "nan"), entry("TEST", "test", "", "1")])
+        self.assertEqual((plan.fill, len(plan.problems)), ([], 5))
+
+    def test_試験片IDの重複や列の不足は中止(self) -> None:
+        make_workbook(self.path)
+        book = load_workbook(self.path)
+        book["支圧"]["A3"] = "A-S1"
+        with self.assertRaises(SystemExit):
+            importer.make_plan([], book)
+        book = load_workbook(self.path)
+        book["支圧"]["F1"] = "よこ"
+        with self.assertRaises(SystemExit):
+            importer.make_plan([], book)
+
+    def test_書き込むと狙ったセルだけが変わりバックアップが残る(self) -> None:
+        log = [entry("A-S1", "weight", "", "300.5"), entry("A", "detail", "tab", "1")]
+        plan = self.plan(log, {("A-S2", "メモ"): "手書き", ("B-S1", "重量_g"): 123})
+        before = self.path.read_bytes()
+        backup = importer.write(self.path, plan.fill)
+        self.assertEqual(backup.read_bytes(), before)
+        sheet = load_workbook(self.path)["支圧"]
+        self.assertEqual((sheet["I2"].value, sheet["D2"].value, sheet["D2"].number_format), (300.5, dt.datetime(2026, 12, 1), "yyyy/mm/dd"))
+        self.assertEqual((sheet["J3"].value, sheet["I4"].value, sheet["I3"].value), ("手書き", 123, None))
+        self.assertEqual((sheet.freeze_panes, len(sheet.data_validations.dataValidation)), ("B2", 1))
+        self.assertEqual(load_workbook(self.path)["含水率"]["G2"].value, '=IF(ISNUMBER(E2),E2,"")')
+        again = importer.make_plan(log, load_workbook(self.path))
+        self.assertEqual((again.fill, again.update, again.conflict), ([], [], []))
+
+    def test_Excelで開いている間と途中で変わったときは書かない(self) -> None:
+        plan = self.plan([entry("A-S1", "weight", "", "300")])
+        lock = self.path.with_name("~$" + self.path.name)
+        lock.write_text("")
+        with self.assertRaises(SystemExit):
+            importer.write(self.path, plan.fill)
+        lock.unlink()
+        before = self.path.read_bytes()
+        with self.assertRaises(SystemExit):
+            importer.write(self.path, plan.fill, expected=b"other")
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_書く直前に埋まっていたセルは上書きしない(self) -> None:
+        plan = self.plan([entry("A-S1", "weight", "", "300")])
+        make_workbook(self.path, {("A-S1", "重量_g"): 999})
+        with self.assertRaises(SystemExit):
+            importer.write(self.path, plan.fill)
+        self.assertEqual(load_workbook(self.path)["支圧"]["I2"].value, 999)
+
+    def test_記録の一覧でないものは受け付けない(self) -> None:
+        for bad in [{"status": "error"}, {"status": "success", "data": [{"specimen_id": "A"}]}, {"status": "success"},
+                    {"status": "success", "data": [entry("A-S1", "weight", at="きのう")]}]:
+            with self.assertRaises(SystemExit):
+                importer.check_log(bad)
+        self.assertEqual(len(importer.check_log({"status": "success", "data": [entry("A-S1", "weight")]})), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
