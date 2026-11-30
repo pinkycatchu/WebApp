@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261130z"></script>
-  <script src="photo-queue.js?v=20261130z"></script>
-  <script src="dimension-guide.js?v=20261130z"></script>
+  <script src="strength-core.js?v=20261130za"></script>
+  <script src="photo-queue.js?v=20261130za"></script>
+  <script src="dimension-guide.js?v=20261130za"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261130z"></script>
+  <script src="header.js?v=20261130za"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -854,7 +854,8 @@
         const before = weightOf(piece);
         const history = Core.dryHistory(log, piece.id);
         const done = latest.get(Core.keyOf(piece.id, "drydone"));
-        const last = history[history.length - 1], previous = history[history.length - 2];
+        const last = history[history.length - 1];
+        const verdict = before ? Core.dryVerdict(latest.get(Core.keyOf(piece.id, "weight")).recorded_at, history) : null;
         const card = document.createElement('div');
         card.className = "rounded-[10px] border p-3 " + (done ? "bg-emerald-50 border-emerald-200" : "border-stone-200");
         const rows = history.slice(-4).map((item, index, shown) => {
@@ -865,24 +866,25 @@
         card.innerHTML = `<p class="font-semibold">${piece.id}</p>
           <p class="text-xs text-stone-600">乾燥前 ${before ? `${before} g` : "未測定（「重量」で測る）"}${before && last ? `・今の含水率 ${moistureText(before, last.value)}` : ""}</p>
           ${rows ? `<table class="text-xs mt-1">${rows}</table>` : ""}
+          ${!done && verdict ? `<p class="text-xs font-semibold mt-1 ${verdict.ready ? "text-emerald-700" : "text-stone-500"}">${verdict.ready ? "✓ 全乾にできます：" : ""}${verdict.reason}</p>` : ""}
           ${done ? `<p class="text-sm font-bold text-emerald-800 mt-1">✓ 全乾 ${done.value} g${before ? `（含水率 ${moistureText(before, Number(done.value))}）` : ""}</p>` : ""}`;
         if (done || (before && last)) {
           const button = document.createElement('button');
           button.type = "button";
-          button.className = "mt-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-semibold disabled:opacity-40";
-          button.textContent = done ? "全乾を取り消す" : previous ? "全乾にする" : "全乾にする（まだ1回しか量っていません）";
-          button.addEventListener('click', () => done ? cancelDry(piece) : finishDry(piece, before, history));
+          button.className = "mt-2 rounded-full border px-4 py-2 text-xs font-semibold " + (!done && verdict.ready ? "bg-[#3ba6f1] border-[#3398e1] text-white" : "bg-white border-stone-300");
+          button.textContent = done ? "全乾を取り消す" : "全乾にする";
+          button.addEventListener('click', () => done ? cancelDry(piece) : finishDry(piece, before, history, verdict));
           card.appendChild(button);
         }
         body.appendChild(card);
       });
     }
 
-    async function finishDry(piece, before, history) {
+    async function finishDry(piece, before, history, verdict) {
       if (!(await requireInput())) return;
-      const last = history[history.length - 1], previous = history[history.length - 2];
-      const change = previous ? `前回 ${previous.value} g（${shortTime(previous.recorded_at)}）からの変化：${((last.value / previous.value - 1) * 100).toFixed(2)}%`
-        : "⚠️ まだ1回しか量っていないので、変化がなくなったか分かりません。";
+      const last = history[history.length - 1];
+      const change = verdict.ready ? `✓ ${verdict.reason}\n比べた値：${verdict.compared.value} g（${shortTime(verdict.compared.recorded_at)}）`
+        : `⚠️ まだ全乾の目安を満たしていません。\n${verdict.reason}`;
       if (!(await window.showConfirm(`${piece.id} を全乾にしますか？\n\n乾燥前：${before} g\n全乾重量：${last.value} g（${shortTime(last.recorded_at)}）\n含水率：${moistureText(before, last.value)}\n\n${change}`))) return;
       // 全乾日は「押した日」ではなく「量った日」なので、量った日時を備考に残す（取り込みで使う）
       if (await record([makeEntry(piece.id, "drydone", "", last.value, last.recorded_at)])) render();

@@ -174,6 +174,22 @@
     return { level: "ok", message: "" };
   }
 
+  // 全乾の目安（2026-11-30 矢野さん）：乾燥を始めて3日後以降に、約6時間おいて量った2回の差が0.5%以下。
+  // 炉に入れた時刻の記録はないので、乾燥前の重量を測った時刻（startedAt）から数える
+  const DRY_DAYS = 3, DRY_INTERVAL_HOURS = 5, DRY_LIMIT = 0.005;
+  function dryVerdict(startedAt, history) {
+    const earliest = Date.parse(startedAt) + DRY_DAYS * 86400000;
+    const late = history.filter(item => Date.parse(item.recorded_at) >= earliest);
+    if (!late.length) return { ready: false, compared: null, reason: "乾燥を始めてから3日後に量ります" };
+    const last = late[late.length - 1];
+    const compared = [...late].reverse().find(item => Date.parse(last.recorded_at) - Date.parse(item.recorded_at) >= DRY_INTERVAL_HOURS * 3600000) || null;
+    if (!compared) return { ready: false, compared: null, reason: "約6時間おいて、もう一度量ります" };
+    const change = Math.abs(last.value / compared.value - 1);
+    const percent = `${(change * 100).toFixed(2)}%`;
+    return change <= DRY_LIMIT + 1e-9 ? { ready: true, compared, reason: `約6時間の変化が ${percent}（0.5%以下）` }
+      : { ready: false, compared, reason: `変化が ${percent}（0.5%以下になるまで量ります）` };
+  }
+
   // 入力ミスの確認で比べる相手。含水率は75角（MC）と中央の残材（MC0）で大きさが違うので分ける
   function isPeer(a, b) {
     return a.test === b.test && a.group === b.group && (a.test !== "含水率" || a.label === b.label);
@@ -189,5 +205,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });

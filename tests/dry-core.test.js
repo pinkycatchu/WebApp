@@ -51,6 +51,32 @@ test('全乾重量の入力ミスの確認', () => {
   for (const bad of ['', '0', 'abc']) assert.equal(level(bad, 220, null), 'invalid');
 });
 
+test('全乾の目安：3日後以降に、約6時間おいた2回の差が0.5%以下', () => {
+  const at = text => `2026-12-${text}:00.000Z`;
+  const verdict = (...readings) => core.dryVerdict(at('08T00:00'), readings.map(([time, value]) => ({ recorded_at: at(time), value })));
+  assert.equal(verdict(['11T00:00', 200], ['11T06:00', 199]).ready, true);
+  assert.equal(verdict(['11T00:00', 200], ['11T06:00', 198.9]).ready, false);
+  assert.equal(verdict(['11T00:00', 200], ['11T06:00', 201]).ready, true);
+  assert.equal(verdict(['11T00:00', 200], ['11T05:00', 200]).ready, true);
+  assert.equal(verdict(['11T00:00', 200], ['11T04:59', 200]).ready, false);
+  // 1回目も3日たってから量ったものでなければならない
+  assert.equal(verdict(['10T00:00', 200], ['11T06:00', 200]).ready, false);
+  assert.equal(verdict(['11T00:00', 200]).ready, false);
+  assert.equal(verdict().ready, false);
+  // 直前の値が近すぎるときは、5時間以上前の値のうち一番新しいものと比べる
+  const result = verdict(['11T00:00', 210], ['11T06:00', 200], ['11T12:00', 199.5], ['11T12:10', 199.4]);
+  assert.deepEqual([result.ready, result.compared.value], [true, 200]);
+  assert.equal(core.dryVerdict('こわれた日時', [{ recorded_at: at('11T00:00'), value: 200 }, { recorded_at: at('11T06:00'), value: 200 }]).ready, false);
+});
+
+test('全乾の目安：足りないものを言葉で示す', () => {
+  const at = text => `2026-12-${text}:00.000Z`;
+  const reason = (...readings) => core.dryVerdict(at('08T00:00'), readings.map(([time, value]) => ({ recorded_at: at(time), value }))).reason;
+  assert.match(reason(['10T00:00', 200]), /3日/);
+  assert.match(reason(['11T00:00', 200]), /約6時間/);
+  assert.match(reason(['11T00:00', 200], ['11T06:00', 190]), /5\.00%/);
+});
+
 test('比べる相手：含水率は、75角と中央の残材を混ぜない', () => {
   const mc = { test: '含水率', group: '', label: 'MC' }, mc0 = { test: '含水率', group: '', label: 'MC0' };
   const s1 = { test: '支圧', group: 'S', label: 'S1' }, s2 = { test: '支圧', group: 'S', label: 'S2' }, w1 = { test: '支圧', group: 'W', label: 'W1' };

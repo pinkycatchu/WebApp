@@ -54,9 +54,9 @@ export async function run() {
     check('前回との差と含水率が出る', [text.includes('-2.'), text.includes('今の含水率')], [true, true]);
 
     const first = ev(`pieces.find(p => p.id === '${ids[0]}')`);
-    const finish = () => ev('finishDry')(first, before[0], ev('Core.dryHistory')(ev('fullLog()'), ids[0]));
+    const finish = () => ev('finishDry')(first, before[0], ev('Core.dryHistory')(ev('fullLog()'), ids[0]), ev('Core.dryVerdict')(ev(`latest.get(Core.keyOf('${ids[0]}', 'weight')).recorded_at`), ev('Core.dryHistory')(ev('fullLog()'), ids[0])));
     answer = false; dialogs = []; await finish();
-    check('全乾にする前に確認し、断れば記録しない', [dialogs[0].includes('前回'), count('drydone')], [true, 0]);
+    check('目安を満たしていなければ知らせ、断れば記録しない', [dialogs[0].includes('目安を満たしていません'), dialogs[0].includes('3日後'), count('drydone')], [true, true, 0]);
     answer = true; await finish(); await wait(50);
     const done = store.find(entry => entry.stage === 'drydone'), last = store.filter(entry => entry.stage === 'dry' && entry.target_id === ids[0]).at(-1);
     check('最後に量った重量と、その日時が残る', [done.value, done.note], [last.value, last.recorded_at]);
