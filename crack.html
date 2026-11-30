@@ -352,7 +352,7 @@
         tab.className = "text-center rounded-full border px-4 py-2.5 text-sm font-semibold transition " +
           (active ? "bg-[#3ba6f1] border-[#3398e1] text-white" : "bg-white border-stone-300 text-stone-700 hover:bg-stone-50");
         if (active) tab.setAttribute('aria-current', 'page');
-        if (NO_FULLSCREEN) tab.href += (tab.href.includes('?') ? '&' : '?') + 'camera=a';
+        if (!NO_FULLSCREEN) tab.href += (tab.href.includes('?') ? '&' : '?') + 'camera=full';
       });
     }
 
@@ -1003,9 +1003,10 @@
       return size.width / size.height;
     }
     const LEVEL_OK_DEG = 2;  // これ以内なら緑。2°の傾きなら、台形補正の前でも端の寸法の違いはごくわずか
-    // 案A（?camera=a、実機で確認中）：全画面表示を使わず、縦画面のままスマホを横に持って撮る。
+    // 全画面表示を使わず、縦画面のままスマホを横に持って撮る（2026-11-30 実機で向きを確認して既定にした）。
     // 全画面表示を使うと Android Chrome の案内が必ず出るため。映像は回さず、操作部とガイドだけを横持ち用に置く
-    const NO_FULLSCREEN = new URLSearchParams(location.search).get('camera') === 'a';
+    // 端末によって不具合があるときのために、以前の全画面の方式も ?camera=full で残す
+    const NO_FULLSCREEN = new URLSearchParams(location.search).get('camera') !== 'full';
     const SIDEWAYS_PANEL_PX = 176;
 
     function isSideways() {
@@ -1022,7 +1023,7 @@
       document.getElementById('camera-buttons').style.flexDirection = sideways ? "column" : "";
       overlay.style.justifyContent = sideways ? "flex-start" : "";
       document.getElementById('camera-level').style.cssText = sideways ? "top:auto;bottom:0.5rem;" : "";
-      document.getElementById('camera-tilt').style.cssText = sideways ? "top:auto;bottom:7.5rem;transform:rotate(90deg);" : "";
+      document.getElementById('camera-tilt').style.cssText = sideways ? "top:auto;bottom:2.25rem;right:4.5rem;white-space:nowrap;transform:rotate(90deg);" : "";
       return sideways;
     }
 
@@ -1143,6 +1144,11 @@
       const width = Math.min(availableWidth, availableHeight * videoAspect);
       frame.style.width = `${width}px`;
       frame.style.height = `${width / videoAspect}px`;
+      // 横持ちでは操作部が画面の端に寄りすぎるので、映像の右の余白の中央に置く
+      if (sideways) {
+        const spare = Math.max(0, overlayHeight - width / videoAspect - SIDEWAYS_PANEL_PX);
+        document.getElementById('camera-panel').style.bottom = `${(SIDEWAYS_PANEL_PX - overlayWidth) / 2 + spare / 2}px`;
+      }
       drawGuide(width, width / videoAspect, lastLevelOk === true);
     }
 
