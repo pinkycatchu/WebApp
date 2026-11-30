@@ -13,6 +13,7 @@ xlsx は研究課の持ち物なので、実行は研究課。何も付けなけ
     - 重量・寸法は最後に測った値。加工日は詳細な加工を記録した日（日本時間）。「加工日不明」は書かない。
       アプリができる前に加工した条件（CUT_BEFORE_APP）は、登録した日が加工した日ではないので加工日を書かない
     - 含水率の測定日は、取り込む重量を測った日（日本時間）。「測定日不明」の記録と、食い違って書かない重量では書かない
+    - 全乾重量と全乾日は、アプリで「全乾にする」を押したものだけ（乾燥中の重量は取り込まない）。全乾日はその重量を量った日
     - 書く前に、同じ場所の 旧版/取り込み前/ にバックアップを残す。書いた後に読み直し、狙ったセル以外が
       変わっていないかを確かめてから置き換える
     - 含水率_% の式は残るが、計算結果はExcelで開いて保存するまで空になる（openpyxl は計算しないため）
@@ -41,6 +42,7 @@ JAPAN = dt.timezone(dt.timedelta(hours=9))
 DATE_UNKNOWN_NOTE = "加工日不明"
 MEASURED_UNKNOWN_NOTE = "測定日不明"
 MEASURED_DATE_COLUMN = "測定日"
+DRY_WEIGHT_COLUMN, DRY_DATE_COLUMN = "全乾重量_g", "全乾日"
 # アプリの工程の記録（2026-11-30）より前に加工した条件（まとまりA）。後から登録した日を加工日にしない
 CUT_BEFORE_APP = {"NE-CLT", "NE-CLT（追加）", "NE-GLT", "CS-CLT-03", "CS-CLT-06", "CC-CLT-03", "OD-CLT-03", "OD-CLT-06"}
 LOG_COLUMNS = {"entry_id", "recorded_at", "target_id", "stage", "item", "value", "note"}
@@ -105,6 +107,15 @@ def parse_time(text: str) -> dt.datetime:
     return time
 
 
+def dry_day(entry: dict) -> dt.date:
+    """全乾にした重量を量った日。アプリが備考に残す（なければ「全乾にする」を押した日）。"""
+    try:
+        time = parse_time(entry["note"])
+    except ValueError:
+        time = parse_time(entry["recorded_at"])
+    return time.astimezone(JAPAN).date()
+
+
 def is_blank(value: object) -> bool:
     return value is None or (isinstance(value, str) and not value.strip())
 
@@ -131,7 +142,7 @@ def read_columns(book: Workbook) -> dict[str, dict[str, int]]:
             sys.exit(f"シート「{name}」がありません")
         sheet = book[name]
         columns[name] = {cell.value: cell.column for cell in sheet[1] if cell.value}
-        missing = {"試験片ID", "暴露試験体ID", "条件", "加工日", *mapping.values(), *([MEASURED_DATE_COLUMN] if name == "含水率" else [])} - set(columns[name])
+        missing = {"試験片ID", "暴露試験体ID", "条件", "加工日", *mapping.values(), *([MEASURED_DATE_COLUMN, DRY_WEIGHT_COLUMN, DRY_DATE_COLUMN] if name == "含水率" else [])} - set(columns[name])
         if missing:
             sys.exit(f"シート「{name}」に列がありません: {sorted(missing)}")
         for row in range(2, sheet.max_row + 1):
@@ -176,6 +187,17 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
                             for entry, value in zip(entries, values)]
                     if days[-1] is not None:
                         add_change(plan, name, row, piece, MEASURED_DATE_COLUMN, sheet.cell(row, columns[name][MEASURED_DATE_COLUMN]).value, days)
+            if name == "含水率":
+                finished = history.get((piece, "drydone", ""), [])
+                weights = [to_number(entry["value"]) for entry in finished]
+                if finished and finished[-1]["value"] != "" and weights[-1] is None:
+                    plan.problems.append(f"{piece} の {DRY_WEIGHT_COLUMN}：数値として読めない値「{finished[-1]['value']}」")
+                else:
+                    conflicts = len(plan.conflict)
+                    add_change(plan, name, row, piece, DRY_WEIGHT_COLUMN, sheet.cell(row, columns[name][DRY_WEIGHT_COLUMN]).value, weights)
+                    if len(plan.conflict) == conflicts or (weights and weights[-1] is None):
+                        days = [None if weight is None else dry_day(entry) for entry, weight in zip(finished, weights)]
+                        add_change(plan, name, row, piece, DRY_DATE_COLUMN, sheet.cell(row, columns[name][DRY_DATE_COLUMN]).value, days)
             if sheet.cell(row, columns[name]["条件"]).value in CUT_BEFORE_APP:
                 continue
             dates = [None if entry["value"] == "" or entry["note"] == DATE_UNKNOWN_NOTE else parse_time(entry["recorded_at"]).astimezone(JAPAN).date()
@@ -192,7 +214,7 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
                 plan.problems.append(f"{target}：xlsxにないパネルの記録（{stage} {item}）")
         elif target not in pieces:
             plan.problems.append(f"{target}：xlsxにない試験片の記録（{stage} {item} = {entries[-1]['value']}）")
-        elif (stage, item) not in SHEETS[pieces[target]][0]:
+        elif (stage, item) not in SHEETS[pieces[target]][0] and not (pieces[target] == "含水率" and (stage, item) in {("dry", ""), ("drydone", "")}):
             plan.problems.append(f"{target}：取り込み先の列がない記録（{stage} {item} = {entries[-1]['value']}）")
     return plan
 

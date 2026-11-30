@@ -82,13 +82,14 @@ python -m http.server 8000
 
 **写真の裏送信（`photo-queue.js`、2026-11-30）**: 「作業」からの撮影は、続けて撮る → 一覧で確認 → 端末（IndexedDB）に残す → 裏で1枚ずつ送る。送る前に印（`attemptedAt`）を付け、応答が失われたものは、60秒以上おいて写真の一覧を確かめてから送り直す（GASは同じ名前でも二重に保存するため）。木口は、GASの対応を確かめてから送る。撮影ページを直接開いたとき（撮り直し用）は、今までどおりその場で送る。画面の確認などで本物へ送りたくないときは`sessionStorage['photo_queue_pause']`を入れる。
 
-**強度試験の記録（`strength.html`、2026-11-30）**: 条件ごとに 回収 → 割れ撮影 → ShopBot加工 → 詳細な加工 → 木口撮影 → 重量 → 寸法 を記録する。重量・寸法は1体1画面の片手入力。設計は`docs/superpowers/specs/2026-11-30-strength-input-design.md`。
+**強度試験の記録（`strength.html`、2026-11-30）**: 条件ごとに 回収 → 割れ撮影 → ShopBot加工 → 詳細な加工 → 木口撮影 → 重量 → 寸法 → 全乾（含水率） を記録する。重量・寸法は1体1画面の片手入力。設計は`docs/superpowers/specs/2026-11-30-strength-input-design.md`。
 - 記録はスプレッドシートの`Strength_Log`（`entry_id, recorded_at, target_id, stage, item, value, note`）に**追記だけ**する。同じ項目は`recorded_at`が新しい行が正、空の値は取り消し。今の状態は`strength-core.js`が記録の全体から計算する（テストは`node --test "tests/*.test.js"`、画面の通し確認は`tests/browser-strength.js`）。
 - 回収は`Specimens`の`status`、割れ撮影は写真のファイル名（なぞった後の5面）から自動で済になり、`Strength_Log`には書かない。ShopBot加工の記録があるパネルは、どちらも済とみなす。
 - GASはPOST `strength_log`（`entries`をまとめて送る。同じ`entry_id`は二重に書かない）とGET `get_strength_log`。送信待ちは`localStorage['strength_queue']`で、`form.html`の`pending_submissions`とは別。
 - 試験片の一覧は`data/strength_pieces.json`（`scripts/export_strength_pieces.py`）。公開リポジトリなので重量・寸法は入れない。割付が変わったら`export_bearing_pieces.py`と両方を実行し直す。
 - NE-CLT（追加）（CC-CLT-12-01〜03）は取りやめになったので、一覧の書き出しで除いている（`EXCLUDED_CONDITIONS`。2026-11-30 矢野さん）。xlsxと記録は消していない。
 - `試験片一覧.xlsx`への取り込みは`scripts/import_strength_log.py`（**実行は研究課**。付けなければ表示だけ、`--write`で空欄にだけ書く、`--update`で前に取り込んだ値を測り直した値に更新。テストは`python -m unittest discover tests`）。書く前にバックアップを取り、狙ったセル以外が変わっていないかを確かめてから置き換える。アプリより前に加工した条件（`CUT_BEFORE_APP`）は、登録した日が加工した日ではないので加工日を書かない。含水率の測定日は、取り込む重量を測った日を書く。
+- 含水率の試験片（75角と中央の残材）は寸法を測らず、乾燥前の重量（`weight`）と全乾重量を記録する（2026-11-30 矢野さん）。乾燥中の重量（`dry`）は何回でも記録し、「全乾にする」（`drydone`。値は重量、備考は量った日時）で確定する。**`drydone`だけをxlsxに取り込む**（乾燥途中の値が全乾重量にならないように）。
 - 2026-11-30に、xlsxの重量80体分を移した（`entry_id`が`xlsx-20261130-`で始まる行。測定日は不明）。`stage`が`test`の行は確認用で、消してよい。
 - 備考が「加工日不明」の行は、まとめて記録したもの（加工日として使わない）。
 

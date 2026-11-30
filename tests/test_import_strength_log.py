@@ -27,7 +27,7 @@ def make_workbook(path: Path, values: dict[tuple[str, str], object] | None = Non
         "支圧": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "メモ"],
         "縦圧縮": ["試験片ID", "暴露試験体ID", "条件", "加工日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g"],
         "ブロックせん断": ["試験片ID", "暴露試験体ID", "条件", "加工日", "せん断面_幅_mm", "せん断面_長さ_mm"],
-        "含水率": ["試験片ID", "暴露試験体ID", "条件", "加工日", "測定日", "重量_g", "全乾重量_g", "含水率_%"],
+        "含水率": ["試験片ID", "暴露試験体ID", "条件", "加工日", "測定日", "重量_g", "全乾日", "全乾重量_g", "含水率_%"],
     }
     rows = {"支圧": ["A-S1", "A-S2", "B-S1"], "縦圧縮": ["A-C1-U"], "ブロックせん断": ["A-B1-U"], "含水率": ["A-MC"]}
     book = Workbook()
@@ -37,7 +37,7 @@ def make_workbook(path: Path, values: dict[tuple[str, str], object] | None = Non
         sheet.append(header)
         for piece in rows[name]:
             sheet.append([piece, piece.split("-")[0]] + [(values or {}).get((piece, "条件"), "OD-CLT-09")] + [(values or {}).get((piece, column)) for column in header[3:]])
-    book["含水率"]["H2"] = '=IF(ISNUMBER(F2),F2,"")'
+    book["含水率"]["I2"] = '=IF(ISNUMBER(F2),F2,"")'
     rule = DataValidation(type="decimal", operator="greaterThan", formula1="0")
     rule.add("F2:I4")
     book["支圧"].add_data_validation(rule)
@@ -91,6 +91,30 @@ class ImportTest(unittest.TestCase):
     def test_手で入れた測定日は書き換えず知らせる(self) -> None:
         plan = self.plan([entry("A-MC", "weight", "", "200")], {("A-MC", "測定日"): dt.date(2026, 11, 20)})
         self.assertEqual(([c.column for c in plan.fill], [c.column for c in plan.conflict]), (["重量_g"], ["測定日"]))
+
+    def test_全乾は押したものだけを量った日で取り込む(self) -> None:
+        drying = [entry("A-MC", "dry", "", "200", "2026-12-11T00:00:00.000Z"), entry("A-MC", "dry", "", "198.5", "2026-12-11T15:30:00.000Z")]
+        plan = self.plan(drying)
+        self.assertEqual((plan.fill, plan.problems), ([], []))
+        done = entry("A-MC", "drydone", "", "198.5", "2026-12-14T00:00:00.000Z", note="2026-12-11T15:30:00.000Z")
+        self.assertEqual({c.column: c.value for c in self.plan([*drying, done]).fill}, {"全乾重量_g": 198.5, "全乾日": dt.date(2026, 12, 12)})
+
+    def test_全乾の取り消しとやり直し(self) -> None:
+        first = entry("A-MC", "drydone", "", "198.5", "2026-12-12T00:00:00.000Z", note="2026-12-12T00:00:00.000Z")
+        cancel = entry("A-MC", "drydone", "", "", "2026-12-13T00:00:00.000Z")
+        second = entry("A-MC", "drydone", "", "198.1", "2026-12-14T00:00:00.000Z", note="2026-12-14T00:00:00.000Z")
+        imported = {("A-MC", "全乾重量_g"): 198.5, ("A-MC", "全乾日"): dt.datetime(2026, 12, 12)}
+        self.assertEqual(self.plan([first, cancel]).fill, [])
+        self.assertEqual({c.column for c in self.plan([first, cancel], imported).conflict}, {"全乾重量_g", "全乾日"})
+        plan = self.plan([first, cancel, second], imported)
+        self.assertEqual(({c.column: c.value for c in plan.update}, plan.conflict), ({"全乾重量_g": 198.1, "全乾日": dt.date(2026, 12, 14)}, []))
+
+    def test_手で入れた全乾重量は書き換えない(self) -> None:
+        plan = self.plan([entry("A-MC", "drydone", "", "198", note="2026-12-12T00:00:00.000Z")], {("A-MC", "全乾重量_g"): 190})
+        self.assertEqual((plan.fill, [c.column for c in plan.conflict]), ([], ["全乾重量_g"]))
+
+    def test_含水率でない試験片の全乾は知らせる(self) -> None:
+        self.assertEqual(len(self.plan([entry("A-S1", "drydone", "", "198")]).problems), 1)
 
     def test_新しい記録が正で同時刻は後の行(self) -> None:
         log = [entry("A-S1", "weight", "", "301", "2026-12-02T00:00:00.000Z"), entry("A-S1", "weight", "", "300", "2026-12-01T00:00:00.000Z"),
@@ -165,7 +189,7 @@ class ImportTest(unittest.TestCase):
         self.assertEqual((sheet["I2"].value, sheet["D2"].value, sheet["D2"].number_format), (300.5, dt.datetime(2026, 12, 1), "yyyy/mm/dd"))
         self.assertEqual((sheet["J3"].value, sheet["I4"].value, sheet["I3"].value), ("手書き", 123, None))
         self.assertEqual((sheet.freeze_panes, len(sheet.data_validations.dataValidation)), ("B2", 1))
-        self.assertEqual(load_workbook(self.path)["含水率"]["H2"].value, '=IF(ISNUMBER(F2),F2,"")')
+        self.assertEqual(load_workbook(self.path)["含水率"]["I2"].value, '=IF(ISNUMBER(F2),F2,"")')
         again = importer.make_plan(log, load_workbook(self.path))
         self.assertEqual((again.fill, again.update, again.conflict), ([], [], []))
 

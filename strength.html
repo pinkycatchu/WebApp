@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261130y"></script>
-  <script src="photo-queue.js?v=20261130y"></script>
-  <script src="dimension-guide.js?v=20261130y"></script>
+  <script src="strength-core.js?v=20261130z"></script>
+  <script src="photo-queue.js?v=20261130z"></script>
+  <script src="dimension-guide.js?v=20261130z"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261130y"></script>
+  <script src="header.js?v=20261130z"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -127,9 +127,9 @@
     const CACHE_KEY = 'strength_log_cache';
     const HAND_KEY = 'strength_hand';
     const STAGES = Core.STAGES;
-    const STAGE_LABELS = { recovery: "回収", crack: "割れ撮影", shopbot: "ShopBot加工", detail: "詳細な加工", koguchi: "木口撮影", weight: "重量", size: "寸法", cutweight: "加工前の重量" };
+    const STAGE_LABELS = { recovery: "回収", crack: "割れ撮影", shopbot: "ShopBot加工", detail: "詳細な加工", koguchi: "木口撮影", weight: "重量", size: "寸法", dry: "全乾（含水率）", cutweight: "加工前の重量" };
     // 条件の一覧は1行に並べるので短くする
-    const SHORT_LABELS = { recovery: "回収", crack: "割れ", shopbot: "ShopBot", detail: "加工", koguchi: "木口", weight: "重量", size: "寸法" };
+    const SHORT_LABELS = { recovery: "回収", crack: "割れ", shopbot: "加工", detail: "詳細", koguchi: "木口", weight: "重量", size: "寸法", dry: "全乾" };
     const DETAIL_LABELS = { tab: "タブ取り", compression: "縦圧縮の切り出し", shear: "ブロックせん断の切り出し", moisture: "含水率の切り出し" };
     const ITEM_LABELS = { width: "幅", thickness: "厚さ", length: "長さ" };
     const PENDING_KEY = 'pending_submissions';   // 移動・重量（form.html と共通の送信待ち）
@@ -481,14 +481,14 @@
         head.innerHTML = `
           <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${finished ? "bg-emerald-100 text-emerald-700" : stage === progress.next ? "bg-[#3ba6f1] text-white" : "bg-stone-100 text-stone-500"}">${finished ? "✓" : STAGES.indexOf(stage) + 1}</span>
           <span class="flex-1 font-semibold text-stone-950">${STAGE_LABELS[stage]}</span>
-          <span class="text-sm text-stone-500">${unknown ? (backgroundFailed ? "確認できません" : "確認中…") : `${done}/${total}`}${unknown ? "" : ["koguchi", "weight", "size"].includes(stage) ? "体" : stage === "detail" ? "" : "枚"}</span>`;
+          <span class="text-sm text-stone-500">${unknown ? (backgroundFailed ? "確認できません" : "確認中…") : `${done}/${total}`}${unknown ? "" : ["koguchi", "weight", "size", "dry"].includes(stage) ? "体" : stage === "detail" ? "" : "枚"}</span>`;
         head.setAttribute('aria-expanded', String(openStage === stage));
         head.addEventListener('click', () => { openStage = openStage === stage ? "" : stage; stageChosen = true; renderStages(); });
         card.appendChild(head);
         if (openStage === stage) {
           const body = document.createElement('div');
           body.className = "px-4 pb-4";
-          ({ recovery: renderRecovery, crack: renderCrack, shopbot: renderShopbot, detail: renderDetail, koguchi: renderKoguchi, weight: renderMeasure, size: renderMeasure })[stage](body, stage);
+          ({ recovery: renderRecovery, crack: renderCrack, shopbot: renderShopbot, detail: renderDetail, koguchi: renderKoguchi, weight: renderMeasure, size: renderMeasure, dry: renderDry })[stage](body, stage);
           card.appendChild(body);
         }
         list.appendChild(card);
@@ -791,12 +791,13 @@
     }
 
     function targetsFor(stage) {
+      if (stage === "dry") return pieces.filter(piece => piece.condition === currentCondition && piece.test === "含水率" && weightOf(piece) && !latest.has(Core.keyOf(piece.id, "drydone")));
       return pieces.filter(piece => piece.condition === currentCondition &&
         (stage === "weight" ? Core.needsWeight(piece.test) : Core.sizeItems(piece.test).length));
     }
 
     function isMeasured(piece, stage) {
-      return stage === "weight" ? latest.has(Core.keyOf(piece.id, "weight"))
+      return stage !== "size" ? latest.has(Core.keyOf(piece.id, stage))
         : Core.sizeItems(piece.test).every(item => latest.has(Core.keyOf(piece.id, "size", item)));
     }
 
@@ -827,6 +828,70 @@
       again.textContent = stage === "weight" ? "もう一度、全部測る（調湿中の重量など）" : "入力済みの値を見る・直す";
       again.addEventListener('click', () => startEntry(stage, true));
       body.appendChild(again);
+    }
+
+    // ---------- 全乾（含水率） ----------
+    // 乾燥（103℃前後、およそ3日）の間に何回か量り、前回との差を見て「全乾にする」を押す。押すまではxlsxに取り込まれない
+    function fullLog() { return Core.mergeLog(serverLog, getQueue()); }
+    function weightOf(piece) { const entry = latest.get(Core.keyOf(piece.id, "weight")); return entry ? Number(entry.value) : null; }
+    function moistureText(before, dry) { return `${((before / dry - 1) * 100).toFixed(1)}%`; }
+    function shortTime(text) { const date = new Date(text); return `${date.getMonth() + 1}/${date.getDate()} ${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`; }
+
+    function renderDry(body) {
+      body.className += " space-y-2";
+      const log = fullLog();
+      const targets = pieces.filter(piece => piece.condition === currentCondition && piece.test === "含水率");
+      const drying = targets.filter(piece => weightOf(piece) && !latest.has(Core.keyOf(piece.id, "drydone")));
+      if (drying.length) {
+        const start = document.createElement('button');
+        start.type = "button";
+        start.className = "w-full rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 font-semibold hover:bg-[#3398e1]";
+        start.textContent = `乾燥中の${drying.length}体を続けて量る`;
+        start.addEventListener('click', () => startEntry("dry", true));
+        body.appendChild(start);
+      }
+      targets.forEach(piece => {
+        const before = weightOf(piece);
+        const history = Core.dryHistory(log, piece.id);
+        const done = latest.get(Core.keyOf(piece.id, "drydone"));
+        const last = history[history.length - 1], previous = history[history.length - 2];
+        const card = document.createElement('div');
+        card.className = "rounded-[10px] border p-3 " + (done ? "bg-emerald-50 border-emerald-200" : "border-stone-200");
+        const rows = history.slice(-4).map((item, index, shown) => {
+          const prior = history[history.length - shown.length + index - 1];
+          const change = prior ? `${item.value - prior.value > 0 ? "+" : ""}${(item.value - prior.value).toFixed(2)} g（${((item.value / prior.value - 1) * 100).toFixed(2)}%、${Math.round((Date.parse(item.recorded_at) - Date.parse(prior.recorded_at)) / 3600000)}時間）` : "";
+          return `<tr><td class="pr-3">${shortTime(item.recorded_at)}</td><td class="pr-3 font-semibold">${item.value} g</td><td class="text-stone-500">${change}</td></tr>`;
+        }).join("");
+        card.innerHTML = `<p class="font-semibold">${piece.id}</p>
+          <p class="text-xs text-stone-600">乾燥前 ${before ? `${before} g` : "未測定（「重量」で測る）"}${before && last ? `・今の含水率 ${moistureText(before, last.value)}` : ""}</p>
+          ${rows ? `<table class="text-xs mt-1">${rows}</table>` : ""}
+          ${done ? `<p class="text-sm font-bold text-emerald-800 mt-1">✓ 全乾 ${done.value} g${before ? `（含水率 ${moistureText(before, Number(done.value))}）` : ""}</p>` : ""}`;
+        if (done || (before && last)) {
+          const button = document.createElement('button');
+          button.type = "button";
+          button.className = "mt-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-semibold disabled:opacity-40";
+          button.textContent = done ? "全乾を取り消す" : previous ? "全乾にする" : "全乾にする（まだ1回しか量っていません）";
+          button.addEventListener('click', () => done ? cancelDry(piece) : finishDry(piece, before, history));
+          card.appendChild(button);
+        }
+        body.appendChild(card);
+      });
+    }
+
+    async function finishDry(piece, before, history) {
+      if (!(await requireInput())) return;
+      const last = history[history.length - 1], previous = history[history.length - 2];
+      const change = previous ? `前回 ${previous.value} g（${shortTime(previous.recorded_at)}）からの変化：${((last.value / previous.value - 1) * 100).toFixed(2)}%`
+        : "⚠️ まだ1回しか量っていないので、変化がなくなったか分かりません。";
+      if (!(await window.showConfirm(`${piece.id} を全乾にしますか？\n\n乾燥前：${before} g\n全乾重量：${last.value} g（${shortTime(last.recorded_at)}）\n含水率：${moistureText(before, last.value)}\n\n${change}`))) return;
+      // 全乾日は「押した日」ではなく「量った日」なので、量った日時を備考に残す（取り込みで使う）
+      if (await record([makeEntry(piece.id, "drydone", "", last.value, last.recorded_at)])) render();
+    }
+
+    async function cancelDry(piece) {
+      if (!(await requireInput())) return;
+      if (!(await window.showConfirm(`${piece.id} の全乾を取り消しますか？\n\n量った重量は残ります。`))) return;
+      if (await record([makeEntry(piece.id, "drydone", "", "")])) render();
     }
 
     // ---------- 加工済みをまとめて記録 ----------
@@ -883,7 +948,7 @@
       render();
     }
 
-    function itemsOf(piece) { return ["weight", "cutweight"].includes(session.stage) ? [""] : Core.sizeItems(piece.test); }
+    function itemsOf(piece) { return session.stage !== "size" ? [""] : Core.sizeItems(piece.test); }
     function currentPiece() { return session.order[session.index]; }
     function isPanelWeight() { return session.stage === "cutweight"; }
     function entryFor(piece, item) { return latest.get(Core.keyOf(piece.id, session.stage, item)); }
@@ -898,7 +963,7 @@
       session.item = item;
       const existing = entryFor(currentPiece(), itemsOf(currentPiece())[item]);
       // 重量の「全部測る」は新しく測るので、前の値を入れておかない（見ずに「次へ」で前の値が残るのを防ぐ）
-      const blank = session.everything && session.stage === "weight" && !session.done.has(currentPiece().id);
+      const blank = session.everything && session.stage !== "size" && !session.done.has(currentPiece().id);
       typed = existing && !blank ? existing.value : "";
       pristine = Boolean(typed);
       renderEntry();
@@ -917,7 +982,8 @@
       document.getElementById('entry-label').style.fontSize = isPanelWeight() ? "2rem" : "";
       ['entry-choose', 'entry-back', 'entry-skip'].forEach(id => { document.getElementById(id).style.visibility = isPanelWeight() ? "hidden" : ""; });
       document.getElementById('entry-detail').textContent =
-        [piece.test, piece.test === "支圧" ? (piece.group === "S" ? "強軸" : "弱軸") : piece.group, piece.position, piece.dic ? "DIC" : "", isPanelWeight() || isCut(piece) ? "" : "加工の記録なし"].filter(Boolean).join("・");
+        [piece.test, piece.test === "支圧" ? (piece.group === "S" ? "強軸" : "弱軸") : piece.group, piece.position, piece.dic ? "DIC" : "", isPanelWeight() || isCut(piece) ? "" : "加工の記録なし",
+         session.stage === "dry" ? `乾燥前 ${weightOf(piece)} g` : piece.test === "含水率" && session.stage === "weight" ? "乾燥前の重量" : ""].filter(Boolean).join("・");
       document.getElementById('entry-items').innerHTML = items.length < 2 ? "" : items.map((name, index) => {
         const value = entryFor(piece, name);
         const active = index === session.item;
@@ -977,7 +1043,7 @@
     }
 
     function peersOf(piece, item) {
-      return pieces.filter(other => other.id !== piece.id && other.test === piece.test && other.group === piece.group)
+      return pieces.filter(other => other.id !== piece.id && Core.isPeer(piece, other))
         .map(other => latest.get(Core.keyOf(other.id, session.stage, item)))
         .filter(Boolean).map(entry => Number(entry.value)).filter(value => value > 0);
     }
@@ -991,8 +1057,13 @@
         const item = itemsOf(piece)[session.item];
         if (!pristine) {
           const text = typed.replace(/\.$/, "").replace(/^0+(?=\d)/, "");
-          const check = Core.checkValue(text, session.stage, peersOf(piece, item));
+          const history = session.stage === "dry" ? Core.dryHistory(fullLog(), piece.id) : [];
+          const check = session.stage === "dry" ? Core.checkDryWeight(text, weightOf(piece), history.length ? history[history.length - 1].value : null)
+            : Core.checkValue(text, session.stage, peersOf(piece, item));
           if (check.level === "invalid") { await window.showAlert(check.message); return; }
+          // 乾燥を始めた後に「重量」へ入れると、乾燥前の重量が乾燥後の値に変わってしまう
+          if (session.stage === "weight" && piece.test === "含水率" && Core.dryHistory(fullLog(), piece.id).length &&
+              !(await window.showConfirm(`⚠️ ${piece.id} はもう乾燥中の重量があります。\n\nここは「乾燥前の重量」です。乾燥後の重量は「全乾」で入れてください。\n\n乾燥前の重量を ${text} g に変えますか？`))) return;
           if (check.level === "confirm" &&
               !(await window.showConfirm(`⚠️ ${piece.id} ${ITEM_LABELS[item] || "重量"}：${text}\n\n${check.message}\n\n正しければ「OK」で記録します。`))) return;
           if (!(await record([makeEntry(piece.id, session.stage, item, text)]))) return;

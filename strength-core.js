@@ -77,7 +77,7 @@
     return Boolean(parts) && new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) <= today;
   }
 
-  const STAGES = ["recovery", "crack", "shopbot", "detail", "koguchi", "weight", "size"];
+  const STAGES = ["recovery", "crack", "shopbot", "detail", "koguchi", "weight", "size", "dry"];
 
   // 工程ごとの done／total と、ready（前の工程が済んでいて、今できる数）。next は ready がある最初の工程。
   // 条件の中でパネルの進み具合が違っても、先に進んだパネルの作業が隠れないようにするため。
@@ -107,6 +107,9 @@
       weight: stage(pieces.filter(piece => needsWeight(piece.test)), piece => latest.has(keyOf(piece.id, "weight")), onFinishedPanel),
       size: stage(pieces.filter(piece => sizeItems(piece.test).length),
         piece => sizeItems(piece.test).every(item => latest.has(keyOf(piece.id, "size", item))), onFinishedPanel),
+      // 全乾：乾燥中の重量（dry）は何回でも記録でき、「全乾にする」（drydone）で済になる
+      dry: stage(pieces.filter(piece => piece.test === "含水率"), piece => latest.has(keyOf(piece.id, "drydone")),
+        piece => latest.has(keyOf(piece.id, "weight"))),
     };
     progress.next = STAGES.find(name => progress[name].ready > 0) || null;
     progress.complete = STAGES.every(name => progress[name].done === progress[name].total);
@@ -148,6 +151,34 @@
     return { level: "confirm", message: `暴露中の最後の重量 ${previous} g から ${ratio > 0 ? "+" : ""}${(ratio * 100).toFixed(1)}% 変わっています。` };
   }
 
+  // 乾燥中の重量を古い順に返す。取り消し（空の値）は、その前の1回だけを消す
+  function dryHistory(log, target) {
+    const history = [];
+    log.filter(entry => entry.target_id === target && entry.stage === "dry")
+      .sort((a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at))
+      .forEach(entry => { if (String(entry.value) === "") history.pop(); else history.push({ value: Number(entry.value), recorded_at: entry.recorded_at }); });
+    return history;
+  }
+
+  // before：乾燥前の重量、previous：前回の乾燥中の重量（なければ null）
+  function checkDryWeight(text, before, previous) {
+    const basic = checkValue(text, "weight", []);
+    if (basic.level === "invalid") return basic;
+    const value = Number(text);
+    if (!before) return { level: "confirm", message: "乾燥前の重量が記録されていません。" };
+    const moisture = (before / value - 1) * 100;
+    if (value >= before) return { level: "confirm", message: `乾燥前の重量 ${before} g 以上です。` };
+    // はかりの誤差ぶん（0.2%）までの増加は見逃す
+    if (previous && value > previous * 1.002) return { level: "confirm", message: `前回の ${previous} g より増えています。` };
+    if (moisture > 30 || moisture < 3) return { level: "confirm", message: `乾燥前 ${before} g から、含水率 ${moisture.toFixed(1)}% になります。` };
+    return { level: "ok", message: "" };
+  }
+
+  // 入力ミスの確認で比べる相手。含水率は75角（MC）と中央の残材（MC0）で大きさが違うので分ける
+  function isPeer(a, b) {
+    return a.test === b.test && a.group === b.group && (a.test !== "含水率" || a.label === b.label);
+  }
+
   function isStrengthLog(json) {
     return Boolean(json) && json.status === "success" && Array.isArray(json.data) &&
       json.data.every(row => row && row.entry_id !== undefined && row.target_id !== undefined);
@@ -158,5 +189,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });
