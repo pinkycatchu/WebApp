@@ -12,6 +12,7 @@
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen pb-12">
   <script src="header.js"></script>
+  <script src="picker.js"></script>
 
   <main class="container mx-auto px-4 max-w-lg">
     <!-- 通信エラー時の送信待ちキューの状態表示 -->
@@ -42,20 +43,24 @@
           </label>
           <label class="inline-flex items-center cursor-pointer">
             <input type="radio" name="input-method" value="select" onchange="toggleInputMethod()" class="form-radio text-[#3ba6f1]">
-            <span class="ml-2 text-sm">プルダウンで選択</span>
+            <span class="ml-2 text-sm">暴露条件から選ぶ</span>
           </label>
         </div>
 
-        <div id="area-select" class="hidden">
-          <select id="specimen-select" class="w-full border border-stone-300 rounded-[6px] p-2.5 focus:outline-none focus:ring-2 focus:ring-[#3ba6f1] focus:border-[#3ba6f1] bg-white">
-            <option value="">データを読み込み中...</option>
-          </select>
-        </div>
+        <div id="area-select" class="hidden"></div>
 
         <div id="area-barcode">
           <div id="reader" class="w-full bg-black rounded-[10px] overflow-hidden mb-2"></div>
           <p id="barcode-result" class="text-sm font-bold text-emerald-600 my-1 hidden"></p>
+          <button type="button" id="btn-next-scan" onclick="startCamera()" class="hidden text-sm bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 px-3 py-1 rounded-full transition">次の試験体を読む</button>
         </div>
+
+        <!-- QRで読んだものも、条件から選んだものも、ここに並ぶ。送信の対象はここに出ている試験体だけ -->
+        <div id="selected-area" class="hidden mt-3 bg-[#c1e1f7]/30 border border-[#3398e1]/30 rounded-[6px] px-3 py-2">
+          <p id="selected-label" class="text-xs font-bold text-stone-700 mb-2"></p>
+          <div id="selected-list" class="flex flex-wrap gap-2"></div>
+        </div>
+        <p id="multiple-hint" class="hidden mt-2 text-xs text-stone-500">移動は複数の試験体をまとめて選べます。</p>
       </div>
 
       <hr class="my-6 border-stone-200">
@@ -145,7 +150,11 @@
     let measurementKind = 'regular';
     let html5QrCode = null;
     let isCameraRunning = false;
-    let scannedSpecimenId = "";
+    // 送信の対象。重量測定は1体だけ、移動は何体でも選べる
+    let selectedIds = [];
+    let allSpecimens = [];
+    let isSubmitting = false;
+    let picker = null;
 
     window.addEventListener('DOMContentLoaded', () => {
       // パスワードがない場合は index.html へ戻してログインさせる
@@ -155,6 +164,12 @@
         document.getElementById('input-location').appendChild(new Option(loc, loc));
       });
 
+      picker = window.createSpecimenPicker({
+        container: document.getElementById('area-select'),
+        isSelected: id => selectedIds.includes(id),
+        onPick: id => selectedIds.includes(id) ? removeSelected(id) : addSelected(id),
+      });
+      picker.render();
       loadSpecimenList();
       loadPreviousMeasurements();  // 送信ボタンを押したときに待たずに比べられるよう、先に取っておく
       checkUrlParams();
@@ -195,26 +210,32 @@
       }
     }
 
+    // 再送信の間に新しく積まれた送信待ちを消さないよう、送れたものだけを1件ずつ取り除く
+    let isFlushing = false;
     async function flushPendingQueue() {
-      const queue = getPendingQueue();
-      if (queue.length === 0) return;
-
-      const remaining = [];
-      for (const payload of queue) {
-        try {
-          const response = await fetch(GAS_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify(payload)
-          });
-          const result = await response.json();
-          if (result.status !== 'success') remaining.push(payload);
-        } catch (e) {
-          remaining.push(payload); // まだオフラインの可能性
+      if (isFlushing) return;
+      isFlushing = true;
+      try {
+        for (const payload of getPendingQueue()) {
+          try {
+            const response = await fetch(GAS_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain' },
+              body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if (result.status !== 'success') continue;
+          } catch (e) {
+            continue; // まだオフラインの可能性
+          }
+          const queue = getPendingQueue();
+          const index = queue.findIndex(item => JSON.stringify(item) === JSON.stringify(payload));
+          if (index !== -1) queue.splice(index, 1);
+          savePendingQueue(queue);
         }
+      } finally {
+        isFlushing = false;
       }
-
-      savePendingQueue(remaining);
       updatePendingIndicator();
     }
 
@@ -223,41 +244,72 @@
       const params = new URLSearchParams(window.location.search);
       const targetId = params.get('id');
       if (targetId) {
-        scannedSpecimenId = targetId;
+        addSelected(targetId);
       }
     }
 
     async function loadSpecimenList() {
-      const select = document.getElementById('specimen-select');
       try {
         // 【変更】パスワードをパラメータに含める
         const res = await fetch(`${GAS_API_URL}?password=${encodeURIComponent(appPassword)}`);
         const json = await res.json();
         
         if (json.status === "success") {
-          select.innerHTML = '<option value="">-- 試験体を選択してください --</option>';
-          json.data.forEach(item => {
-            const opt = document.createElement('option');
-            opt.value = item.specimen_id;
-            opt.textContent = `${item.specimen_id} (${item.material} - ${item.status})`;
-            if (item.specimen_id === scannedSpecimenId) {
-              opt.selected = true;
-            }
-            select.appendChild(opt);
-          });
+          allSpecimens = json.data.filter(item => item.specimen_id);
+          picker.setMessage('試験体がありません。');
+          picker.setItems(allSpecimens);
         } else if (json.status === "auth_error") {
            // 認証エラー時は localStorage を消去してダッシュボードへ戻す
            localStorage.removeItem('app_password');
            await window.showAlert("認証の有効期限が切れました。再度ログインしてください。");
            window.location.href = "index.html";
+        } else {
+          picker.setMessage('データの読み込みに失敗しました: ' + json.message);
         }
       } catch (e) {
-        select.innerHTML = '<option value="">データの読み込みに失敗しました</option>';
+        picker.setMessage('データの読み込みに失敗しました');
       }
     }
 
+    // ===== 選んだ試験体 =====
+    function addSelected(id) {
+      if (isSubmitting) return;
+      if (currentAction === 'measurement') selectedIds = [id];
+      else if (!selectedIds.includes(id)) selectedIds.push(id);
+      renderSelected();
+    }
+
+    function removeSelected(id) {
+      if (isSubmitting) return;
+      selectedIds = selectedIds.filter(item => item !== id);
+      renderSelected();
+    }
+
+    function renderSelected() {
+      document.getElementById('selected-area').classList.toggle('hidden', selectedIds.length === 0);
+      document.getElementById('selected-label').textContent =
+        currentAction === 'episode' ? `選択中：${selectedIds.length}体` : "選択中";
+      const list = document.getElementById('selected-list');
+      list.innerHTML = "";
+      selectedIds.forEach(id => {
+        const button = document.createElement('button');
+        button.type = "button";
+        button.className = "rounded-full border border-[#3398e1] bg-white px-3 py-1 text-sm font-bold text-stone-800";
+        button.textContent = `${id} ✕`;
+        button.setAttribute('aria-label', `${id} を外す`);
+        button.addEventListener('click', () => removeSelected(id));
+        list.appendChild(button);
+      });
+      if (picker) picker.render();
+    }
+
     function setAction(action) {
+      if (isSubmitting) return;
       currentAction = action;
+      // 何体も選んだまま重量測定に替えると、どれの重量か分からなくなるので選び直してもらう
+      if (action === 'measurement' && selectedIds.length > 1) selectedIds = [];
+      document.getElementById('multiple-hint').classList.toggle('hidden', action !== 'episode');
+      renderSelected();
       const btnMeasure = document.getElementById('btn-action-measure');
       const btnEpisode = document.getElementById('btn-action-episode');
       const formMeasure = document.getElementById('form-measurement');
@@ -306,21 +358,28 @@
 
     // ※ toggleCamera関数をstartCamera関数に変更し、ボタン関係の処理を削除
     async function startCamera() {
+      if (isCameraRunning) return;
+      document.getElementById('btn-next-scan').classList.add('hidden');
       html5QrCode = new Html5Qrcode("reader");
       try {
         await html5QrCode.start(
           { facingMode: "environment" },
           { fps: 10, qrbox: { width: 250, height: 150 } },
-          (decodedText) => {
-            scannedSpecimenId = decodedText.trim();
+          async (decodedText) => {
+            if (!isCameraRunning) return;  // 止まるまでの間に同じコードを何度も読むことがある
+            const id = decodedText.trim();
+            await stopCamera();
+            // 一覧が取れていないとき（オフライン）は、照合せずに受け付ける
+            if (allSpecimens.length && !allSpecimens.some(item => item.specimen_id === id)) {
+              await window.showAlert(`「${id}」は試験体一覧にありません。もう一度読み取るか、暴露条件から選んでください。`);
+              startCamera();
+              return;
+            }
+            addSelected(id);
             const resultEl = document.getElementById('barcode-result');
-            resultEl.textContent = `読み取り成功: ${scannedSpecimenId}`;
+            resultEl.textContent = `読み取り成功: ${id}`;
             resultEl.classList.remove('hidden');
-            
-            const select = document.getElementById('specimen-select');
-            select.value = scannedSpecimenId;
-            
-            stopCamera();
+            document.getElementById('btn-next-scan').classList.remove('hidden');
           }
         );
         isCameraRunning = true;
@@ -332,9 +391,9 @@
     // ボタンの文字を戻す処理を削除
     async function stopCamera() {
       if (html5QrCode && isCameraRunning) {
+        isCameraRunning = false;
         await html5QrCode.stop();
         html5QrCode.clear();
-        isCameraRunning = false;
       }
     }
     
@@ -395,134 +454,127 @@
       );
     }
 
-    async function submitData() {
-      const method = document.querySelector('input[name="input-method"]:checked').value;
-      let targetId = "";
+    function resetInputs() {
+      document.getElementById('input-weight').value = "";
+      document.getElementById('input-location').value = "";
+      document.getElementById('input-note-measure').value = "";
+      document.getElementById('input-note-episode').value = "";
+      document.getElementById('barcode-result').classList.add('hidden');
+    }
 
-      if (method === 'select') {
-        targetId = document.getElementById('specimen-select').value;
-      } else {
-        targetId = scannedSpecimenId;
-      }
-
-      if (!targetId) {
-        window.showAlert("試験体IDを選択するか、バーコードを読み取ってください。");
-        return;
-      }
-
-      let payload = {
+    // 入力欄から送信内容を作る。複数の移動では全件に同じ時刻を付けるので、先に共通部分を1回だけ作る
+    async function buildPayload() {
+      const payload = {
         action: currentAction,
-        specimen_id: targetId,
         // 送信ボタンを押した時刻。通信エラーで送信待ちになり後から再送信されても、重量測定はこの時刻で記録する（GAS側で使う）
         measured_at: new Date().toISOString(),
-        password: appPassword // 【追加】送信データにもパスワードを含める
+        password: appPassword
       };
-
       if (currentAction === 'measurement') {
         const weight = document.getElementById('input-weight').value;
-        if (!weight) {
-          window.showAlert("重量を入力してください。");
-          return;
-        }
+        if (!weight) { window.showAlert("重量を入力してください。"); return null; }
         const note = document.getElementById('input-note-measure').value.trim();
         if (measurementKind === 'conditioned') {
           // 調湿後は暴露中の最後の値と湿度条件が違い、変化が大きくて当然なので比較しない
           payload.note = note ? `${window.CONDITIONED_NOTE_TAG} ${note}` : window.CONDITIONED_NOTE_TAG;
         } else {
-          if (!(await confirmWeightChange(targetId, Number(weight)))) return;
+          if (!(await confirmWeightChange(selectedIds[0], Number(weight)))) return null;
           payload.note = note;
         }
         payload.weight = weight;
       } else {
         const loc = document.getElementById('input-location').value;
-        if (!loc) {
-          window.showAlert("新しい移動場所を選択してください。");
-          return;
-        }
+        if (!loc) { window.showAlert("新しい移動場所を選択してください。"); return null; }
         payload.new_location = loc;
         payload.condition = document.getElementById('input-condition').value;
-        // 暴露日数に含めるかの値を取得してpayloadに追加
         payload.count_exposure = document.getElementById('input-count-exposure').value;
         payload.note = window.withMoveTime(document.getElementById('input-note-episode').value.trim());
+        if (selectedIds.length > 1 &&
+            !(await window.showConfirm(`${selectedIds.length}体を「${loc}」へ移動します。\n\n${selectedIds.join('\n')}`))) return null;
       }
+      return payload;
+    }
 
+    async function submitData() {
+      if (isSubmitting) return;  // 二度押しで同じ記録が2行入らないように
+      if (selectedIds.length === 0) {
+        window.showAlert("試験体IDを選択するか、QRコードを読み取ってください。");
+        return;
+      }
+      isSubmitting = true;
       const btn = document.getElementById('btn-submit');
       const originalText = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = `<span class="animate-spin inline-block w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2"></span>送信中...`;
-
+      let finished = null;
       try {
-        const response = await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify(payload)
-        });
-        
-        const result = await response.json();
-
-        if (result.status === "success") {
-          // 同じ試験体を続けて測ったときも、今送った値を「前回」として比べられるようにする
-          if (currentAction === 'measurement' && previousMeasurements) {
-            previousMeasurements.push({ specimen_id: targetId, 測定日時: payload.measured_at, "重量(g)": Number(payload.weight), 備考: payload.note });
-          }
-          // 連続入力モードがONかどうかを判定
-          const isContinuous = document.getElementById('continuous-mode').checked;
-          
-          if (isContinuous) {
-            // ダッシュボードに戻らず、入力欄だけをリセットする
-            window.showAlert("✅ 登録が完了しました！\n続けて次の試験体を入力できます。");
-            
-            scannedSpecimenId = "";
-            document.getElementById('specimen-select').value = "";
-            document.getElementById('input-weight').value = "";
-            document.getElementById('input-location').value = "";
-            document.getElementById('input-note-measure').value = "";
-            document.getElementById('input-note-episode').value = "";
-            document.getElementById('barcode-result').classList.add('hidden');
-            
-            // 状態が変更された可能性があるのでリストを再読み込み
-            loadSpecimenList();
-
-            // 入力方法がQRコードモードのままであれば、カメラを再起動する
-            const currentMethod = document.querySelector('input[name="input-method"]:checked').value;
-            if (currentMethod === 'barcode') {
-              if (!isCameraRunning) {
-                startCamera();
-              }
-            }
-            
-          } else {
-            // 従来通りダッシュボードへ戻る
-            await window.showAlert("✅ 登録が完了しました！\n" + result.message);
-            window.location.href = "index.html";
-          }
-        } else if (result.status === "auth_error") {
-          localStorage.removeItem('app_password');
-          await window.showAlert("認証エラーです。再度ログインしてください。");
-          window.location.href = "index.html";
-        } else {
-          window.showAlert("エラーが発生しました: " + result.message);
-        }
-      } catch (error) {
-        console.error("送信エラー:", error);
-        queuePendingSubmission(payload);
-        window.showAlert("通信エラーのため送信待ちに登録しました。\nオンラインに戻ると自動で再送信されるので、このまま次の試験体に進んでも大丈夫です。");
-
-        // 連続入力モード同様、入力欄をリセットして次の作業に進めるようにする
-        const isContinuous = document.getElementById('continuous-mode').checked;
-        if (isContinuous) {
-          scannedSpecimenId = "";
-          document.getElementById('specimen-select').value = "";
-          document.getElementById('input-weight').value = "";
-          document.getElementById('input-location').value = "";
-          document.getElementById('input-note-measure').value = "";
-          document.getElementById('input-note-episode').value = "";
-          document.getElementById('barcode-result').classList.add('hidden');
-        }
+        const common = await buildPayload();
+        if (common) finished = await sendAll(common, selectedIds.slice(), btn);
       } finally {
+        isSubmitting = false;
         btn.disabled = false;
         btn.innerHTML = originalText;
       }
+      if (finished) await showOutcome(finished);
+    }
+
+    // 1体ずつ送る。1体が失敗しても残りは続け、どれがどうなったかを覚えておく
+    async function sendAll(common, ids, btn) {
+      const outcome = { sent: [], queued: [], failed: [], authError: false };
+      for (const [index, id] of ids.entries()) {
+        btn.innerHTML = `<span class="animate-spin inline-block w-5 h-5 border-2 border-white border-t-transparent rounded-full mr-2"></span>送信中...${ids.length > 1 ? ` (${index + 1}/${ids.length})` : ""}`;
+        const payload = { ...common, specimen_id: id };
+        try {
+          const response = await fetch(GAS_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify(payload)
+          });
+          const result = await response.json();
+          if (result.status === "success") {
+            outcome.sent.push(id);
+            // 同じ試験体を続けて測ったときも、今送った値を「前回」として比べられるようにする
+            if (payload.action === 'measurement' && previousMeasurements) {
+              previousMeasurements.push({ specimen_id: id, 測定日時: payload.measured_at, "重量(g)": Number(payload.weight), 備考: payload.note });
+            }
+          } else if (result.status === "auth_error") {
+            outcome.authError = true;
+            outcome.failed.push(...ids.slice(index).map(rest => ({ id: rest, message: "認証エラー" })));
+            break;
+          } else {
+            outcome.failed.push({ id, message: result.message });
+          }
+        } catch (error) {
+          console.error("送信エラー:", error);
+          queuePendingSubmission(payload);
+          outcome.queued.push(id);
+        }
+      }
+      // 送れなかった試験体だけ選択に残し、そのまま送り直せるようにする
+      selectedIds = outcome.failed.map(item => item.id);
+      return outcome;
+    }
+
+    async function showOutcome({ sent, queued, failed, authError }) {
+      const lines = [];
+      if (sent.length) lines.push(`✅ 登録しました（${sent.length}体）\n${sent.join('\n')}`);
+      if (queued.length) lines.push(`⏳ 通信エラーのため送信待ちに入れました（${queued.length}体）。オンラインに戻ると自動で再送信します。\n${queued.join('\n')}`);
+      if (failed.length) lines.push(`❌ 登録できていません（${failed.length}体）\n${failed.map(item => `${item.id}：${item.message}`).join('\n')}`);
+
+      if (failed.length === 0) resetInputs();
+      renderSelected();
+      await window.showAlert(lines.join('\n\n'));
+      if (authError) {
+        localStorage.removeItem('app_password');
+        window.location.href = "index.html";
+        return;
+      }
+      if (failed.length) return;
+      if (!document.getElementById('continuous-mode').checked) {
+        if (!queued.length) window.location.href = "index.html";
+        return;
+      }
+      if (!queued.length) loadSpecimenList();  // 状態が変わった可能性があるので読み直す
+      if (document.querySelector('input[name="input-method"]:checked').value === 'barcode') startCamera();
     }
   </script>
 </body>

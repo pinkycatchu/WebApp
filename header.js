@@ -115,9 +115,9 @@ window.showConfirm = function(message) {
 
   // 1.5 共通アラート／確認ダイアログのHTML（alert()・confirm()の代替）
   const dialogHtml = `
-  <div id="custom-dialog-overlay" class="fixed inset-0 bg-stone-900/70 backdrop-blur-sm flex justify-center items-center z-[60] hidden">
+  <div id="custom-dialog-overlay" class="fixed inset-0 bg-stone-900/70 backdrop-blur-sm flex justify-center items-center z-[80] hidden">
     <div class="bg-white p-6 rounded-[10px] shadow-[0_12px_45px_rgba(17,12,46,0.12)] max-w-sm w-full mx-4 border border-stone-200">
-      <p id="custom-dialog-message" class="text-stone-800 text-sm whitespace-pre-line leading-relaxed mb-6"></p>
+      <p id="custom-dialog-message" class="text-stone-800 text-sm whitespace-pre-line leading-relaxed mb-6 max-h-[60vh] overflow-y-auto"></p>
       <div class="flex justify-end gap-2">
         <button id="custom-dialog-cancel" class="hidden px-4 py-2 rounded-full text-sm font-medium border border-stone-300 text-stone-700 hover:bg-stone-50 transition">キャンセル</button>
         <button id="custom-dialog-ok" class="px-4 py-2 rounded-full text-sm font-medium bg-[#3ba6f1] border border-[#3398e1] text-white hover:bg-[#3398e1] shadow-sm transition">OK</button>

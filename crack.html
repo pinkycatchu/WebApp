@@ -29,10 +29,9 @@
     <section class="bg-white p-5 rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200 mb-6">
       <div class="flex justify-between items-center border-b-2 border-[#3ba6f1] pb-2 mb-3">
         <h2 class="font-display text-xl text-stone-950">① 撮影前のチェック</h2>
-        <span id="checklist-status" class="text-xs font-semibold rounded-full px-2 py-0.5"></span>
       </div>
-      <p class="text-xs text-stone-500 mb-3">全部にチェックすると撮影できます（チェックはその日のうちは保持されます）。</p>
-      <div id="checklist" class="space-y-2 text-sm"></div>
+      <p class="text-xs text-stone-500 mb-3">撮る前に目を通してください。</p>
+      <ul id="checklist" class="space-y-2 text-sm list-disc list-inside"></ul>
     </section>
 
     <!-- 2. 試験体と撮影段階 -->
@@ -168,6 +167,10 @@
       </div>
 
       <p id="weight-reminder" class="hidden mb-3 text-sm font-bold text-red-600 bg-red-50 border border-red-200 rounded-[6px] px-3 py-2">⚠️ この試験体の重量がまだ記録されていません（③）。</p>
+      <div id="sequence-area">
+        <button id="sequence-start" onclick="startSequence()" class="w-full mb-3 rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 text-sm font-semibold hover:bg-[#3398e1] disabled:opacity-40 disabled:cursor-not-allowed">📷 5面を続けて撮る</button>
+        <p class="text-xs text-stone-500 mb-2">1面だけ撮る・撮り直すときは、下の面ごとのボタンを使います。</p>
+      </div>
       <div id="face-cards" class="space-y-3"></div>
 
       <input type="file" id="crack-input" accept="image/*" capture="environment" class="hidden">
@@ -175,7 +178,7 @@
 
     <!-- ページ内のカメラ。手持ちで撮るので、ガイド枠と水平計を映像に重ねる -->
     <!-- 横向きでは、映像を大きく取るために操作部を右に回す -->
-    <div id="camera-overlay" class="hidden fixed inset-0 bg-black z-[65] flex flex-col landscape:flex-row items-center justify-center select-none">
+    <div id="camera-overlay" class="hidden fixed inset-x-0 top-0 h-[100dvh] bg-black z-[65] flex flex-col landscape:flex-row items-center justify-center select-none">
       <div id="camera-frame" class="relative shrink-0">
         <video id="camera-video" class="absolute inset-0 w-full h-full" autoplay playsinline muted></video>
         <svg id="camera-guide" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
@@ -185,12 +188,12 @@
         </div>
         <p id="camera-tilt" class="absolute top-24 right-2 text-xs font-bold text-white bg-black/50 rounded px-1.5 py-0.5 pointer-events-none"></p>
       </div>
-      <div class="flex flex-col items-center justify-center gap-2 px-3 py-2 landscape:w-44 landscape:h-full">
+      <div id="camera-panel" class="flex flex-col items-center justify-center gap-2 px-3 py-2 landscape:w-44 landscape:h-full">
         <p id="camera-title" class="text-white text-sm font-bold text-center"></p>
         <p id="camera-hint" class="text-white/80 text-xs text-center"></p>
-        <div class="flex landscape:flex-col items-center justify-center gap-4">
-          <button onclick="closeLiveCamera()" class="rounded-full border border-white/60 text-white px-4 py-2 text-sm font-semibold">やめる</button>
-          <button id="camera-shutter" onclick="takeLivePhoto()" class="w-16 h-16 rounded-full bg-white border-4 border-stone-400 active:scale-95 transition" aria-label="撮影"></button>
+        <div id="camera-buttons" class="flex landscape:flex-col items-center justify-center gap-4">
+          <button onclick="cancelCamera()" class="shrink-0 whitespace-nowrap rounded-full border border-white/60 text-white px-4 py-2 text-sm font-semibold">やめる</button>
+          <button id="camera-shutter" onclick="takeLivePhoto()" class="shrink-0 w-16 h-16 rounded-full bg-white border-4 border-stone-400 active:scale-95 transition" aria-label="撮影"></button>
           <span id="camera-resolution" class="text-white/70 text-[11px] w-24 text-center"></span>
         </div>
       </div>
@@ -205,7 +208,8 @@
         <p id="review-crop-label" class="text-xs font-bold text-stone-700 mb-1">中央の等倍表示（ピントと、割れ・マーカーの線が見えるか確認）</p>
         <canvas id="review-crop" class="w-full rounded-[6px] border border-stone-200 mb-3"></canvas>
         <ul id="review-checks" class="space-y-1 text-sm mb-4"></ul>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="cancelReview()" class="rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-stone-50">やめる</button>
           <button onclick="retakePhoto()" class="rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-stone-50">撮り直す</button>
           <button id="review-save" onclick="saveReviewedPhoto()" class="rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-2.5 text-sm font-semibold hover:bg-[#3398e1]">この写真で保存</button>
         </div>
@@ -257,7 +261,7 @@
       { code: "opposite", name: "反対側の面", note: "試験済みで支圧面が読みにくいときだけ。支圧面と同じ向き（半孔側の辺を写真の上）に" },
     ];
     const CRACK_FACES = [
-      { code: "top",   name: "上面",  note: "366×366 mm。QRラベルが割れに重ならないように" },
+      { code: "top",   name: "上面",  note: "QRラベルが割れに重ならないように" },
       { code: "sideA", name: "側面A", note: "中層の木口。上面を写真の上に" },
       { code: "sideB", name: "側面B", note: "上層・下層の木口。上面を写真の上に" },
       { code: "sideC", name: "側面C", note: "中層の木口（Aの反対側）" },
@@ -285,7 +289,8 @@
     let piecePanel = "";
     let pieceDirection = "";
     let selectedPieceId = "";
-    let koguchiApiMissing = false;
+    // GAS が木口の写真を振り分けられると確かめられるまでは撮影・保存させない（ギャラリーに紛れ込むのを防ぐ）
+    let koguchiApiReady = false;
 
     // 撮影の対象（割れは試験体ID、木口は試験片ID）。写真の名前・カメラの表題・保存はこれだけを見る
     function currentTargetId() {
@@ -303,6 +308,8 @@
       // スマホを横向きにすると映像の縦横が入れ替わるので、枠を描き直す
       document.getElementById('camera-video').addEventListener('resize', layoutCameraFrame);
       window.addEventListener('resize', layoutCameraFrame);
+      // 全画面・横向きへの切り替えが終わる前の大きさで配置すると崩れるので、撮影画面の実際の大きさが変わるたびに置き直す
+      new ResizeObserver(layoutCameraFrame).observe(document.getElementById('camera-overlay'));
       // 重量の送信待ちは木口モードで開いたときも送っておく（屋外で溜まったものを早く出すため）
       flushPendingQueue();
       window.addEventListener('online', flushPendingQueue);
@@ -339,48 +346,13 @@
         tab.className = "text-center rounded-full border px-4 py-2.5 text-sm font-semibold transition " +
           (active ? "bg-[#3ba6f1] border-[#3398e1] text-white" : "bg-white border-stone-300 text-stone-700 hover:bg-stone-50");
         if (active) tab.setAttribute('aria-current', 'page');
+        if (NO_FULLSCREEN) tab.href += (tab.href.includes('?') ? '&' : '?') + 'camera=a';
       });
     }
 
-    // ---------- チェックリスト（その日のうちは保持） ----------
-    // 割れと木口は確かめることが違うので、別のキーで持つ（旧来の割れのキーはそのまま）
-    function checklistKey() { return (IS_KOGUCHI ? 'koguchi_checklist_' : 'crack_checklist_') + window.formatDateToYMD(new Date()); }
-
-    function loadChecked() {
-      try { return JSON.parse(localStorage.getItem(checklistKey())) || []; } catch (e) { return []; }
-    }
-
+    // ---------- 撮影前のチェック（読むだけ） ----------
     function renderChecklist() {
-      const checked = loadChecked();
-      const container = document.getElementById('checklist');
-      container.innerHTML = "";
-      CHECKLIST_ITEMS.forEach((text, index) => {
-        const label = document.createElement('label');
-        label.className = "flex items-start gap-2 cursor-pointer";
-        label.innerHTML = `<input type="checkbox" class="mt-1 accent-[#3ba6f1]" ${checked.includes(index) ? "checked" : ""}><span>${text}</span>`;
-        label.querySelector('input').addEventListener('change', event => {
-          const now = loadChecked().filter(item => item !== index);
-          if (event.target.checked) now.push(index);
-          try { localStorage.setItem(checklistKey(), JSON.stringify(now)); } catch (e) {}
-          updateChecklistStatus();
-          renderFaceCards();
-        });
-        container.appendChild(label);
-      });
-      updateChecklistStatus();
-    }
-
-    function checklistComplete() { return loadChecked().length === CHECKLIST_ITEMS.length; }
-
-    function updateChecklistStatus() {
-      const status = document.getElementById('checklist-status');
-      if (checklistComplete()) {
-        status.textContent = "OK";
-        status.className = "text-xs font-semibold rounded-full px-2 py-0.5 bg-emerald-100 text-emerald-700";
-      } else {
-        status.textContent = `${loadChecked().length} / ${CHECKLIST_ITEMS.length}`;
-        status.className = "text-xs font-semibold rounded-full px-2 py-0.5 bg-red-50 text-red-600";
-      }
+      document.getElementById('checklist').innerHTML = CHECKLIST_ITEMS.map(item => `<li>${item}</li>`).join("");
     }
 
     // ---------- 試験体・段階 ----------
@@ -496,7 +468,7 @@
       document.getElementById('select-heading').textContent = "② 試験片を選ぶ";
       document.getElementById('faces-heading').textContent = "③ 撮影";
       document.getElementById('review-crop-label').textContent = "中央の等倍表示（ピントと、年輪の境目が見えるか確認）";
-      ['area-crack-target', 'weight-section', 'crack-guide', 'weight-reminder'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['area-crack-target', 'weight-section', 'crack-guide', 'weight-reminder', 'sequence-area'].forEach(id => document.getElementById(id).classList.add('hidden'));
       ['area-piece', 'koguchi-guide'].forEach(id => document.getElementById(id).classList.remove('hidden'));
       document.getElementById('piece-show-done').addEventListener('change', renderPiecePicker);
       renderFaceCards();
@@ -808,20 +780,27 @@
       queue.push(payload);
       try { localStorage.setItem(PENDING_KEY, JSON.stringify(queue)); } catch (e) {}
     }
+    // 再送信の間に新しく積まれた送信待ちを消さないよう、送れたものだけを1件ずつ取り除く
+    let isFlushing = false;
     async function flushPendingQueue() {
-      const queue = getPendingQueue();
-      if (queue.length === 0) return;
-      const remaining = [];
-      for (const payload of queue) {
-        try {
-          const response = await fetch(GAS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
-          const result = await response.json();
-          if (result.status !== 'success') remaining.push(payload);
-        } catch (e) {
-          remaining.push(payload);
+      if (isFlushing) return;
+      isFlushing = true;
+      try {
+        for (const payload of getPendingQueue()) {
+          try {
+            const response = await fetch(GAS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+            if ((await response.json()).status !== 'success') continue;
+          } catch (e) {
+            continue;
+          }
+          const queue = getPendingQueue();
+          const index = queue.findIndex(item => JSON.stringify(item) === JSON.stringify(payload));
+          if (index !== -1) queue.splice(index, 1);
+          try { localStorage.setItem(PENDING_KEY, JSON.stringify(queue)); } catch (e) {}
         }
+      } finally {
+        isFlushing = false;
       }
-      try { localStorage.setItem(PENDING_KEY, JSON.stringify(remaining)); } catch (e) {}
     }
 
     // ---------- QRコード読み取り（form.html と同じ html5-qrcode） ----------
@@ -898,9 +877,8 @@
         const json = await res.json();
         if (json.status === "auth_error") { window.logout(); return; }
         if (json.status === "success") {
-          // GAS が get_koguchi_photos を知らないと、action なしと同じ試験体一覧（specimen_id の行）が返る。
-          // その状態で保存すると _koguchi_ が振り分けられずギャラリーのフォルダに入るので、撮影を止める
-          koguchiApiMissing = IS_KOGUCHI && json.data.some(row => row.specimen_id !== undefined && row.name === undefined);
+          // GAS が get_koguchi_photos を知らないと、action なしと同じ試験体一覧（name のない行）が返る
+          koguchiApiReady = IS_KOGUCHI && json.data.every(row => typeof row.name === "string");
           uploadedNames = json.data.map(photo => photo.name).filter(Boolean);
         }
       } catch (e) { /* 進み具合が出ないだけで撮影はできる */ }
@@ -913,18 +891,24 @@
     function renderFaceCards() {
       const specimenId = currentTargetId();
       if (!IS_KOGUCHI) document.getElementById('weight-reminder').classList.toggle('hidden', !specimenId || weightRecorded(specimenId));
+      if (!IS_KOGUCHI) {
+        const left = sequenceFaces(specimenId).length;
+        const start = document.getElementById('sequence-start');
+        start.disabled = !specimenId;
+        start.textContent = left < FACES.length ? `📷 残りの${left}面を続けて撮る` : "📷 5面を続けて撮る";
+      }
       const container = document.getElementById('face-cards');
       container.innerHTML = "";
       FACES.forEach(face => {
         const done = specimenId ? uploadedNames.filter(name => name.startsWith(photoPrefix(specimenId, face.code, currentPhase))).length : 0;
-        const ready = specimenId && checklistComplete();
+        const ready = Boolean(specimenId);
         const card = document.createElement('div');
         card.className = "flex items-center gap-3 border border-stone-200 rounded-[10px] p-3";
         card.innerHTML = `
           <div class="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${done ? "bg-emerald-100 text-emerald-700" : "bg-stone-100 text-stone-500"}">${done ? "✓" : "–"}</div>
           <div class="flex-1 min-w-0">
             <p class="font-bold text-stone-800">${face.name} <span class="text-xs font-normal text-stone-500">${IS_KOGUCHI ? (done ? `保存済み ${done}枚` : "") : `${PHASE_LABELS[currentPhase]}${done ? `・保存済み ${done}枚` : ""}`}</span></p>
-            <p class="text-xs text-stone-500">${face.note}</p>
+            <p class="text-xs text-stone-500">${!IS_KOGUCHI && specimenId ? `${faceSize(specimenId, face.code).width}×${faceSize(specimenId, face.code).height} mm。` : ""}${face.note}</p>
           </div>
           <div class="shrink-0 flex flex-col items-end gap-1">
             <button data-mode="live" class="rounded-full px-4 py-2 text-sm font-semibold ${ready ? "bg-[#3ba6f1] border border-[#3398e1] text-white hover:bg-[#3398e1]" : "bg-stone-100 text-stone-400 cursor-not-allowed"}">📷 撮影</button>
@@ -935,13 +919,60 @@
       });
     }
 
-    async function startCapture(face, mode) {
-      if (!checklistComplete()) { await window.showAlert("先に「① 撮影前のチェック」をすべて確認してください。"); return; }
-      if (!currentTargetId()) { await window.showAlert(IS_KOGUCHI ? "先に試験片を選んでください。" : "先に試験体IDを選択してください。"); return; }
-      if (koguchiApiMissing) {
-        await window.showAlert("GAS がまだ木口の写真に対応していません（get_koguchi_photos がない）。このまま保存すると修論フォルダではなくギャラリーに入るので、GAS を更新してから撮ってください。");
+    // ---------- 5面を続けて撮る ----------
+    // 保存できたら次の面のカメラを開く。null のときは面ごとの撮影
+    let sequence = null;
+
+    // 途中まで撮ってあれば残りだけ。1面も撮っていないか、全部撮ってあれば5面とも撮る
+    function sequenceFaces(specimenId) {
+      const left = FACES.filter(face => !uploadedNames.some(name => name.startsWith(photoPrefix(specimenId, face.code, currentPhase))));
+      return specimenId && left.length ? left : FACES;
+    }
+
+    async function startSequence() {
+      const specimenId = currentTargetId();
+      if (!specimenId) { await window.showAlert("先に試験体IDを選択してください。"); return; }
+      await stopCamera();
+      sequence = { faces: sequenceFaces(specimenId), index: 0 };
+      currentFace = sequence.faces[0];
+      openLiveCamera();
+    }
+
+    async function advanceSequence() {
+      if (!sequence) return;
+      sequence.index++;
+      if (sequence.index < sequence.faces.length) {
+        currentFace = sequence.faces[sequence.index];
+        openLiveCamera();
         return;
       }
+      endSequence();
+      await window.showAlert(`✅ ${currentTargetId()}（${PHASE_LABELS[currentPhase]}）を撮り終えました。`);
+    }
+
+    function endSequence() {
+      sequence = null;
+      unlockOrientation();
+    }
+
+    function sequenceLabel() { return sequence ? `（${sequence.index + 1}/${sequence.faces.length}）` : ""; }
+
+    function cancelCamera() {
+      closeLiveCamera();
+      endSequence();
+    }
+
+    async function ensureKoguchiReady() {
+      if (!IS_KOGUCHI || koguchiApiReady) return true;
+      await loadProgress();
+      if (koguchiApiReady) return true;
+      await window.showAlert("木口の写真の保存先を確認できませんでした。電波の良い場所でもう一度試してください。続く場合は GAS が木口に対応しているか確かめてください。");
+      return false;
+    }
+
+    async function startCapture(face, mode) {
+      if (!currentTargetId()) { await window.showAlert(IS_KOGUCHI ? "先に試験片を選んでください。" : "先に試験体IDを選択してください。"); return; }
+      if (!(await ensureKoguchiReady())) return;
       currentFace = face;
       await stopCamera();  // QR読み取りのカメラが動いたままだと、撮影用にカメラを開けない
       if (mode === "app") document.getElementById('crack-input').click();
@@ -950,9 +981,46 @@
 
     // ---------- ページ内カメラ（ガイド枠と水平計） ----------
     // 側面は 366×90 mm、木口の試験片は約90 mm角。枠は画面の 85% に収まる最大の大きさにする
-    const GUIDE_ASPECT = { top: 1, side: 366 / 90 };
-    function guideAspect() { return (IS_KOGUCHI || isTopFace()) ? GUIDE_ASPECT.top : GUIDE_ASPECT.side; }
+    // 促進耐候性（UV）だけ 366×244×90 mm。表層の繊維方向を横にして、366 の辺がA・C面（2026-11-30 本人）
+    const THICKNESS_MM = 90;
+    function specimenSize(specimenId) {
+      return String(specimenId).startsWith("UV-") ? { width: 366, depth: 244 } : { width: 366, depth: 366 };
+    }
+    function faceSize(specimenId, faceCode) {
+      const { width, depth } = specimenSize(specimenId);
+      if (faceCode === "top") return { width, height: depth };
+      return { width: ["sideB", "sideD"].includes(faceCode) ? depth : width, height: THICKNESS_MM };
+    }
+    function guideAspect() {
+      if (IS_KOGUCHI) return 1;
+      const size = faceSize(currentTargetId(), currentFace.code);
+      return size.width / size.height;
+    }
     const LEVEL_OK_DEG = 2;  // これ以内なら緑。2°の傾きなら、台形補正の前でも端の寸法の違いはごくわずか
+    // 案A（?camera=a、実機で確認中）：全画面表示を使わず、縦画面のままスマホを横に持って撮る。
+    // 全画面表示を使うと Android Chrome の案内が必ず出るため。映像は回さず、操作部とガイドだけを横持ち用に置く
+    const NO_FULLSCREEN = new URLSearchParams(location.search).get('camera') === 'a';
+    const SIDEWAYS_PANEL_PX = 176;
+
+    function isSideways() {
+      const overlay = document.getElementById('camera-overlay');
+      return NO_FULLSCREEN && overlay.clientHeight > overlay.clientWidth;
+    }
+
+    // スマホの上端を左にして持つと、画面の下端が右手側、画面の右端が上になる
+    function applySidewaysPanel() {
+      const sideways = isSideways();
+      const overlay = document.getElementById('camera-overlay');
+      document.getElementById('camera-panel').style.cssText = sideways
+        ? `position:absolute;box-sizing:border-box;width:${SIDEWAYS_PANEL_PX}px;height:${overlay.clientWidth}px;left:${(overlay.clientWidth - SIDEWAYS_PANEL_PX) / 2}px;bottom:${(SIDEWAYS_PANEL_PX - overlay.clientWidth) / 2}px;transform:rotate(90deg);` : "";
+      document.getElementById('camera-buttons').style.flexDirection = sideways ? "column" : "";
+      overlay.style.justifyContent = sideways ? "flex-start" : "";
+      document.getElementById('camera-level').style.cssText = sideways ? "top:auto;bottom:0.5rem;" : "";
+      document.getElementById('camera-tilt').style.cssText = sideways ? "top:auto;bottom:7.5rem;transform:rotate(90deg);" : "";
+      return sideways;
+    }
+
+    let cameraSession = 0;
     let liveStream = null;
     let liveImageCapture = null;
 
@@ -961,7 +1029,7 @@
     async function openLiveCamera() {
       const overlay = document.getElementById('camera-overlay');
       document.getElementById('camera-title').textContent =
-        `${currentTargetId()} / ${currentFace.name} / ${phaseLabel()}`;
+        `${currentTargetId()} / ${currentFace.name}${sequenceLabel()} / ${phaseLabel()}`;
       document.getElementById('camera-hint').textContent = IS_KOGUCHI
         ? "真上から。半孔を画面の上にし、試験片の4辺を白い枠いっぱいに合わせ、水平計の点を中央の円に入れる。画面をタップでピント"
         : isTopFace()
@@ -970,23 +1038,32 @@
       document.getElementById('camera-resolution').textContent = "";
       document.getElementById('camera-tilt').textContent = "";
       overlay.classList.remove('hidden');
-      await lockLandscape();
+      const session = ++cameraSession;
+      if (!NO_FULLSCREEN) await lockLandscape();
+      else if (isSideways()) document.getElementById('camera-hint').textContent = "スマホの上端を左にして横に持つ。" + document.getElementById('camera-hint').textContent;
       await startMotionSensor();
+      let stream;
       try {
         // プレビューは軽い解像度で流し、静止画は ImageCapture でセンサーの最大解像度を使う
-        liveStream = await navigator.mediaDevices.getUserMedia({
+        stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false,
         });
       } catch (error) {
-        closeLiveCamera();
+        if (session !== cameraSession) return;
+        cancelCamera();
         await window.showAlert("カメラを起動できませんでした。ブラウザのカメラ許可を確認するか、「カメラアプリで撮る」を使ってください。");
         return;
       }
+      // カメラが開く前に「やめる」が押されていたら、つけっぱなしにしない
+      if (session !== cameraSession) { stream.getTracks().forEach(track => track.stop()); return; }
+      liveStream = stream;
       const video = document.getElementById('camera-video');
       video.srcObject = liveStream;
       if (!video.videoWidth) await new Promise(resolve => video.addEventListener('loadedmetadata', resolve, { once: true }));
+      if (session !== cameraSession) return;
       const track = liveStream.getVideoTracks()[0];
       await resetZoom(track);
+      if (session !== cameraSession) return;
       liveImageCapture = ("ImageCapture" in window) ? new ImageCapture(track) : null;
       layoutCameraFrame();
       showStillResolution();
@@ -1018,9 +1095,14 @@
       if (!video.videoWidth) return;
       // 映像と同じ縦横比の箱にして、ガイドの位置が写真の中の位置と一致するようにする
       const videoAspect = video.videoWidth / video.videoHeight;
-      const landscape = window.innerWidth > window.innerHeight;
-      const availableWidth = landscape ? window.innerWidth - 176 : window.innerWidth;
-      const availableHeight = landscape ? window.innerHeight : window.innerHeight - 200;
+      const overlay = document.getElementById('camera-overlay');
+      const overlayWidth = overlay.clientWidth, overlayHeight = overlay.clientHeight;
+      if (!overlayWidth || !overlayHeight) return;
+      const sideways = applySidewaysPanel();
+      const landscape = overlayWidth > overlayHeight;
+      const panelHeight = sideways ? SIDEWAYS_PANEL_PX : 200;
+      const availableWidth = landscape ? overlayWidth - 176 : overlayWidth;
+      const availableHeight = landscape ? overlayHeight : overlayHeight - panelHeight;
       const width = Math.min(availableWidth, availableHeight * videoAspect);
       frame.style.width = `${width}px`;
       frame.style.height = `${width / videoAspect}px`;
@@ -1028,7 +1110,7 @@
     }
 
     function drawGuide(width, height, level) {
-      const aspect = guideAspect();
+      const aspect = isSideways() ? 1 / guideAspect() : guideAspect();
       let guideWidth = width * 0.85, guideHeight = guideWidth / aspect;
       if (guideHeight > height * 0.85) { guideHeight = height * 0.85; guideWidth = guideHeight * aspect; }
       const left = (width - guideWidth) / 2, top = (height - guideHeight) / 2;
@@ -1100,6 +1182,7 @@
       if (!liveStream) return;
       const shutter = document.getElementById('camera-shutter');
       shutter.disabled = true;
+      const sideways = isSideways();
       try {
         let blob = null;
         if (liveImageCapture) {
@@ -1117,6 +1200,8 @@
           canvas.getContext('2d').drawImage(video, 0, 0);
           blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.95));
         }
+        if (!liveStream) return;  // 撮っている間に「やめる」が押された
+        if (sideways) blob = await turnSidewaysPhoto(blob);
         const tiltText = document.getElementById('camera-tilt').textContent;
         closeLiveCamera();
         reviewPhoto(new File([blob], "live.jpg", { type: blob.type || "image/jpeg" }), { source: "live", tilt: tiltText });
@@ -1125,6 +1210,45 @@
       } finally {
         shutter.disabled = false;
       }
+    }
+
+    // 横持ちで撮った縦長の写真を、再圧縮せずに正しい向きにする（EXIFの向きだけを書き換える。cv2.imdecode も従う）
+    async function turnSidewaysPhoto(blob) {
+      const bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
+      const portrait = bitmap.height > bitmap.width;
+      bitmap.close();
+      // 端末が横長で返してきたときは、もう正しい向きになっている
+      if (!portrait) return blob;
+      return new Blob([rotateJpegLeft(new Uint8Array(await blob.arrayBuffer()))], { type: "image/jpeg" });
+    }
+
+    function rotateJpegLeft(bytes) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      if (bytes.length < 4 || view.getUint16(0) !== 0xFFD8) throw new Error("JPEG ではありません");
+      const turnedLeft = { 1: 8, 8: 3, 3: 6, 6: 1 };
+      for (let offset = 2; offset + 4 <= bytes.length && bytes[offset] === 0xFF && bytes[offset + 1] !== 0xDA;) {
+        const tiff = offset + 10;
+        if (bytes[offset + 1] === 0xE1 && view.getUint32(offset + 4) === 0x45786966) {
+          const little = view.getUint16(tiff) === 0x4949;
+          const ifd = tiff + view.getUint32(tiff + 4, little);
+          const count = view.getUint16(ifd, little);
+          for (let i = 0; i < count; i++) {
+            const entry = ifd + 2 + i * 12;
+            if (view.getUint16(entry, little) !== 0x0112) continue;
+            view.setUint16(entry + 8, turnedLeft[view.getUint16(entry + 8, little)] || 8, little);
+            return bytes;
+          }
+        }
+        offset += 2 + view.getUint16(offset + 2);
+      }
+      // 向きの情報がなければ、向きだけのEXIFを先頭に足す
+      const exif = [0xFF, 0xE1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4D, 0x4D, 0, 0x2A, 0, 0, 0, 8, 0, 1,
+                    0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 8, 0, 0, 0, 0, 0, 0];
+      const result = new Uint8Array(bytes.length + exif.length);
+      result.set(bytes.subarray(0, 2));
+      result.set(exif, 2);
+      result.set(bytes.subarray(2), 2 + exif.length);
+      return result;
     }
 
     async function lockLandscape() {
@@ -1147,7 +1271,9 @@
     }
 
     function closeLiveCamera() {
-      unlockOrientation();
+      cameraSession++;
+      // 続けて撮るときは全画面を保つ（保存の後は操作直後でなくなり、全画面にし直せないため）
+      if (!sequence) unlockOrientation();
       window.removeEventListener('devicemotion', handleMotion);
       lastLevelOk = null;
       if (liveStream) liveStream.getTracks().forEach(track => track.stop());
@@ -1159,6 +1285,7 @@
 
     // ---------- 撮影直後の確認 ----------
     let reviewSource = "app";
+    let reviewTilt = "";
 
     function handleCapture(event) {
       const file = event.target.files[0];
@@ -1169,13 +1296,14 @@
     async function reviewPhoto(file, { source, tilt }) {
       reviewedFile = file;
       reviewSource = source;
+      reviewTilt = tilt;
 
       const url = URL.createObjectURL(file);
       const image = new Image();
       image.onload = async () => {
         document.getElementById('review-image').src = url;
         document.getElementById('review-title').textContent =
-          `${currentTargetId()} / ${currentFace.name} / ${phaseLabel()}`;
+          `${currentTargetId()} / ${currentFace.name}${sequenceLabel()} / ${phaseLabel()}`;
         drawCenterCrop(image);
         // ページ内カメラの写真にはEXIFが付かないので、レンズの代わりに撮影時の傾きを出す
         const lensCheck = source === "live"
@@ -1257,6 +1385,12 @@
         (reviewSource === "app" ? `<li class="text-stone-500">☑ HDR・ポートレート等の補正は写真からは判定できないので、カメラの設定画面で確認</li>` : "");
     }
 
+    // 保存せずに終える（続けて撮っている途中なら、そこで打ち切る）
+    function cancelReview() {
+      closeReview();
+      endSequence();
+    }
+
     function retakePhoto() {
       closeReview();
       if (reviewSource === "live") openLiveCamera();
@@ -1278,10 +1412,15 @@
 
     async function saveReviewedPhoto() {
       if (!reviewedFile) return;
+      if (!(await ensureKoguchiReady())) return;
+      if (!reviewedFile) return;
       const specimenId = currentTargetId();
       const extension = reviewedFile.type === "image/png" ? "png" : "jpg";
       const filename = `${photoPrefix(specimenId, currentFace.code, currentPhase)}${timestamp()}.${extension}`;
       const file = reviewedFile;
+      const keep = { source: reviewSource, tilt: reviewTilt };
+      let saved = false;
+      let problem = "";
       closeReview();
       document.getElementById('upload-overlay').classList.remove('hidden');
 
@@ -1299,6 +1438,7 @@
         });
         const result = await response.json();
         if (result.status === "success") {
+          saved = true;
           uploadedNames.push(filename);
           renderFaceCards();
           if (IS_KOGUCHI) renderPiecePicker();
@@ -1306,12 +1446,17 @@
         } else if (result.status === "auth_error") {
           window.logout();
         } else {
-          await window.showAlert("エラー: " + result.message);
+          problem = "エラー: " + result.message;
         }
       } catch (error) {
-        await window.showAlert("通信エラーが発生しました。電波の良い場所でもう一度撮影・保存してください。");
+        problem = "通信エラーが発生しました。写真は残してあるので、電波の良い場所でもう一度「この写真で保存」を押してください。";
       } finally {
         document.getElementById('upload-overlay').classList.add('hidden');
+      }
+      if (saved) { await advanceSequence(); return; }
+      if (problem) {
+        reviewPhoto(file, keep);
+        await window.showAlert(problem);
       }
     }
   </script>
