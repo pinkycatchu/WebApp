@@ -227,14 +227,9 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(len(plan.problems), 1)
         self.assertEqual(self.cells(self.plan(log).fill), [("支圧", "A-S1", "メモ", "試験時：節から割れ")])
 
-    def test_ゲージの列がなければ取り込まずに知らせる(self) -> None:
-        make_workbook(self.path)
-        book = load_workbook(self.path)
-        book["縦圧縮"].delete_cols(12, 2)
-        plan = importer.make_plan([entry("A-C1-U", "gauge", "faces", "2"), entry("A-C1-U", "gauge", "date", "2026-12-01")], book)
-        self.assertEqual(plan.fill, [])
-        self.assertEqual(sorted(plan.problems), ["シート「縦圧縮」に「ゲージ枚数」の列がないので、1体分を取り込みません（列を足せば取り込みます）",
-                                                 "シート「縦圧縮」に「ゲージ貼り日」の列がないので、1体分を取り込みません（列を足せば取り込みます）"])
+    def test_ゲージを貼らないときは枚数0だけ(self) -> None:
+        plan = self.plan([entry("A-C1-U", "gauge", "faces", "0", note="両面に節")])
+        self.assertEqual(sorted(self.cells(plan.fill)), [("縦圧縮", "A-C1-U", "ゲージ枚数", 0), ("縦圧縮", "A-C1-U", "メモ", "ゲージ：両面に節")])
 
     def test_試験片IDの重複や列の不足は中止(self) -> None:
         make_workbook(self.path)

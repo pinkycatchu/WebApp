@@ -60,8 +60,7 @@ SHEETS: dict[str, tuple[dict[tuple[str, str], str], str]] = {
     "含水率": ({("weight", ""): "重量_g"}, "moisture"),
 }
 # ブロックせん断の重量は2026-12-02に測ることにした。xlsxに列が足されるまでは、取り込まずに知らせる
-# ゲージ貼り（2026-12-02）の2列も、研究課が足すまでは同じ扱い
-OPTIONAL_COLUMNS = {("ブロックせん断", "重量_g"), ("縦圧縮", "ゲージ貼り日"), ("縦圧縮", "ゲージ枚数")}
+OPTIONAL_COLUMNS = {("ブロックせん断", "重量_g")}
 MEMO_COLUMN = "メモ"
 # メモ列に足す記録（工程, 項目, 見出し, 値と備考のどちらを使うか）。2026-12-02
 MEMO_PARTS = [("test", "memo", "試験時", "value"), ("gauge", "faces", "ゲージ", "note")]
