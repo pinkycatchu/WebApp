@@ -61,13 +61,13 @@ test('加工前の重量：調湿後の記録があれば出さない。CCは撮
   assert.deepEqual(find(todos, 'cutweight')[0].ids, ['OD-2', 'CC-2']);
 });
 
-test('加工の続き・重量・寸法は、ShopBot加工が済んだパネルだけを条件ごとに数える', () => {
+test('加工の続き・重量・寸法・試験は、ShopBot加工が済んだパネルだけを条件ごとに数える', () => {
   const pieces = [piece('A-S1', 'A'), piece('A-S2', 'A'), piece('B-S1', 'B')];
   const at = log => build({ specimens: [specimen('A', DONE), specimen('B', ACTIVE)], pieces, log }).filter(todo => todo.kind.startsWith('piece'));
   assert.deepEqual(at([]), []);
   const todos = at([entry('A', 'shopbot'), entry('A-S1', 'weight', '', '300')]);
   assert.deepEqual(todos.map(todo => [todo.kind, todo.condition, todo.count]),
-    [['piece-detail', 'OD-CLT-09', 1], ['piece-koguchi', 'OD-CLT-09', 2], ['piece-weight', 'OD-CLT-09', 1], ['piece-size', 'OD-CLT-09', 2]]);
+    [['piece-detail', 'OD-CLT-09', 1], ['piece-koguchi', 'OD-CLT-09', 2], ['piece-weight', 'OD-CLT-09', 1], ['piece-size', 'OD-CLT-09', 2], ['piece-test', 'OD-CLT-09', 2]]);
   assert.deepEqual(todos[0].ids, ['A']);
 });
 

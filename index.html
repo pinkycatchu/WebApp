@@ -8,13 +8,13 @@
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="strength-core.js?v=20261202a"></script>
-  <script src="dashboard-core.js?v=20261202a"></script>
-  <script src="photo-queue.js?v=20261202a"></script>
+  <script src="strength-core.js?v=20261202b"></script>
+  <script src="dashboard-core.js?v=20261202b"></script>
+  <script src="photo-queue.js?v=20261202b"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261202a"></script>
+  <script src="header.js?v=20261202b"></script>
 
   <main class="container mx-auto px-4 py-6">
 
@@ -264,6 +264,7 @@
         case "piece-weight": return { title: "試験片の重量", sub: `${todo.condition}・残り${todo.count}体` };
         case "piece-dry": return { title: "含水率の全乾", sub: `${todo.condition}・残り${todo.count}体` };
         case "piece-size": return { title: "試験片の寸法", sub: `${todo.condition}・残り${todo.count}体` };
+        case "piece-test": return { title: "試験の記録", sub: `${todo.condition}・残り${todo.count}体` };
       }
     }
 
@@ -359,7 +360,7 @@
     let pieceGroupOpen = false;
     function pieceGroup(rows) {
       const left = kind => rows.flatMap(row => row.parts).filter(part => part.kind === kind).reduce((sum, part) => sum + part.count, 0);
-      const parts = [["加工", left("piece-detail"), "件"], ["木口", left("piece-koguchi"), "体"], ["重量", left("piece-weight"), "体"], ["寸法", left("piece-size"), "体"], ["全乾", left("piece-dry"), "体"]]
+      const parts = [["加工", left("piece-detail"), "件"], ["木口", left("piece-koguchi"), "体"], ["重量", left("piece-weight"), "体"], ["寸法", left("piece-size"), "体"], ["全乾", left("piece-dry"), "体"], ["試験", left("piece-test"), "体"]]
         .filter(part => part[1]).map(([label, count, unit]) => `${label} 残り${count}${unit}`).join('・');
       const details = document.createElement('details');
       details.open = pieceGroupOpen;  // 記録が届いて描き直しても、開いたままにする
@@ -378,7 +379,7 @@
 
     function todoRow(todo) {
       const text = todo.parts
-        ? { title: `${todo.condition} の試験片`, sub: todo.parts.map(part => ({ "piece-detail": `加工 残り${part.count}件`, "piece-koguchi": `木口 残り${part.count}体`, "piece-weight": `重量 残り${part.count}体`, "piece-size": `寸法 残り${part.count}体`, "piece-dry": `全乾 残り${part.count}体` })[part.kind]).join('・') }
+        ? { title: `${todo.condition} の試験片`, sub: todo.parts.map(part => ({ "piece-detail": `加工 残り${part.count}件`, "piece-koguchi": `木口 残り${part.count}体`, "piece-weight": `重量 残り${part.count}体`, "piece-size": `寸法 残り${part.count}体`, "piece-dry": `全乾 残り${part.count}体`, "piece-test": `試験 残り${part.count}体` })[part.kind]).join('・') }
         : todoText(todo);
       const [label, href] = todoLink(todo);
       const row = document.createElement('div');

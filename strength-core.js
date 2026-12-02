@@ -22,9 +22,32 @@
   const needsWeight = test => test in SIZE_ITEMS;
   // 重量・寸法は試験ごとに分けて入力・確認する（2026-12-02 矢野さん）。並びは矢野さんの挙げた順
   const TESTS = ["支圧", "ブロックせん断", "縦圧縮", "含水率"];
-  const measureTargets = (stage, test) => stage === "weight" ? needsWeight(test) : sizeItems(test).length > 0;
-  const isMeasured = (piece, stage, latest) => stage !== "size" ? latest.has(keyOf(piece.id, stage))
-    : sizeItems(piece.test).every(item => latest.has(keyOf(piece.id, "size", item)));
+  // 試験（2026-12-02 矢野さん）：試験日（あれば試験済み）・破壊形態・ブロックせん断は木部破断率。含水率は試験しない
+  // 破壊形態の選択肢：支圧は計画書どおり。縦圧縮・ブロックせん断は私の案を矢野さんが採用
+  const FAILURE_MODES = {
+    "支圧": ["めり込み", "割裂", "その他"],
+    "縦圧縮": ["座屈（しわ）", "せん断すべり", "割裂", "その他"],
+    "ブロックせん断": ["接着層", "木部", "混合", "その他"],
+  };
+  const testItems = test => !FAILURE_MODES[test] ? [] : test === "ブロックせん断" ? ["date", "mode", "woodfailure"] : ["date", "mode"];
+  const isTested = (piece, latest) => latest.has(keyOf(piece.id, "test", "date"));
+  const measureTargets = (stage, test) => stage === "weight" ? needsWeight(test) : stage === "test" ? testItems(test).length > 0 : sizeItems(test).length > 0;
+  const itemsFor = (stage, test) => stage === "size" ? sizeItems(test) : stage === "test" ? testItems(test) : [""];
+  const isMeasured = (piece, stage, latest) => itemsFor(stage, piece.test).every(item => latest.has(keyOf(piece.id, stage, item)));
+
+  function checkWoodFailure(text) {
+    const value = /^\d+(\.\d+)?$/.test(String(text).trim()) ? Number(text) : NaN;
+    return value >= 0 && value <= 100 ? { level: "ok", value } : { level: "invalid", message: "木部破断率は 0〜100 の数で入れてください" };
+  }
+
+  // 試験日は "YYYY-MM-DD"（日本の日付）。先の日付は打ち間違いとみなす
+  function checkTestDate(text, today) {
+    const parts = String(text).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const date = parts && new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+    if (!date || date.getMonth() !== Number(parts[2]) - 1) return "試験日を入れてください";
+    const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    return date > end ? "試験日が先の日付です" : "";
+  }
   function measureByTest(pieces, stage, latest) {
     return TESTS.map(test => {
       const list = pieces.filter(piece => piece.test === test && measureTargets(stage, test));
@@ -89,7 +112,7 @@
     return Boolean(parts) && new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) <= today;
   }
 
-  const STAGES = ["recovery", "crack", "shopbot", "detail", "koguchi", "weight", "size", "dry"];
+  const STAGES = ["recovery", "crack", "shopbot", "detail", "koguchi", "weight", "size", "dry", "test"];
 
   // 工程ごとの done／total と、ready（前の工程が済んでいて、今できる数）。next は ready がある最初の工程。
   // 条件の中でパネルの進み具合が違っても、先に進んだパネルの作業が隠れないようにするため。
@@ -121,6 +144,8 @@
       // 全乾：乾燥中の重量（dry）は何回でも記録でき、「全乾にする」（drydone）で済になる
       dry: stage(pieces.filter(piece => piece.test === "含水率"), piece => latest.has(keyOf(piece.id, "drydone")),
         piece => latest.has(keyOf(piece.id, "weight"))),
+      // 試験済みでも、破壊形態などがそろうまでは済にしない（残りとして出し続ける）
+      test: stage(pieces.filter(piece => measureTargets("test", piece.test)), piece => isMeasured(piece, "test", latest), onFinishedPanel),
     };
     progress.next = STAGES.find(name => progress[name].ready > 0) || null;
     progress.complete = STAGES.every(name => progress[name].done === progress[name].total);
@@ -216,5 +241,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, TESTS, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, TESTS, FAILURE_MODES, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });

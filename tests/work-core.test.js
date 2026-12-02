@@ -61,7 +61,7 @@ test('割れ写真を読めていない間は、ShopBotも促さない', () => {
 });
 
 test('全部済んだら complete', () => {
-  const log = [...cut('A'), ...cut('B'), ...PIECES.flatMap(p => [entry(p.id, 'weight', '', '300'), ...['width', 'thickness', 'length'].map(item => entry(p.id, 'size', item, '90'))])];
+  const log = [...cut('A'), ...cut('B'), ...PIECES.flatMap(p => [entry(p.id, 'weight', '', '300'), entry(p.id, 'test', 'date', '2026-12-01'), entry(p.id, 'test', 'mode', 'めり込み'), ...['width', 'thickness', 'length'].map(item => entry(p.id, 'size', item, '90'))])];
   assert.equal(at({ log, shot: PIECES.map(p => p.id) }).complete, true);
   assert.equal(at({ log, shot: ['A-S1'] }).complete, false);
   assert.equal(at({ log, shot: null }).complete, false);

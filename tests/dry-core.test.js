@@ -14,8 +14,8 @@ test('含水率は寸法を測らない', () => {
   assert.equal(progress([]).size.total, 0);
 });
 
-test('全乾は最後の工程。乾燥前の重量を測ったら今できることになり、「全乾にする」で済', () => {
-  assert.equal(core.STAGES.at(-1), 'dry');
+test('全乾は試験の前の工程。乾燥前の重量を測ったら今できることになり、「全乾にする」で済', () => {
+  assert.equal(core.STAGES.at(-2), 'dry');
   assert.deepEqual([progress([]).dry.total, progress([]).dry.ready, progress([]).next], [1, 0, 'weight']);
   const weighed = [entry('weight', '220', '09T01:00')];
   assert.deepEqual([progress(weighed).dry.ready, progress(weighed).next], [1, 'dry']);

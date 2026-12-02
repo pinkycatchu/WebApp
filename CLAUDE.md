@@ -82,8 +82,9 @@ python -m http.server 8000
 
 **写真の裏送信（`photo-queue.js`、2026-11-30）**: 「作業」からの撮影は、続けて撮る → 一覧で確認 → 端末（IndexedDB）に残す → 裏で1枚ずつ送る。送る前に印（`attemptedAt`）を付け、応答が失われたものは、60秒以上おいて写真の一覧を確かめてから送り直す（GASは同じ名前でも二重に保存するため）。木口は、GASの対応を確かめてから送る。撮影ページを直接開いたとき（撮り直し用）は、今までどおりその場で送る。画面の確認などで本物へ送りたくないときは`sessionStorage['photo_queue_pause']`を入れる。
 
-**強度試験の記録（`strength.html`、2026-11-30）**: 条件ごとに 回収 → 割れ撮影 → ShopBot加工 → 詳細な加工 → 木口撮影 → 重量 → 寸法 → 全乾（含水率） を記録する。重量・寸法は1体1画面の片手入力。設計は`docs/superpowers/specs/2026-11-30-strength-input-design.md`。
+**強度試験の記録（`strength.html`、2026-11-30）**: 条件ごとに 回収 → 割れ撮影 → ShopBot加工 → 詳細な加工 → 木口撮影 → 重量 → 寸法 → 全乾（含水率） → 試験 を記録する。重量・寸法は1体1画面の片手入力。設計は`docs/superpowers/specs/2026-11-30-strength-input-design.md`。
 - 重量・寸法は試験ごと（支圧・ブロックせん断・縦圧縮・含水率）に進み具合を出し、試験ごとに続けて入力する（パネルをまたぐ。2026-12-02 矢野さん。`measureByTest`）。重量はブロックせん断も測る（同日）。xlsxのブロックせん断に`重量_g`列がない間は、取り込みスクリプトは取り込まずに知らせる（`OPTIONAL_COLUMNS`）。
+- 工程9「試験」（2026-12-02 矢野さん）：`stage`が`test`、`item`が`date`（試験日 "YYYY-MM-DD"。あれば試験済み）・`mode`（破壊形態。「その他」の内容は備考）・`woodfailure`（ブロックせん断の木部破断率 0〜100%）。そろって済。含水率は試験しない。破壊形態の選択肢は`strength-core.js`の`FAILURE_MODES`（支圧は計画書どおり、縦圧縮・ブロックせん断は私の案を矢野さんが採用）。前に試験したものは「まとめて試験済み」で試験日だけ付けられる。支圧は木口の写真がなければ確認を出す。白塗り日は記録しない（同日 矢野さん）。取り込みは試験日・破壊形態（その他は「その他（内容）」）・木部破断率_%。
 - 記録はスプレッドシートの`Strength_Log`（`entry_id, recorded_at, target_id, stage, item, value, note`）に**追記だけ**する。同じ項目は`recorded_at`が新しい行が正、空の値は取り消し。今の状態は`strength-core.js`が記録の全体から計算する（テストは`node --test "tests/*.test.js"`、画面の通し確認は`tests/browser-strength.js`）。
 - 回収は`Specimens`の`status`、割れ撮影は写真のファイル名（なぞった後の5面）から自動で済になり、`Strength_Log`には書かない。ShopBot加工の記録があるパネルは、どちらも済とみなす。
 - GASはPOST `strength_log`（`entries`をまとめて送る。同じ`entry_id`は二重に書かない）とGET `get_strength_log`。送信待ちは`localStorage['strength_queue']`で、`form.html`の`pending_submissions`とは別。

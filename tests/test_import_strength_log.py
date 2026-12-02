@@ -24,9 +24,9 @@ def entry(target: str, stage: str, item: str = "", value: str = "1", at: str = "
 
 def make_workbook(path: Path, values: dict[tuple[str, str], object] | None = None, shear_weight: bool = True) -> None:
     columns = {
-        "支圧": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "メモ"],
-        "縦圧縮": ["試験片ID", "暴露試験体ID", "条件", "加工日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g"],
-        "ブロックせん断": ["試験片ID", "暴露試験体ID", "条件", "加工日", "せん断面_幅_mm", "せん断面_長さ_mm", "重量_g"],
+        "支圧": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "メモ", "破壊形態"],
+        "縦圧縮": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "破壊形態"],
+        "ブロックせん断": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "せん断面_幅_mm", "せん断面_長さ_mm", "重量_g", "木部破断率_%", "破壊形態"],
         "含水率": ["試験片ID", "暴露試験体ID", "条件", "加工日", "測定日", "重量_g", "全乾日", "全乾重量_g", "含水率_%"],
     }
     if not shear_weight:
@@ -177,6 +177,26 @@ class ImportTest(unittest.TestCase):
         plan = importer.make_plan(log, load_workbook(self.path))
         self.assertEqual((self.cells(plan.fill), len(plan.problems)), ([("支圧", "A-S1", "重量_g", 300.0)], 1))
         self.assertIn("重量_g", plan.problems[0])
+
+    def test_試験日と破壊形態と木部破断率が入る(self) -> None:
+        log = [entry("A-S1", "test", "date", "2026-11-18"), entry("A-S1", "test", "mode", "めり込み"),
+               entry("A-C1-U", "test", "date", "2026-12-02"), {**entry("A-C1-U", "test", "mode", "その他"), "note": "端部の圧壊"},
+               entry("A-B1-U", "test", "date", "2026-12-02"), entry("A-B1-U", "test", "mode", "接着層"), entry("A-B1-U", "test", "woodfailure", "0")]
+        self.assertEqual(sorted(self.cells(self.plan(log).fill)), sorted([
+            ("支圧", "A-S1", "試験日", dt.date(2026, 11, 18)), ("支圧", "A-S1", "破壊形態", "めり込み"),
+            ("縦圧縮", "A-C1-U", "試験日", dt.date(2026, 12, 2)), ("縦圧縮", "A-C1-U", "破壊形態", "その他（端部の圧壊）"),
+            ("ブロックせん断", "A-B1-U", "試験日", dt.date(2026, 12, 2)), ("ブロックせん断", "A-B1-U", "破壊形態", "接着層"),
+            ("ブロックせん断", "A-B1-U", "木部破断率_%", 0.0)]))
+
+    def test_手で入れた破壊形態と同じなら何もせず_違えば知らせる(self) -> None:
+        log = [entry("A-S1", "test", "mode", "割裂"), entry("A-S2", "test", "mode", "めり込み")]
+        plan = self.plan(log, {("A-S1", "破壊形態"): "割裂", ("A-S2", "破壊形態"): "割裂"})
+        self.assertEqual((plan.fill, self.cells(plan.conflict)), ([], [("支圧", "A-S2", "破壊形態", "めり込み")]))
+
+    def test_読めない試験日や木部破断率は知らせる(self) -> None:
+        log = [entry("A-S1", "test", "date", "2026/11/18"), entry("A-B1-U", "test", "woodfailure", "120")]
+        plan = self.plan(log)
+        self.assertEqual((plan.fill, len(plan.problems)), ([], 2))
 
     def test_試験片IDの重複や列の不足は中止(self) -> None:
         make_workbook(self.path)

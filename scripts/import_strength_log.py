@@ -48,10 +48,13 @@ CUT_BEFORE_APP = {"NE-CLT", "NE-CLT（追加）", "NE-GLT", "CS-CLT-03", "CS-CLT
 LOG_COLUMNS = {"entry_id", "recorded_at", "target_id", "stage", "item", "value", "note"}
 # シートごとの、記録（工程, 項目）→ 列 と、加工日に使う詳細な加工の項目
 SIZES = {("size", "width"): "幅_mm", ("size", "thickness"): "厚さ_mm", ("size", "length"): "長さ_mm"}
+# 試験（2026-12-02）：試験日・破壊形態。ブロックせん断は木部破断率も
+TESTED = {("test", "date"): "試験日", ("test", "mode"): "破壊形態"}
 SHEETS: dict[str, tuple[dict[tuple[str, str], str], str]] = {
-    "支圧": ({("weight", ""): "重量_g", **SIZES}, "tab"),
-    "縦圧縮": ({("weight", ""): "重量_g", **SIZES}, "compression"),
-    "ブロックせん断": ({("weight", ""): "重量_g", ("size", "width"): "せん断面_幅_mm", ("size", "length"): "せん断面_長さ_mm"}, "shear"),
+    "支圧": ({("weight", ""): "重量_g", **SIZES, **TESTED}, "tab"),
+    "縦圧縮": ({("weight", ""): "重量_g", **SIZES, **TESTED}, "compression"),
+    "ブロックせん断": ({("weight", ""): "重量_g", ("size", "width"): "せん断面_幅_mm", ("size", "length"): "せん断面_長さ_mm",
+                  **TESTED, ("test", "woodfailure"): "木部破断率_%"}, "shear"),
     "含水率": ({("weight", ""): "重量_g"}, "moisture"),
 }
 # ブロックせん断の重量は2026-12-02に測ることにした。xlsxに列が足されるまでは、取り込まずに知らせる
@@ -123,6 +126,8 @@ def is_blank(value: object) -> bool:
 
 
 def is_same(current: object, value: object) -> bool:
+    if isinstance(value, str):
+        return isinstance(current, str) and current.strip() == value
     if isinstance(value, dt.date):
         return (current.date() if isinstance(current, dt.datetime) else current) == value
     return isinstance(current, (int, float)) and not isinstance(current, bool) and math.isclose(current, value, abs_tol=1e-9)
@@ -134,6 +139,27 @@ def to_number(text: str) -> float | None:
     except ValueError:
         return None
     return value if math.isfinite(value) and value > 0 else None
+
+
+def to_value(stage: str, item: str, entry: dict) -> object | None:
+    """記録の値を、xlsx に書く値にする。読めないものは None。"""
+    text = str(entry["value"]).strip()
+    if (stage, item) == ("test", "date"):
+        try:
+            return dt.date.fromisoformat(text) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else None
+        except ValueError:
+            return None
+    if (stage, item) == ("test", "mode"):
+        # 「その他」の内容はアプリが備考に残す
+        note = str(entry.get("note") or "").strip()
+        return (f"その他（{note}）" if text == "その他" and note else text) or None
+    if (stage, item) == ("test", "woodfailure"):
+        try:
+            value = float(text)
+        except ValueError:
+            return None
+        return value if math.isfinite(value) and 0 <= value <= 100 else None
+    return to_number(text)
 
 
 def read_columns(book: Workbook) -> dict[str, dict[str, int]]:
@@ -183,9 +209,9 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
                     if any(entry["value"] != "" for entry in entries):
                         no_column[(name, column)] = no_column.get((name, column), 0) + 1
                     continue
-                values = [to_number(entry["value"]) for entry in entries]
+                values = [None if entry["value"] == "" else to_value(stage, item, entry) for entry in entries]
                 if entries and entries[-1]["value"] != "" and values[-1] is None:
-                    plan.problems.append(f"{piece} の {column}：数値として読めない値「{entries[-1]['value']}」")
+                    plan.problems.append(f"{piece} の {column}：読めない値「{entries[-1]['value']}」")
                     continue
                 conflicts = len(plan.conflict)
                 add_change(plan, name, row, piece, column, sheet.cell(row, columns[name][column]).value, values)

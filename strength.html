@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261202a"></script>
-  <script src="photo-queue.js?v=20261202a"></script>
-  <script src="dimension-guide.js?v=20261202a"></script>
+  <script src="strength-core.js?v=20261202b"></script>
+  <script src="photo-queue.js?v=20261202b"></script>
+  <script src="dimension-guide.js?v=20261202b"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261202a"></script>
+  <script src="header.js?v=20261202b"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -73,6 +73,26 @@
       <p class="text-sm text-stone-600 mb-4">チェックしたパネルを「ShopBot加工」と「タブ取り」まで済にします（加工した日は「不明」として残ります）。重量が記録されているパネルには、初めからチェックが入っています。</p>
       <div id="bulk-list" class="space-y-2 mb-4"></div>
       <button type="button" onclick="submitBulk()" class="w-full rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 text-sm font-semibold hover:bg-[#3398e1]">チェックしたパネルを済にする</button>
+    </section>
+
+    <!-- 試験の記録（1つの試験の試験片を並べる） -->
+    <section id="view-test" class="hidden">
+      <button type="button" onclick="closeTestView()" class="text-sm text-[#3398e1] font-semibold mb-2">← 工程に戻る</button>
+      <h2 id="test-title" class="font-display text-2xl text-stone-950 mb-3"></h2>
+      <label class="flex items-center gap-3 bg-white rounded-[10px] border border-stone-200 px-4 py-3 mb-2">
+        <span class="text-sm font-semibold text-stone-700">試験日</span>
+        <input type="date" id="test-day" onchange="renderTestList()" class="flex-1 rounded-[6px] border border-stone-300 px-3 py-2 text-base">
+      </label>
+      <p id="test-hint" class="text-xs text-stone-500 mb-3"></p>
+      <div id="test-list" class="space-y-3 mb-4"></div>
+      <div id="test-bulk-bar" class="hidden sticky bottom-20 bg-white rounded-[10px] border border-[#3398e1] shadow-[0_12px_45px_rgba(17,12,46,0.12)] p-3 mb-3">
+        <p id="test-bulk-text" class="text-sm font-semibold mb-2"></p>
+        <div class="flex gap-2">
+          <button type="button" onclick="submitTestBulk()" class="flex-1 rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-2.5 text-sm font-semibold">試験済みにする</button>
+          <button type="button" onclick="toggleTestBulk()" class="rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold">やめる</button>
+        </div>
+      </div>
+      <button type="button" id="test-bulk-toggle" onclick="toggleTestBulk()" class="w-full rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-semibold hover:bg-stone-50">選んでまとめて試験済みにする（試験日だけ）</button>
     </section>
   </main>
 
@@ -109,6 +129,34 @@
     </div>
   </div>
 
+  <!-- 1体の試験の記録 -->
+  <div id="test-form" class="hidden fixed inset-0 z-[58] bg-stone-950/60 flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg max-h-[92%] overflow-y-auto rounded-t-[16px] sm:rounded-[16px] p-4">
+      <div class="flex justify-between items-start mb-3">
+        <div><h3 id="tf-title" class="font-display text-2xl text-stone-950"></h3><p id="tf-sub" class="text-xs text-stone-500"></p></div>
+        <button type="button" onclick="closeTestForm()" class="text-sm font-semibold text-stone-600 px-3 py-2">閉じる</button>
+      </div>
+      <label class="flex items-center gap-3 mb-4">
+        <span class="text-sm font-semibold text-stone-700 w-20">試験日</span>
+        <input type="date" id="tf-date" class="flex-1 rounded-[6px] border border-stone-300 px-3 py-2 text-base">
+      </label>
+      <p class="text-sm font-semibold text-stone-700 mb-2">破壊形態</p>
+      <div id="tf-modes" class="grid grid-cols-2 gap-2 mb-3"></div>
+      <input type="text" id="tf-other" placeholder="その他の内容（例：タブがはがれた）" class="hidden w-full rounded-[6px] border border-stone-300 px-3 py-2 text-base mb-3">
+      <label id="tf-wood-row" class="hidden flex items-center gap-3 mb-3">
+        <span class="text-sm font-semibold text-stone-700 w-20">木部破断率</span>
+        <input type="text" inputmode="decimal" id="tf-wood" class="w-28 rounded-[6px] border border-stone-300 px-3 py-2 text-base text-right">
+        <span class="text-stone-500">%</span>
+      </label>
+      <p id="tf-note" class="text-xs text-stone-500 mb-3"></p>
+      <div class="flex gap-2">
+        <button type="button" onclick="saveTestForm(true)" class="flex-1 rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 font-semibold">保存して次へ</button>
+        <button type="button" onclick="saveTestForm(false)" class="rounded-full border border-stone-300 bg-white px-5 py-3 font-semibold">保存</button>
+      </div>
+      <button type="button" onclick="cancelTest()" id="tf-cancel" class="hidden w-full mt-3 text-sm font-semibold text-red-700 py-2">この試験片の試験の記録を取り消す</button>
+    </div>
+  </div>
+
   <!-- 番号を選ぶ -->
   <div id="chooser" class="hidden fixed inset-0 z-[58] bg-stone-950/60 flex items-end sm:items-center justify-center">
     <div class="bg-white w-full max-w-2xl max-h-[85%] overflow-y-auto rounded-t-[16px] sm:rounded-[16px] p-4">
@@ -127,9 +175,9 @@
     const CACHE_KEY = 'strength_log_cache';
     const HAND_KEY = 'strength_hand';
     const STAGES = Core.STAGES;
-    const STAGE_LABELS = { recovery: "回収", crack: "割れ撮影", shopbot: "ShopBot加工", detail: "詳細な加工", koguchi: "木口撮影", weight: "重量", size: "寸法", dry: "全乾（含水率）", cutweight: "加工前の重量" };
+    const STAGE_LABELS = { recovery: "回収", crack: "割れ撮影", shopbot: "ShopBot加工", detail: "詳細な加工", koguchi: "木口撮影", weight: "重量", size: "寸法", dry: "全乾（含水率）", test: "試験", cutweight: "加工前の重量" };
     // 条件の一覧は1行に並べるので短くする
-    const SHORT_LABELS = { recovery: "回収", crack: "割れ", shopbot: "加工", detail: "詳細", koguchi: "木口", weight: "重量", size: "寸法", dry: "全乾" };
+    const SHORT_LABELS = { recovery: "回収", crack: "割れ", shopbot: "加工", detail: "詳細", koguchi: "木口", weight: "重量", size: "寸法", dry: "全乾", test: "試験" };
     const DETAIL_LABELS = { tab: "タブ取り", compression: "縦圧縮の切り出し", shear: "ブロックせん断の切り出し", moisture: "含水率の切り出し" };
     const ITEM_LABELS = { width: "幅", thickness: "厚さ", length: "長さ" };
     const PENDING_KEY = 'pending_submissions';   // 移動・重量（form.html と共通の送信待ち）
@@ -398,14 +446,15 @@
     function piecesOfPanel(panel) { return pieces.filter(piece => piece.panel === panel); }
 
     function showView(id) {
-      ['view-conditions', 'view-stages', 'view-bulk'].forEach(view => document.getElementById(view).classList.toggle('hidden', view !== id));
+      ['view-conditions', 'view-stages', 'view-bulk', 'view-test'].forEach(view => document.getElementById(view).classList.toggle('hidden', view !== id));
       window.scrollTo(0, 0);
     }
 
-    function showConditions() { currentCondition = ""; conditionFilter = null; requestedStage = ""; showView('view-conditions'); render(); }
+    function showConditions() { testView = ""; testBulk = null; currentCondition = ""; conditionFilter = null; requestedStage = ""; showView('view-conditions'); render(); }
 
     function render() {
       renderSync();
+      if (testView) { renderTestList(); return; }
       if (currentCondition) renderStages();
       else renderConditions();
     }
@@ -481,14 +530,14 @@
         head.innerHTML = `
           <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${finished ? "bg-emerald-100 text-emerald-700" : stage === progress.next ? "bg-[#3ba6f1] text-white" : "bg-stone-100 text-stone-500"}">${finished ? "✓" : STAGES.indexOf(stage) + 1}</span>
           <span class="flex-1 font-semibold text-stone-950">${STAGE_LABELS[stage]}</span>
-          <span class="text-sm text-stone-500">${unknown ? (backgroundFailed ? "確認できません" : "確認中…") : `${done}/${total}`}${unknown ? "" : ["koguchi", "weight", "size", "dry"].includes(stage) ? "体" : stage === "detail" ? "" : "枚"}</span>`;
+          <span class="text-sm text-stone-500">${unknown ? (backgroundFailed ? "確認できません" : "確認中…") : `${done}/${total}`}${unknown ? "" : ["koguchi", "weight", "size", "dry", "test"].includes(stage) ? "体" : stage === "detail" ? "" : "枚"}</span>`;
         head.setAttribute('aria-expanded', String(openStage === stage));
         head.addEventListener('click', () => { openStage = openStage === stage ? "" : stage; stageChosen = true; renderStages(); });
         card.appendChild(head);
         if (openStage === stage) {
           const body = document.createElement('div');
           body.className = "px-4 pb-4";
-          ({ recovery: renderRecovery, crack: renderCrack, shopbot: renderShopbot, detail: renderDetail, koguchi: renderKoguchi, weight: renderMeasure, size: renderMeasure, dry: renderDry })[stage](body, stage);
+          ({ recovery: renderRecovery, crack: renderCrack, shopbot: renderShopbot, detail: renderDetail, koguchi: renderKoguchi, weight: renderMeasure, size: renderMeasure, dry: renderDry, test: renderTest })[stage](body, stage);
           card.appendChild(body);
         }
         list.appendChild(card);
@@ -904,6 +953,186 @@
       if (!(await requireInput())) return;
       if (!(await window.showConfirm(`${piece.id} の全乾を取り消しますか？\n\n量った重量は残ります。`))) return;
       if (await record([makeEntry(piece.id, "drydone", "", "")])) render();
+    }
+
+    // ---------- 試験（試験日・破壊形態・木部破断率） ----------
+    // 試験日があれば「試験済み」。破壊形態（ブロックせん断は木部破断率も）がそろって済になる
+    let testView = "";        // 開いている試験の種類
+    let testBulk = null;      // まとめて試験済みにするときに選んだ試験片の id
+    let testForm = null;      // { piece, mode }
+    const pad2 = number => String(number).padStart(2, "0");
+    function todayText() { const date = new Date(); return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`; }
+    function testValue(piece, item) { return latest.get(Core.keyOf(piece.id, "test", item)) || null; }
+    // 支圧の木口は試験の前に撮る。写真の一覧を読めていないときは言わない
+    function koguchiMissing(piece) { return piece.test === "支圧" && koguchiNames !== null && !Core.koguchiShot(koguchiNames).has(piece.id); }
+    function slashDate(text) { return String(text).replace(/-/g, "/"); }
+
+    function renderTest(body) {
+      body.className += " space-y-3";
+      const conditionPieces = pieces.filter(piece => piece.condition === currentCondition);
+      Core.measureByTest(conditionPieces, "test", latest).forEach(({ test, done, total }) => {
+        const tested = targetsFor("test", test).filter(piece => Core.isTested(piece, latest)).length;
+        const box = document.createElement('div');
+        box.className = "rounded-[10px] border p-3 " + (done === total ? "bg-emerald-50 border-emerald-200" : "border-stone-200");
+        box.dataset.test = test;
+        box.innerHTML = `
+          <div class="flex justify-between items-baseline mb-1.5">
+            <span class="font-semibold text-stone-950">${test}</span>
+            <span class="text-sm ${done === total ? "text-emerald-700 font-semibold" : "text-stone-500"}">${done === total ? "✓ " : ""}${done}/${total}体</span>
+          </div>
+          ${bar(done, total)}
+          <p class="text-xs text-stone-500 mt-2">試験済み ${tested}体${tested > done ? `（うち${tested - done}体は破壊形態${test === "ブロックせん断" ? "・木部破断率" : ""}がまだ）` : ""}</p>`;
+        const open = document.createElement('button');
+        open.type = "button";
+        open.className = "w-full mt-3 rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-2.5 font-semibold hover:bg-[#3398e1]";
+        open.textContent = "試験を記録する";
+        open.addEventListener('click', () => openTestView(test));
+        box.appendChild(open);
+        body.appendChild(box);
+      });
+    }
+
+    function openTestView(test) {
+      testView = test;
+      testBulk = null;
+      document.getElementById('test-day').value = todayText();
+      showView('view-test');
+      renderTestList();
+    }
+
+    function closeTestView() {
+      testView = "";
+      testBulk = null;
+      showView('view-stages');
+      render();
+    }
+
+    function renderTestList() {
+      if (!testView) return;
+      const targets = targetsFor("test", testView);
+      const done = targets.filter(piece => Core.isMeasured(piece, "test", latest)).length;
+      document.getElementById('test-title').textContent = `${currentCondition}　${testView}（${done}/${targets.length}体）`;
+      const list = document.getElementById('test-list');
+      list.innerHTML = "";
+      [...new Set(targets.map(piece => piece.panel))].forEach(panel => {
+        const box = document.createElement('div');
+        box.className = "bg-white rounded-[10px] border border-stone-200 p-3";
+        box.innerHTML = `<p class="font-semibold mb-2">${panel} <span class="text-xs font-normal text-stone-500">${latest.has(Core.keyOf(panel, "shopbot")) ? "" : "（加工の記録なし）"}</span></p>`;
+        const grid = document.createElement('div');
+        grid.className = "grid grid-cols-4 gap-2";
+        targets.filter(piece => piece.panel === panel).forEach(piece => {
+          const complete = Core.isMeasured(piece, "test", latest), tested = Core.isTested(piece, latest);
+          const chosen = Boolean(testBulk) && testBulk.has(piece.id);
+          const button = document.createElement('button');
+          button.type = "button";
+          button.dataset.piece = piece.id;
+          button.className = "rounded-[10px] border py-2 font-semibold leading-tight " + (chosen ? "bg-[#c1e1f7] border-[#3398e1]"
+            : complete ? "bg-emerald-50 border-emerald-200 text-emerald-800" : tested ? "bg-white border-[#3398e1] text-stone-800" : "bg-white border-stone-300 text-stone-800");
+          const state = tested ? slashDate(testValue(piece, "date").value).slice(5) + (complete ? "" : " 形態まだ") : chosen ? "選択中" : "未試験";
+          button.innerHTML = `${complete ? "✓ " : ""}${piece.label}<span class="block text-[10px] font-normal ${tested ? "" : "text-stone-400"}">${state}</span>`;
+          button.disabled = Boolean(testBulk) && tested;
+          if (button.disabled) button.className += " opacity-40";
+          button.addEventListener('click', () => testBulk ? toggleTestPick(piece) : openTestForm(piece));
+          grid.appendChild(button);
+        });
+        box.appendChild(grid);
+        list.appendChild(box);
+      });
+      document.getElementById('test-bulk-bar').classList.toggle('hidden', !testBulk);
+      document.getElementById('test-bulk-toggle').classList.toggle('hidden', Boolean(testBulk));
+      document.getElementById('test-hint').textContent = testBulk ? "試験済みにする試験片を押して選んでください（試験済みのものは選べません）。破壊形態は後で入れます。"
+        : "試験片を押すと、破壊形態などを入れます。新しく記録するものは上の試験日になります。";
+      if (testBulk) document.getElementById('test-bulk-text').textContent = `選んだ${testBulk.size}体を、${slashDate(document.getElementById('test-day').value || "（試験日なし）")} に試験済みにします`;
+    }
+
+    function toggleTestBulk() { testBulk = testBulk ? null : new Set(); renderTestList(); }
+    function toggleTestPick(piece) { if (testBulk.has(piece.id)) testBulk.delete(piece.id); else testBulk.add(piece.id); renderTestList(); }
+
+    async function submitTestBulk() {
+      if (!(await requireInput())) return;
+      const day = document.getElementById('test-day').value;
+      const problem = Core.checkTestDate(day, new Date());
+      if (problem) { await window.showAlert(problem + "。"); return; }
+      const chosen = pieces.filter(piece => testBulk.has(piece.id));
+      if (!chosen.length) { await window.showAlert("試験片を選んでください。"); return; }
+      const noKoguchi = chosen.filter(koguchiMissing).map(piece => piece.id);
+      if (!(await window.showConfirm(`${chosen.length}体を ${slashDate(day)} に試験済みにします。\n\n${chosen.map(piece => piece.id).join('\n')}${noKoguchi.length ? `\n\n⚠️ 木口の写真がまだです：\n${noKoguchi.join('\n')}` : ""}`))) return;
+      if (await record(chosen.map(piece => makeEntry(piece.id, "test", "date", day)))) { testBulk = null; renderTestList(); }
+    }
+
+    function openTestForm(piece) {
+      const mode = testValue(piece, "mode"), wood = testValue(piece, "woodfailure"), date = testValue(piece, "date");
+      testForm = { piece, mode: mode ? mode.value : "" };
+      document.getElementById('tf-title').textContent = piece.id;
+      document.getElementById('tf-sub').textContent = [piece.test, piece.test === "支圧" ? (piece.group === "S" ? "強軸" : "弱軸") : piece.group, piece.position, piece.dic ? "DIC" : ""].filter(Boolean).join("・");
+      document.getElementById('tf-date').value = date ? date.value : document.getElementById('test-day').value || todayText();
+      document.getElementById('tf-other').value = mode && mode.value === "その他" ? mode.note : "";
+      document.getElementById('tf-wood-row').classList.toggle('hidden', !Core.testItems(piece.test).includes("woodfailure"));
+      document.getElementById('tf-wood').value = wood ? wood.value : "";
+      const notes = [];
+      if (koguchiMissing(piece)) notes.push("⚠️ 木口の写真がまだです（試験の前に撮る）");
+      if (!latest.has(Core.keyOf(piece.id, "weight"))) notes.push("重量がまだです");
+      if (!Core.isMeasured(piece, "size", latest)) notes.push("寸法がまだです");
+      document.getElementById('tf-note').textContent = notes.join("・");
+      document.getElementById('tf-cancel').classList.toggle('hidden', !Core.testItems(piece.test).some(item => testValue(piece, item)));
+      renderModes();
+      document.getElementById('test-form').classList.remove('hidden');
+    }
+
+    function renderModes() {
+      const box = document.getElementById('tf-modes');
+      box.innerHTML = "";
+      Core.FAILURE_MODES[testForm.piece.test].forEach(mode => {
+        const active = testForm.mode === mode;
+        const button = document.createElement('button');
+        button.type = "button";
+        button.className = "rounded-[10px] border py-3 font-semibold " + (active ? "bg-[#3ba6f1] border-[#3398e1] text-white" : "bg-white border-stone-300 text-stone-800");
+        button.textContent = mode;
+        button.addEventListener('click', () => { testForm.mode = active ? "" : mode; renderModes(); });
+        box.appendChild(button);
+      });
+      document.getElementById('tf-other').classList.toggle('hidden', testForm.mode !== "その他");
+    }
+
+    function closeTestForm() { testForm = null; document.getElementById('test-form').classList.add('hidden'); renderTestList(); }
+
+    async function saveTestForm(goNext) {
+      if (!(await requireInput())) return;
+      const { piece } = testForm;
+      const day = document.getElementById('tf-date').value;
+      const problem = Core.checkTestDate(day, new Date());
+      if (problem) { await window.showAlert(problem + "。"); return; }
+      const woodText = document.getElementById('tf-wood').value.trim();
+      const hasWood = Core.testItems(piece.test).includes("woodfailure");
+      if (hasWood && woodText) {
+        const check = Core.checkWoodFailure(woodText);
+        if (check.level !== "ok") { await window.showAlert(check.message + "。"); return; }
+      }
+      if (!Core.isTested(piece, latest) && koguchiMissing(piece) &&
+        !(await window.showConfirm(`⚠️ ${piece.id} の木口の写真がまだです。\n\n試験すると撮れなくなります（反対側の面で撮れることもあります）。このまま試験済みにしますか？`))) return;
+      const other = testForm.mode === "その他" ? document.getElementById('tf-other').value.trim() : "";
+      const changed = (item, value, note = "") => { const entry = testValue(piece, item); return !entry || entry.value !== value || (entry.note || "") !== note; };
+      const entries = [];
+      if (changed("date", day)) entries.push(makeEntry(piece.id, "test", "date", day));
+      // その他の内容は、破壊形態の記録の備考に残す
+      if (testForm.mode && changed("mode", testForm.mode, other)) entries.push(makeEntry(piece.id, "test", "mode", testForm.mode, other));
+      if (hasWood && woodText && changed("woodfailure", String(Number(woodText)))) entries.push(makeEntry(piece.id, "test", "woodfailure", String(Number(woodText))));
+      if (entries.length && !(await record(entries))) return;
+      if (!goNext) { closeTestForm(); return; }
+      // 次は、並びでこの後にある、まだ済でない試験片
+      const targets = targetsFor("test", testView);
+      const index = targets.findIndex(target => target.id === piece.id);
+      const next = [...targets.slice(index + 1), ...targets.slice(0, index)].find(target => !Core.isMeasured(target, "test", latest));
+      if (next) openTestForm(next);
+      else { closeTestForm(); await window.showAlert(`✅ ${currentCondition} の${testView}は、すべて記録しました。`); }
+    }
+
+    async function cancelTest() {
+      if (!(await requireInput())) return;
+      const { piece } = testForm;
+      if (!(await window.showConfirm(`${piece.id} の試験の記録（試験日・破壊形態${piece.test === "ブロックせん断" ? "・木部破断率" : ""}）を取り消しますか？`))) return;
+      const items = Core.testItems(piece.test).filter(item => testValue(piece, item));
+      if (await record(items.map(item => makeEntry(piece.id, "test", item, "")))) closeTestForm();
     }
 
     // ---------- 加工済みをまとめて記録 ----------

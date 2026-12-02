@@ -1,0 +1,60 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const core = require('../strength-core.js');
+
+let n = 0;
+const entry = (target_id, stage, item, value, recorded_at = '2026-12-02T01:00:00.000Z', note = '') => ({ entry_id: `t${++n}`, target_id, stage, item, value, note, recorded_at });
+const PIECES = [
+  { id: 'A-S1', panel: 'A', condition: 'OD-CLT-09', test: '支圧', group: 'S' },
+  { id: 'A-B1', panel: 'A', condition: 'OD-CLT-09', test: 'ブロックせん断', group: '上' },
+  { id: 'A-C1', panel: 'A', condition: 'OD-CLT-09', test: '縦圧縮', group: '上' },
+  { id: 'A-MC', panel: 'A', condition: 'OD-CLT-09', test: '含水率', group: '', label: 'MC' },
+];
+const cut = [entry('A', 'shopbot', '', '1'), ...['tab', 'shear', 'compression', 'moisture'].map(item => entry('A', 'detail', item, '1'))];
+const progress = log => core.conditionProgress('OD-CLT-09', PIECES, core.latestEntries([...cut, ...log]), [{ specimen_id: 'A', status: '暴露終了' }], { A: 5 }, new Set(['A-S1']));
+
+test('試験は最後の工程で、含水率は試験しない', () => {
+  assert.equal(core.STAGES.at(-1), 'test');
+  assert.deepEqual([progress([]).test.total, progress([]).test.ready], [3, 3]);
+});
+
+test('試験の項目：ブロックせん断だけ木部破断率がある', () => {
+  assert.deepEqual(core.testItems('支圧'), ['date', 'mode']);
+  assert.deepEqual(core.testItems('ブロックせん断'), ['date', 'mode', 'woodfailure']);
+  assert.deepEqual(core.testItems('含水率'), []);
+  assert.deepEqual(core.FAILURE_MODES['支圧'], ['めり込み', '割裂', 'その他']);
+  assert.deepEqual(core.FAILURE_MODES['縦圧縮'], ['座屈（しわ）', 'せん断すべり', '割裂', 'その他']);
+  assert.deepEqual(core.FAILURE_MODES['ブロックせん断'], ['接着層', '木部', '混合', 'その他']);
+});
+
+test('試験日・破壊形態（・木部破断率）がそろって済。試験日だけなら「試験済み」だが済ではない', () => {
+  const dated = [entry('A-S1', 'test', 'date', '2026-12-02'), entry('A-B1', 'test', 'date', '2026-12-02'), entry('A-B1', 'test', 'mode', '木部')];
+  assert.equal(progress(dated).test.done, 0);
+  const latest = core.latestEntries(dated);
+  assert.deepEqual(PIECES.slice(0, 3).map(piece => core.isTested(piece, latest)), [true, true, false]);
+  const full = [...dated, entry('A-S1', 'test', 'mode', 'めり込み'), entry('A-B1', 'test', 'woodfailure', '0')];
+  assert.equal(progress(full).test.done, 2);
+  assert.deepEqual(core.measureByTest(PIECES, 'test', core.latestEntries(full)).map(row => [row.test, row.done, row.total]),
+    [['支圧', 1, 1], ['ブロックせん断', 1, 1], ['縦圧縮', 0, 1]]);
+});
+
+test('試験日を取り消すと、試験していないことになる', () => {
+  const log = [entry('A-S1', 'test', 'date', '2026-12-02'), entry('A-S1', 'test', 'date', '', '2026-12-02T02:00:00.000Z')];
+  assert.equal(core.isTested(PIECES[0], core.latestEntries(log)), false);
+});
+
+test('木部破断率は0〜100%', () => {
+  const level = text => core.checkWoodFailure(text).level;
+  for (const ok of ['0', '35', '100', '72.5']) assert.equal(level(ok), 'ok');
+  for (const bad of ['', '-1', '101', 'abc', '1e3']) assert.equal(level(bad), 'invalid');
+});
+
+test('試験日は今日まで。先の日付や形の違うものは受け付けない', () => {
+  const today = new Date(2026, 11, 2);
+  assert.equal(core.checkTestDate('2026-12-02', today), '');
+  assert.equal(core.checkTestDate('2026-11-18', today), '');
+  assert.match(core.checkTestDate('2026-12-03', today), /先の日付/);
+  assert.match(core.checkTestDate('', today), /試験日/);
+  assert.match(core.checkTestDate('2026/12/02', today), /試験日/);
+  assert.match(core.checkTestDate('2026-02-30', today), /試験日/);
+});
