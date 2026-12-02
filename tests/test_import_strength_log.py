@@ -31,7 +31,7 @@ def make_workbook(path: Path, values: dict[tuple[str, str], object] | None = Non
     }
     if not shear_weight:
         columns["ブロックせん断"].remove("重量_g")
-    rows = {"支圧": ["A-S1", "A-S2", "B-S1"], "縦圧縮": ["A-C1-U"], "ブロックせん断": ["A-B1-U"], "含水率": ["A-MC"]}
+    rows = {"支圧": ["A-S1", "A-S2", "B-S1"], "縦圧縮": ["A-C1-U"], "ブロックせん断": ["A-B1-U", "A-B1-L"], "含水率": ["A-MC"]}
     book = Workbook()
     book.remove(book.active)
     for name, header in columns.items():
@@ -170,8 +170,15 @@ class ImportTest(unittest.TestCase):
                           entry("A-S1", "size", "width", "-3"), entry("A-S1", "size", "length", "nan"), entry("TEST", "test", "", "1")])
         self.assertEqual((plan.fill, len(plan.problems)), ([], 5))
 
+    def test_ブロックせん断の重量は階段の記録を上下両方の行に書く(self) -> None:
+        plan = self.plan([entry("A-B1", "weight", "", "80.5")])
+        self.assertEqual(sorted(self.cells(plan.fill)), [("ブロックせん断", "A-B1-L", "重量_g", 80.5), ("ブロックせん断", "A-B1-U", "重量_g", 80.5)])
+        self.assertEqual(plan.problems, [])
+        # 接着層ごとの重量の記録は取り込み先がないので知らせる
+        self.assertEqual(len(self.plan([entry("A-B1-U", "weight", "", "80.5")]).problems), 1)
+
     def test_ブロックせん断の重量は列があれば入り_なければ知らせて続ける(self) -> None:
-        log = [entry("A-B1-U", "weight", "", "80.5"), entry("A-S1", "weight", "", "300")]
+        log = [entry("A-B1", "weight", "", "80.5"), entry("A-S1", "weight", "", "300")]
         self.assertIn(("ブロックせん断", "A-B1-U", "重量_g", 80.5), self.cells(self.plan(log).fill))
         make_workbook(self.path, shear_weight=False)
         plan = importer.make_plan(log, load_workbook(self.path))

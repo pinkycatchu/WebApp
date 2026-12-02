@@ -50,6 +50,24 @@ test('重量・寸法の進み具合は試験ごと（パネルをまたいで�
     [['支圧', 0, 2], ['ブロックせん断', 0, 1], ['縦圧縮', 0, 1]]);
 });
 
+test('ブロックせん断の重量は階段1個で1回（上下の接着層をまとめる）', () => {
+  const pieces = [
+    { id: 'P-B1-U', panel: 'P', test: 'ブロックせん断', group: '上側の接着層', label: 'B1-U', dic: false },
+    { id: 'P-B1-L', panel: 'P', test: 'ブロックせん断', group: '下側の接着層', label: 'B1-L', dic: true },
+    { id: 'P-B2-U', panel: 'P', test: 'ブロックせん断', group: '上側の接着層', label: 'B2-U', dic: false },
+    { id: 'P-B2-L', panel: 'P', test: 'ブロックせん断', group: '下側の接着層', label: 'B2-L', dic: false },
+    { id: 'P-S1', panel: 'P', test: '支圧', group: 'S', label: 'S1' }];
+  const units = core.weightUnits(pieces);
+  assert.deepEqual(units.map(unit => [unit.id, unit.label, unit.group, unit.dic]),
+    [['P-B1', 'B1', '', true], ['P-B2', 'B2', '', false], ['P-S1', 'S1', 'S', undefined]]);
+  assert.equal(core.weightTarget(pieces[1]), 'P-B1');
+  assert.equal(core.weightTarget(pieces[4]), 'P-S1');
+  const latest = core.latestEntries([entry('P-B1', 'weight', '', '80'), entry('P-B2-U', 'size', 'width', '35'), entry('P-B2-U', 'size', 'length', '35')]);
+  assert.deepEqual(core.measureByTest(pieces, 'weight', latest).map(row => [row.test, row.done, row.total]), [['支圧', 0, 1], ['ブロックせん断', 1, 2]]);
+  // 寸法は接着層ごとのまま
+  assert.deepEqual(core.measureByTest(pieces, 'size', latest).map(row => [row.test, row.done, row.total]), [['支圧', 0, 1], ['ブロックせん断', 1, 4]]);
+});
+
 test('詳細な加工は、そのパネルにあるものだけ', () => {
   assert.deepEqual(core.detailItems(PIECES.filter(p => p.panel === 'A-01')), ['tab', 'moisture']);
   assert.deepEqual(core.detailItems(PIECES.filter(p => p.panel === 'A-02')), ['compression', 'shear']);

@@ -141,6 +141,11 @@ def to_number(text: str) -> float | None:
     return value if math.isfinite(value) and value > 0 else None
 
 
+def log_target(sheet: str, piece: str, stage: str) -> str:
+    """記録の target_id。ブロックせん断の重量は階段1個で量るので、-U・-L を除いた階段のID（2026-12-02 矢野さん）。"""
+    return re.sub(r"-[UL]$", "", piece) if sheet == "ブロックせん断" and stage == "weight" else piece
+
+
 def to_value(stage: str, item: str, entry: dict) -> object | None:
     """記録の値を、xlsx に書く値にする。読めないものは None。"""
     text = str(entry["value"]).strip()
@@ -204,7 +209,8 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
             pieces[piece] = name
             panels.add(panel)
             for (stage, item), column in mapping.items():
-                entries = history.get((piece, stage, item), [])
+                # ブロックせん断の重量は、階段の記録を上下両方の行に同じ値で書く
+                entries = history.get((log_target(name, piece, stage), stage, item), [])
                 if column not in columns[name]:
                     if any(entry["value"] != "" for entry in entries):
                         no_column[(name, column)] = no_column.get((name, column), 0) + 1
@@ -245,8 +251,12 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
         if stage in PANEL_STAGES:
             if target not in panels:
                 plan.problems.append(f"{target}：xlsxにないパネルの記録（{stage} {item}）")
+        elif stage == "weight" and target + "-U" in pieces and pieces[target + "-U"] == "ブロックせん断":
+            continue
         elif target not in pieces:
             plan.problems.append(f"{target}：xlsxにない試験片の記録（{stage} {item} = {entries[-1]['value']}）")
+        elif pieces[target] == "ブロックせん断" and stage == "weight":
+            plan.problems.append(f"{target}：ブロックせん断の重量が接着層ごとに記録されている（階段1個で量る。取り込まない）")
         elif (stage, item) not in SHEETS[pieces[target]][0] and not (pieces[target] == "含水率" and (stage, item) in {("dry", ""), ("drydone", "")}):
             plan.problems.append(f"{target}：取り込み先の列がない記録（{stage} {item} = {entries[-1]['value']}）")
     for (sheet_name, column), count in no_column.items():

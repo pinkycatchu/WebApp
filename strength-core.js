@@ -48,9 +48,25 @@
     const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     return date > end ? "試験日が先の日付です" : "";
   }
+  // ブロックせん断は、上下の接着層（-U・-L）が1個の階段なので、重量は階段1個で量る（2026-12-02 矢野さん）。
+  // 記録の target_id は階段のID（例 NE-CLT-00-03-B1）。寸法・試験は今までどおり接着層ごと
+  const weightTarget = piece => piece.test === "ブロックせん断" ? piece.id.replace(/-[UL]$/, "") : piece.id;
+  function weightUnits(pieces) {
+    const units = new Map();
+    pieces.forEach(piece => {
+      const id = weightTarget(piece);
+      if (id === piece.id) { units.set(id, piece); return; }
+      const unit = units.get(id);
+      if (unit) { unit.dic = unit.dic || piece.dic; return; }
+      units.set(id, { ...piece, id, label: String(piece.label || "").replace(/-[UL]$/, ""), group: "", position: "上下の接着層まとめて" });
+    });
+    return [...units.values()];
+  }
+
   function measureByTest(pieces, stage, latest) {
+    const pool = stage === "weight" ? weightUnits(pieces) : pieces;
     return TESTS.map(test => {
-      const list = pieces.filter(piece => piece.test === test && measureTargets(stage, test));
+      const list = pool.filter(piece => piece.test === test && measureTargets(stage, test));
       return { test, total: list.length, done: list.filter(piece => isMeasured(piece, stage, latest)).length };
     }).filter(row => row.total);
   }
@@ -139,7 +155,7 @@
       shopbot: stage(panels, isCut, panel => isCollected(panel) && isPhotographed(panel)),
       detail: stage(panels.flatMap(panel => detailKeys(panel).map(key => ({ panel, key }))), item => latest.has(item.key), item => isCut(item.panel)),
       koguchi: { ...stage(pieces.filter(piece => piece.test === "支圧"), piece => Boolean(shot && shot.has(piece.id)), onFinishedPanel, shot === null), unknown: shot === null },
-      weight: stage(pieces.filter(piece => measureTargets("weight", piece.test)), piece => isMeasured(piece, "weight", latest), onFinishedPanel),
+      weight: stage(weightUnits(pieces).filter(piece => measureTargets("weight", piece.test)), piece => isMeasured(piece, "weight", latest), onFinishedPanel),
       size: stage(pieces.filter(piece => measureTargets("size", piece.test)), piece => isMeasured(piece, "size", latest), onFinishedPanel),
       // 全乾：乾燥中の重量（dry）は何回でも記録でき、「全乾にする」（drydone）で済になる
       dry: stage(pieces.filter(piece => piece.test === "含水率"), piece => latest.has(keyOf(piece.id, "drydone")),
@@ -241,5 +257,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, TESTS, FAILURE_MODES, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, TESTS, FAILURE_MODES, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });
