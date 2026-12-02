@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261202e"></script>
-  <script src="photo-queue.js?v=20261202e"></script>
-  <script src="dimension-guide.js?v=20261202e"></script>
+  <script src="strength-core.js?v=20261202f"></script>
+  <script src="photo-queue.js?v=20261202f"></script>
+  <script src="dimension-guide.js?v=20261202f"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261202e"></script>
+  <script src="header.js?v=20261202f"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -147,6 +147,12 @@
         <span class="text-sm font-semibold text-stone-700">メモ <span class="text-xs font-normal text-stone-500">（任意。xlsx のメモに「試験時：」として足す）</span></span>
         <textarea id="tf-memo" rows="2" placeholder="例：節から割れた" class="mt-1 w-full rounded-[6px] border border-stone-300 px-3 py-2 text-base"></textarea>
       </label>
+      <div class="mb-3">
+        <p class="text-sm font-semibold text-stone-700">写真 <span class="text-xs font-normal text-stone-500">（任意。押すとカメラが開く）</span></p>
+        <div id="tf-photo-kinds" class="grid grid-cols-3 gap-2 mt-1"></div>
+        <p id="tf-photo-count" class="text-xs text-stone-500 mt-1"></p>
+        <input type="file" id="tf-photo-input" accept="image/*" capture="environment" class="hidden">
+      </div>
       <p id="tf-note" class="text-xs text-stone-500 mb-3"></p>
       <div class="flex gap-2">
         <button type="button" onclick="saveTestForm(true)" class="flex-1 rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 font-semibold">保存して次へ</button>
@@ -218,6 +224,7 @@
       applyHand();
       window.addEventListener('online', flushQueue);
       document.addEventListener('keydown', handleKeyboard);
+      document.getElementById('tf-photo-input').addEventListener('change', event => { addTestPhoto(event.target.files[0]); event.target.value = ""; });
       try {
         const data = await (await fetch('data/strength_pieces.json', { cache: 'no-cache' })).json();
         pieces = data.pieces;
@@ -232,6 +239,7 @@
         photoStatus = status;
         unsentPhotos = status.names;
         renderSync();
+        if (testForm) renderTestPhotos();
       });
       render();
       flushPendingSubmissions();
@@ -1334,6 +1342,7 @@
 
     function openTestView(test) {
       testView = test;
+      loadTestPhotos();
       testBulk = null;
       document.getElementById('test-day').value = todayText();
       showView('view-test');
@@ -1421,6 +1430,7 @@
       document.getElementById('tf-note').textContent = notes.join("・");
       document.getElementById('tf-cancel').classList.toggle('hidden', ![...Core.testItems(piece.test), "memo"].some(item => testValue(piece, item)));
       renderModes();
+      renderTestPhotos();
       document.getElementById('test-form').classList.remove('hidden');
     }
 
@@ -1437,6 +1447,61 @@
         box.appendChild(button);
       });
       document.getElementById('tf-other').classList.toggle('hidden', testForm.mode !== "その他");
+    }
+
+    // ---------- 試験の写真（試験中・破壊後・節。2026-12-02 矢野さん） ----------
+    // 名前は「試験片ID_test_種類_日時.jpg」。GAS が Strength_Test/photos/ に振り分ける。
+    // 割れ・木口と同じく縮小せずに端末へ残し、裏で1枚ずつ送る（GAS が対応するまでは端末に残る）
+    const TEST_PHOTO_KINDS = ["試験中", "破壊後", "節"];
+    let testPhotoNames = null;   // 送った写真の名前（一覧を読めていない間は null）
+    let testPhotoKind = "";
+    const testPhotoTaken = new Set();   // この画面で撮った写真（送れて送信待ちから消えても、一覧を読み直すまで数える）
+
+    async function loadTestPhotos() {
+      try {
+        const json = await (await fetch(`${GAS_API_URL}?password=${encodeURIComponent(window.appPassword)}&action=get_test_photos`)).json();
+        // GAS が知らない action には試験体一覧（name のない行）を返す
+        testPhotoNames = json.status === "success" && json.data.every(row => row.name !== undefined) ? json.data.map(row => row.name) : null;
+      } catch (e) { testPhotoNames = null; }
+      if (testForm) renderTestPhotos();
+    }
+
+    function renderTestPhotos() {
+      const { piece } = testForm;
+      const box = document.getElementById('tf-photo-kinds');
+      box.innerHTML = "";
+      const mine = names => (names || []).filter(name => name.startsWith(piece.id + "_test_"));
+      const kindOf = name => name.slice(piece.id.length + "_test_".length).split("_")[0];
+      const waiting = mine(unsentPhotos);
+      const sent = [...new Set([...mine(testPhotoNames), ...mine([...testPhotoTaken])])].filter(name => !waiting.includes(name));
+      TEST_PHOTO_KINDS.forEach(kind => {
+        const count = [...sent, ...waiting].filter(name => kindOf(name) === kind).length;
+        const button = document.createElement('button');
+        button.type = "button";
+        button.className = "rounded-full border border-stone-300 bg-white py-2 text-sm font-semibold text-stone-800";
+        button.textContent = `📷 ${kind}${count ? ` ${count}` : ""}`;
+        button.addEventListener('click', () => { testPhotoKind = kind; document.getElementById('tf-photo-input').click(); });
+        box.appendChild(button);
+      });
+      document.getElementById('tf-photo-count').textContent = !sent.length && !waiting.length ? ""
+        : `撮った写真 ${sent.length + waiting.length}枚${waiting.length ? `（うち送信待ち${waiting.length}枚${testPhotoNames === null ? "。GASの更新後に送られます" : ""}）` : ""}`;
+    }
+
+    async function addTestPhoto(file) {
+      if (!file || !testForm) return;
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}_${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+      const extension = (file.name.match(/\.(\w+)$/) || [, "jpg"])[1].toLowerCase();
+      const filename = `${testForm.piece.id}_test_${testPhotoKind}_${stamp}.${extension}`;
+      try {
+        await window.PhotoQueue.add([{ filename, blob: file }]);
+        testPhotoTaken.add(filename);
+      } catch (e) {
+        await window.showAlert("写真を端末に残せませんでした（空き容量を確かめてください）。");
+        return;
+      }
+      unsentPhotos = await window.PhotoQueue.names().catch(() => unsentPhotos);
+      renderTestPhotos();
     }
 
     function closeTestForm() { testForm = null; document.getElementById('test-form').classList.add('hidden'); renderTestList(); }

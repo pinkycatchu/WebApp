@@ -37,7 +37,7 @@
     return response.json();
   }
   async function listNames(kind) {
-    const json = await getJson(kind === 'koguchi' ? 'get_koguchi_photos' : 'get_crack_photos');
+    const json = await getJson({ koguchi: 'get_koguchi_photos', test: 'get_test_photos' }[kind] || 'get_crack_photos');
     // GAS が知らない action には試験体一覧（name のない行）を返す
     if (json.status !== 'success' || json.data.some(row => row.name === undefined)) throw new Error('写真の一覧を確かめられません');
     return json.data.map(photo => photo.name);
@@ -100,7 +100,9 @@
 })(typeof self !== 'undefined' ? self : this, function() {
   // 送った直後に応答が失われても、相手はまだ保存中のことがある。すぐ送り直すと二重になるので待つ
   const RETRY_AFTER_MS = 60000;
-  const kindOf = filename => filename.includes('_koguchi_') ? 'koguchi' : 'crack';
+  // 試験の写真（_test_、2026-12-02）も木口と同じく、GASが振り分けに対応してから送る
+  const kindOf = filename => filename.includes('_koguchi_') ? 'koguchi' : filename.includes('_test_') ? 'test' : 'crack';
+  const needsCheck = kind => kind === 'koguchi' || kind === 'test';
 
   function createPhotoQueue({ store, send, listNames, now }) {
     let running = null;
@@ -124,8 +126,8 @@
         tried.add(record.filename);
         const kind = kindOf(record.filename);
         if (record.attemptedAt && now() - record.attemptedAt < RETRY_AFTER_MS) { result.waiting = true; continue; }
-        // 木口はGASの対応を、一度送ろうとした写真は保存済みでないことを、確かめてから送る
-        if (record.attemptedAt || kind === 'koguchi') {
+        // 木口・試験はGASの対応を、一度送ろうとした写真は保存済みでないことを、確かめてから送る
+        if (record.attemptedAt || needsCheck(kind)) {
           let known;
           try { known = await listed(kind); } catch (e) { result.error = '写真の一覧を確かめられません'; continue; }
           if (record.attemptedAt && known.has(record.filename)) {

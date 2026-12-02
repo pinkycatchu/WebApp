@@ -118,6 +118,18 @@ test('木口は、GASが木口に対応していると確かめてから送る�
   assert.deepEqual(ready.state.sent, [K]);
 });
 
+test('試験の写真も、GASが対応していると確かめてから送る', async () => {
+  const T = 'P-S1_test_破壊後_20261202_153000.jpg';
+  const old = setup({ list: kind => { if (kind === 'test') throw new Error('未対応'); return []; } });
+  await old.queue.add([photo(T), photo(A)]);
+  await old.queue.flush();
+  assert.deepEqual([old.state.sent, await old.queue.names()], [[A], [T]]);
+  const ready = setup();
+  await ready.queue.add([photo(T)]);
+  await ready.queue.flush();
+  assert.deepEqual(ready.state.sent, [T]);
+});
+
 test('送る前の印を端末に残せなければ送らない（応答が失われたとき見分けられなくなる）', async () => {
   const { state, store, queue } = setup();
   await queue.add([photo(A)]);
