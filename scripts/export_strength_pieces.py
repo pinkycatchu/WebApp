@@ -53,6 +53,8 @@ def main() -> None:
                 "group": row.get("加力方向", "") or row.get("層", ""),
                 "label": row["試験片ID"].removeprefix(panel + "-"),
                 "position": row.get("切り出し位置", ""), "dic": row.get("DIC", "") == "○",
+                # ひずみゲージを貼る縦圧縮（2026-12-02）
+                "gauge": row.get("ゲージ", "") == "○",
             })
             if row.get("重量_g", ""):
                 processed_panels.add(panel)

@@ -64,6 +64,27 @@ test('白塗りは試験の2日以上前', () => {
   assert.equal(core.paintTooLate('', '2026-12-03'), false);
 });
 
+test('ゲージ貼り：ゲージ○の縦圧縮だけ。面の数を記録すれば済（貼らないも済）', () => {
+  const pieces = [
+    { id: 'A-C1', panel: 'A', condition: 'OD-CLT-09', test: '縦圧縮', group: '上', label: 'C1', gauge: true },
+    { id: 'A-C2', panel: 'A', condition: 'OD-CLT-09', test: '縦圧縮', group: '上', label: 'C2', gauge: true },
+    { id: 'A-C3', panel: 'A', condition: 'OD-CLT-09', test: '縦圧縮', group: '中', label: 'C3', gauge: false },
+  ];
+  assert.deepEqual(core.gaugeTargets(pieces).map(piece => piece.id), ['A-C1', 'A-C2']);
+  const at = log => core.conditionProgress('OD-CLT-09', pieces, core.latestEntries([...cut, ...log]), [{ specimen_id: 'A', status: '暴露終了' }], { A: 5 }, new Set());
+  assert.deepEqual([at([]).gauge.total, at([]).gauge.ready, at([]).gauge.done], [2, 2, 0]);
+  assert.equal(at([entry('A-C1', 'gauge', 'faces', '2'), entry('A-C2', 'gauge', 'faces', '0', undefined, '両面に節')]).gauge.done, 2);
+  assert.equal(at([entry('A-C1', 'gauge', 'faces', '2'), entry('A-C1', 'gauge', 'faces', '', '2026-12-02T02:00:00.000Z')]).gauge.done, 0);
+  assert.equal(core.STAGES.indexOf('gauge'), core.STAGES.indexOf('paint') + 1);
+});
+
+test('試験のメモは任意で、済かどうかに関わらない', () => {
+  const piece = PIECES.find(item => item.test === '縦圧縮');
+  const latest = core.latestEntries([entry('A-C1', 'test', 'date', '2026-12-01'), entry('A-C1', 'test', 'mode', '座屈（しわ）')]);
+  assert.equal(core.isMeasured(piece, 'test', latest), true);
+  assert.equal(core.isMeasured(piece, 'test', core.latestEntries([entry('A-C1', 'test', 'memo', '節')])), false);
+});
+
 test('木部破断率は0〜100%', () => {
   const level = text => core.checkWoodFailure(text).level;
   for (const ok of ['0', '35', '100', '72.5']) assert.equal(level(ok), 'ok');

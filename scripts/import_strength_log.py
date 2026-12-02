@@ -16,6 +16,8 @@ xlsx は研究課の持ち物なので、実行は研究課。何も付けなけ
     - 全乾重量と全乾日は、アプリで「全乾にする」を押したものだけ（乾燥中の重量は取り込まない）。全乾日はその重量を量った日
     - 書く前に、同じ場所の 旧版/取り込み前/ にバックアップを残す。書いた後に読み直し、狙ったセル以外が
       変わっていないかを確かめてから置き換える
+    - 試験のメモとゲージを貼らなかった理由は、メモ列の後ろに「／試験時：…」「／ゲージ：…」と足す（手で書いた内容は消さない）。
+      前に足した内容と違うときは書かずに知らせる
     - 含水率_% の式は残るが、計算結果はExcelで開いて保存するまで空になる（openpyxl は計算しないため）
 """
 from __future__ import annotations
@@ -52,13 +54,17 @@ SIZES = {("size", "width"): "幅_mm", ("size", "thickness"): "厚さ_mm", ("size
 TESTED = {("test", "date"): "試験日", ("test", "mode"): "破壊形態"}
 SHEETS: dict[str, tuple[dict[tuple[str, str], str], str]] = {
     "支圧": ({("weight", ""): "重量_g", **SIZES, **TESTED, ("paint", "date"): "白塗り日"}, "tab"),
-    "縦圧縮": ({("weight", ""): "重量_g", **SIZES, **TESTED}, "compression"),
+    "縦圧縮": ({("weight", ""): "重量_g", **SIZES, **TESTED, ("gauge", "date"): "ゲージ貼り日", ("gauge", "faces"): "ゲージ枚数"}, "compression"),
     "ブロックせん断": ({("weight", ""): "重量_g", ("size", "width"): "せん断面_幅_mm", ("size", "length"): "せん断面_長さ_mm",
                   **TESTED, ("test", "woodfailure"): "木部破断率_%", ("paint", "date"): "白塗り日"}, "shear"),
     "含水率": ({("weight", ""): "重量_g"}, "moisture"),
 }
 # ブロックせん断の重量は2026-12-02に測ることにした。xlsxに列が足されるまでは、取り込まずに知らせる
-OPTIONAL_COLUMNS = {("ブロックせん断", "重量_g")}
+# ゲージ貼り（2026-12-02）の2列も、研究課が足すまでは同じ扱い
+OPTIONAL_COLUMNS = {("ブロックせん断", "重量_g"), ("縦圧縮", "ゲージ貼り日"), ("縦圧縮", "ゲージ枚数")}
+MEMO_COLUMN = "メモ"
+# メモ列に足す記録（工程, 項目, 見出し, 値と備考のどちらを使うか）。2026-12-02
+MEMO_PARTS = [("test", "memo", "試験時", "value"), ("gauge", "faces", "ゲージ", "note")]
 PANEL_STAGES = {"shopbot", "detail"}
 # ブロックせん断を階段1個で記録する工程（重量・白塗り。2026-12-02）
 STEP_STAGES = {"weight", "paint"}
@@ -151,7 +157,9 @@ def log_target(sheet: str, piece: str, stage: str) -> str:
 def to_value(stage: str, item: str, entry: dict) -> object | None:
     """記録の値を、xlsx に書く値にする。読めないものは None。"""
     text = str(entry["value"]).strip()
-    if (stage, item) in {("test", "date"), ("paint", "date")}:
+    if (stage, item) == ("gauge", "faces"):
+        return int(text) if text in {"0", "1", "2"} else None
+    if (stage, item) in {("test", "date"), ("paint", "date"), ("gauge", "date")}:
         try:
             return dt.date.fromisoformat(text) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else None
         except ValueError:
@@ -239,6 +247,7 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
                     if len(plan.conflict) == conflicts or (weights and weights[-1] is None):
                         days = [None if weight is None else dry_day(entry) for entry, weight in zip(finished, weights)]
                         add_change(plan, name, row, piece, DRY_DATE_COLUMN, sheet.cell(row, columns[name][DRY_DATE_COLUMN]).value, days)
+            add_memo(plan, name, row, piece, columns[name], sheet, history, no_column)
             if sheet.cell(row, columns[name]["条件"]).value in CUT_BEFORE_APP:
                 continue
             dates = [None if entry["value"] == "" or entry["note"] == DATE_UNKNOWN_NOTE else parse_time(entry["recorded_at"]).astimezone(JAPAN).date()
@@ -264,6 +273,33 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
     for (sheet_name, column), count in no_column.items():
         plan.problems.append(f"シート「{sheet_name}」に「{column}」の列がないので、{count}体分を取り込みません（列を足せば取り込みます）")
     return plan
+
+
+def add_memo(plan: Plan, name: str, row: int, piece: str, columns: dict[str, int], sheet, history: dict, no_column: dict) -> None:
+    """試験のメモ・ゲージの理由を、メモ列の後ろに「／見出し：内容」で足す。同じ内容が入っていれば何もしない。"""
+    parts = []
+    for stage, item, heading, source in MEMO_PARTS:
+        entries = history.get((piece, stage, item), [])
+        text = str(entries[-1].get(source) or "").strip() if entries and entries[-1]["value"] != "" else ""
+        if text:
+            parts.append((heading, f"{heading}：{text}"))
+    if not parts:
+        return
+    if MEMO_COLUMN not in columns:
+        no_column[(name, MEMO_COLUMN)] = no_column.get((name, MEMO_COLUMN), 0) + 1
+        return
+    current = sheet.cell(row, columns[MEMO_COLUMN]).value
+    memo = "" if is_blank(current) else str(current).strip()
+    added = []
+    for heading, part in parts:
+        if part in memo:
+            continue
+        if f"{heading}：" in memo:
+            plan.problems.append(f"{piece} の{MEMO_COLUMN}：前に足した「{heading}：」と違う内容になった（「{part}」。手で直してください）")
+            continue
+        added.append(part)
+    if added:
+        plan.fill.append(Change(name, row, piece, MEMO_COLUMN, current, "／".join([memo, *added] if memo else added)))
 
 
 def add_change(plan: Plan, sheet: str, row: int, piece: str, column: str, current: object, values: list) -> None:

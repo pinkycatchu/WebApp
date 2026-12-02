@@ -72,6 +72,12 @@
     return Number.isFinite(days) && days < 2;
   }
 
+  // ゲージ貼り：xlsx の「ゲージ」列が○の縦圧縮（2026-12-02 矢野さん。つけ間違いをなくすため）。
+  // 記録は stage "gauge"：item "faces"（貼った面の数 "2"・"1"・"0"。備考に理由）で済、item "date"（貼った日。貼らないときは付けない）
+  const GAUGE_FACES = ["2", "1", "0"];
+  const gaugeTargets = pieces => pieces.filter(piece => piece.test === "縦圧縮" && piece.gauge);
+  const gaugeRecorded = (piece, latest) => latest.has(keyOf(piece.id, "gauge", "faces"));
+
   function measureByTest(pieces, stage, latest) {
     const pool = stage === "weight" ? weightUnits(pieces) : pieces;
     return TESTS.map(test => {
@@ -137,7 +143,7 @@
     return Boolean(parts) && new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) <= today;
   }
 
-  const STAGES = ["recovery", "crack", "shopbot", "detail", "koguchi", "weight", "size", "paint", "dry", "test"];
+  const STAGES = ["recovery", "crack", "shopbot", "detail", "koguchi", "weight", "size", "paint", "gauge", "dry", "test"];
 
   // 工程ごとの done／total と、ready（前の工程が済んでいて、今できる数）。next は ready がある最初の工程。
   // 条件の中でパネルの進み具合が違っても、先に進んだパネルの作業が隠れないようにするため。
@@ -167,6 +173,7 @@
       weight: stage(weightUnits(pieces).filter(piece => measureTargets("weight", piece.test)), piece => isMeasured(piece, "weight", latest), onFinishedPanel),
       size: stage(pieces.filter(piece => measureTargets("size", piece.test)), piece => isMeasured(piece, "size", latest), onFinishedPanel),
       paint: stage(paintUnits(pieces), unit => latest.has(keyOf(unit.id, "paint", "date")), onFinishedPanel),
+      gauge: stage(gaugeTargets(pieces), piece => gaugeRecorded(piece, latest), onFinishedPanel),
       // 全乾：乾燥中の重量（dry）は何回でも記録でき、「全乾にする」（drydone）で済になる
       dry: stage(pieces.filter(piece => piece.test === "含水率"), piece => latest.has(keyOf(piece.id, "drydone")),
         piece => latest.has(keyOf(piece.id, "weight"))),
@@ -267,5 +274,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, TESTS, FAILURE_MODES, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });

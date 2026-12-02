@@ -25,7 +25,7 @@ def entry(target: str, stage: str, item: str = "", value: str = "1", at: str = "
 def make_workbook(path: Path, values: dict[tuple[str, str], object] | None = None, shear_weight: bool = True) -> None:
     columns = {
         "支圧": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "メモ", "破壊形態", "白塗り日"],
-        "縦圧縮": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "破壊形態"],
+        "縦圧縮": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "破壊形態", "メモ", "ゲージ貼り日", "ゲージ枚数"],
         "ブロックせん断": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "せん断面_幅_mm", "せん断面_長さ_mm", "重量_g", "木部破断率_%", "破壊形態", "白塗り日"],
         "含水率": ["試験片ID", "暴露試験体ID", "条件", "加工日", "測定日", "重量_g", "全乾日", "全乾重量_g", "含水率_%"],
     }
@@ -211,6 +211,30 @@ class ImportTest(unittest.TestCase):
                                                          ("ブロックせん断", "A-B1-U", "白塗り日", dt.date(2026, 11, 25)),
                                                          ("支圧", "A-S1", "白塗り日", dt.date(2026, 11, 24))])
         self.assertEqual(plan.problems, [])
+
+    def test_ゲージ貼りは日と枚数_理由はメモの後ろに足す(self) -> None:
+        plan = self.plan([entry("A-C1-U", "gauge", "faces", "1", note="B面に節"), entry("A-C1-U", "gauge", "date", "2026-12-01"),
+                          entry("A-C1-U", "test", "memo", "節から割れ")], {("A-C1-U", "メモ"): "手書きのメモ"})
+        self.assertEqual(sorted(self.cells(plan.fill)), [("縦圧縮", "A-C1-U", "ゲージ枚数", 1), ("縦圧縮", "A-C1-U", "ゲージ貼り日", dt.date(2026, 12, 1)),
+                                                         ("縦圧縮", "A-C1-U", "メモ", "手書きのメモ／試験時：節から割れ／ゲージ：B面に節")])
+        self.assertEqual(plan.problems, [])
+
+    def test_メモは足した内容があれば何もせず_違えば知らせる(self) -> None:
+        log = [entry("A-S1", "test", "memo", "節から割れ")]
+        self.assertEqual(self.plan(log, {("A-S1", "メモ"): "a／試験時：節から割れ"}).fill, [])
+        plan = self.plan(log, {("A-S1", "メモ"): "a／試験時：別の内容"})
+        self.assertEqual(plan.fill, [])
+        self.assertEqual(len(plan.problems), 1)
+        self.assertEqual(self.cells(self.plan(log).fill), [("支圧", "A-S1", "メモ", "試験時：節から割れ")])
+
+    def test_ゲージの列がなければ取り込まずに知らせる(self) -> None:
+        make_workbook(self.path)
+        book = load_workbook(self.path)
+        book["縦圧縮"].delete_cols(12, 2)
+        plan = importer.make_plan([entry("A-C1-U", "gauge", "faces", "2"), entry("A-C1-U", "gauge", "date", "2026-12-01")], book)
+        self.assertEqual(plan.fill, [])
+        self.assertEqual(sorted(plan.problems), ["シート「縦圧縮」に「ゲージ枚数」の列がないので、1体分を取り込みません（列を足せば取り込みます）",
+                                                 "シート「縦圧縮」に「ゲージ貼り日」の列がないので、1体分を取り込みません（列を足せば取り込みます）"])
 
     def test_試験片IDの重複や列の不足は中止(self) -> None:
         make_workbook(self.path)

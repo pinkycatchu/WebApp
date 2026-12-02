@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261202d"></script>
-  <script src="photo-queue.js?v=20261202d"></script>
-  <script src="dimension-guide.js?v=20261202d"></script>
+  <script src="strength-core.js?v=20261202e"></script>
+  <script src="photo-queue.js?v=20261202e"></script>
+  <script src="dimension-guide.js?v=20261202e"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261202d"></script>
+  <script src="header.js?v=20261202e"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -99,7 +99,7 @@
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-4 text-center flex flex-col justify-center">
       <button type="button" onclick="openChooser()" class="mx-auto">
-        <span id="entry-dic" class="hidden mx-auto mb-1 w-fit rounded-full bg-[#3ba6f1] text-white px-3 py-1 text-xs font-bold">DIC：白塗り用に取り分ける</span>
+        <span id="entry-dic" class="hidden mx-auto mb-1 w-fit rounded-full bg-[#3ba6f1] text-white px-3 py-1 text-xs font-bold"></span>
         <span id="entry-label" class="block font-display text-5xl text-stone-950"></span>
         <span id="entry-panel" class="block text-base font-semibold text-stone-700 mt-1"></span>
         <span id="entry-detail" class="block text-xs text-stone-500"></span>
@@ -143,6 +143,10 @@
         <input type="text" inputmode="decimal" id="tf-wood" class="w-28 rounded-[6px] border border-stone-300 px-3 py-2 text-base text-right">
         <span class="text-stone-500">%</span>
       </label>
+      <label class="block mb-3">
+        <span class="text-sm font-semibold text-stone-700">メモ <span class="text-xs font-normal text-stone-500">（任意。xlsx のメモに「試験時：」として足す）</span></span>
+        <textarea id="tf-memo" rows="2" placeholder="例：節から割れた" class="mt-1 w-full rounded-[6px] border border-stone-300 px-3 py-2 text-base"></textarea>
+      </label>
       <p id="tf-note" class="text-xs text-stone-500 mb-3"></p>
       <div class="flex gap-2">
         <button type="button" onclick="saveTestForm(true)" class="flex-1 rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 font-semibold">保存して次へ</button>
@@ -170,9 +174,9 @@
     const CACHE_KEY = 'strength_log_cache';
     const HAND_KEY = 'strength_hand';
     const STAGES = Core.STAGES;
-    const STAGE_LABELS = { recovery: "回収", crack: "割れ撮影", shopbot: "ShopBot加工", detail: "詳細な加工", koguchi: "木口撮影", weight: "重量", size: "寸法", paint: "白塗り（DIC）", dry: "全乾（含水率）", test: "試験", cutweight: "加工前の重量" };
+    const STAGE_LABELS = { recovery: "回収", crack: "割れ撮影", shopbot: "ShopBot加工", detail: "詳細な加工", koguchi: "木口撮影", weight: "重量", size: "寸法", paint: "白塗り（DIC）", gauge: "ゲージ貼り（縦圧縮）", dry: "全乾（含水率）", test: "試験", cutweight: "加工前の重量" };
     // 条件の一覧は1行に並べるので短くする
-    const SHORT_LABELS = { recovery: "回収", crack: "割れ", shopbot: "加工", detail: "詳細", koguchi: "木口", weight: "重量", size: "寸法", paint: "白塗り", dry: "全乾", test: "試験" };
+    const SHORT_LABELS = { recovery: "回収", crack: "割れ", shopbot: "加工", detail: "詳細", koguchi: "木口", weight: "重量", size: "寸法", paint: "白塗り", gauge: "ゲージ", dry: "全乾", test: "試験" };
     const DETAIL_LABELS = { tab: "タブ取り", compression: "縦圧縮の切り出し", shear: "ブロックせん断の切り出し", moisture: "含水率の切り出し" };
     const ITEM_LABELS = { width: "幅", thickness: "厚さ", length: "長さ" };
     const PENDING_KEY = 'pending_submissions';   // 移動・重量（form.html と共通の送信待ち）
@@ -683,14 +687,14 @@
         head.innerHTML = `
           <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${finished ? "bg-emerald-100 text-emerald-700" : stage === progress.next ? "bg-[#3ba6f1] text-white" : "bg-stone-100 text-stone-500"}">${finished ? "✓" : STAGES.indexOf(stage) + 1}</span>
           <span class="flex-1 font-semibold text-stone-950">${STAGE_LABELS[stage]}</span>
-          <span class="text-sm text-stone-500">${unknown ? (backgroundFailed ? "確認できません" : "確認中…") : `${done}/${total}`}${unknown ? "" : ["koguchi", "weight", "size", "paint", "dry", "test"].includes(stage) ? "体" : stage === "detail" ? "" : "枚"}</span>`;
+          <span class="text-sm text-stone-500">${unknown ? (backgroundFailed ? "確認できません" : "確認中…") : `${done}/${total}`}${unknown ? "" : ["koguchi", "weight", "size", "paint", "gauge", "dry", "test"].includes(stage) ? "体" : stage === "detail" ? "" : "枚"}</span>`;
         head.setAttribute('aria-expanded', String(openStage === stage));
         head.addEventListener('click', () => { openStage = openStage === stage ? "" : stage; stageChosen = true; renderStages(); });
         card.appendChild(head);
         if (openStage === stage) {
           const body = document.createElement('div');
           body.className = "px-4 pb-4";
-          ({ recovery: renderRecovery, crack: renderCrack, shopbot: renderShopbot, detail: renderDetail, koguchi: renderKoguchi, weight: renderMeasure, size: renderMeasure, paint: renderPaint, dry: renderDry, test: renderTest })[stage](body, stage);
+          ({ recovery: renderRecovery, crack: renderCrack, shopbot: renderShopbot, detail: renderDetail, koguchi: renderKoguchi, weight: renderMeasure, size: renderMeasure, paint: renderPaint, gauge: renderGauge, dry: renderDry, test: renderTest })[stage](body, stage);
           card.appendChild(body);
         }
         list.appendChild(card);
@@ -1183,6 +1187,114 @@
       if (await record([makeEntry(unit.id, "paint", "date", "")])) render();
     }
 
+    // ---------- ゲージ貼り（縦圧縮） ----------
+    // xlsx の「ゲージ」列が○の縦圧縮に、ひずみゲージを貼ったことを記録する（2026-12-02 矢野さん。つけ間違いをなくすため）。
+    // 節が出た面には貼らないことがあるので、面の数（2面／1面だけ／貼らない）と理由も残す
+    const gaugePick = new Set();
+    let gaugeDay = "", gaugeFaces = "2", gaugeReason = "", gaugeShowAll = false;
+    const GAUGE_LABELS = { "2": "2面", "1": "1面だけ", "0": "貼らない" };
+    function gaugeEntry(piece) { return latest.get(Core.keyOf(piece.id, "gauge", "faces")) || null; }
+
+    function renderGauge(body) {
+      body.className += " space-y-3";
+      const all = pieces.filter(piece => piece.condition === currentCondition && piece.test === "縦圧縮");
+      const shown = gaugeShowAll ? all : Core.gaugeTargets(all);
+      [...gaugePick].forEach(id => { if (!shown.some(piece => piece.id === id) || latest.has(Core.keyOf(id, "gauge", "faces"))) gaugePick.delete(id); });
+      const top = document.createElement('div');
+      top.className = "space-y-2";
+      top.innerHTML = `
+        <label class="flex items-center gap-3"><span class="text-sm font-semibold text-stone-700 w-16">貼った日</span>
+          <input type="date" id="gauge-day" class="flex-1 rounded-[6px] border border-stone-300 px-3 py-2 text-base"></label>
+        <div class="flex items-center gap-3"><span class="text-sm font-semibold text-stone-700 w-16">貼った面</span>
+          <div id="gauge-faces" class="flex-1 grid grid-cols-3 gap-2"></div></div>
+        <input type="text" id="gauge-reason" placeholder="理由（例：B面に節）" class="${gaugeFaces === "2" ? "hidden " : ""}w-full rounded-[6px] border border-stone-300 px-3 py-2 text-base">`;
+      body.appendChild(top);
+      const dayInput = top.querySelector('#gauge-day');
+      dayInput.value = gaugeDay || todayText();
+      dayInput.addEventListener('change', () => { gaugeDay = dayInput.value; });
+      const reasonInput = top.querySelector('#gauge-reason');
+      reasonInput.value = gaugeReason;
+      reasonInput.addEventListener('input', () => { gaugeReason = reasonInput.value; });
+      Core.GAUGE_FACES.forEach(faces => {
+        const button = document.createElement('button');
+        button.type = "button";
+        button.dataset.faces = faces;
+        button.className = "rounded-full border py-2 text-sm font-semibold " + (gaugeFaces === faces ? "bg-[#3ba6f1] border-[#3398e1] text-white" : "bg-white border-stone-300 text-stone-800");
+        button.textContent = GAUGE_LABELS[faces];
+        button.addEventListener('click', () => { gaugeFaces = faces; render(); });
+        top.querySelector('#gauge-faces').appendChild(button);
+      });
+      const hint = document.createElement('p');
+      hint.className = "text-xs text-stone-500";
+      hint.textContent = "ゲージを貼った試験片を押して選び、下のボタンで記録します（1面だけ・貼らないときは、その試験片だけ選んで理由を入れる）。記録済みのものを押すと取り消せます。";
+      body.appendChild(hint);
+      const toggle = document.createElement('label');
+      toggle.className = "flex items-center gap-2 text-xs text-stone-600";
+      toggle.innerHTML = `<input type="checkbox" class="w-4 h-4 accent-[#3ba6f1]" ${gaugeShowAll ? "checked" : ""}> ゲージ○でない縦圧縮も出す`;
+      toggle.querySelector('input').addEventListener('change', event => { gaugeShowAll = event.target.checked; render(); });
+      body.appendChild(toggle);
+      if (!shown.length) {
+        const none = document.createElement('p');
+        none.className = "text-sm text-stone-500";
+        none.textContent = "この条件には、ゲージを貼る縦圧縮がありません。";
+        body.appendChild(none);
+      }
+      [...new Set(shown.map(piece => piece.panel))].forEach(panel => {
+        const box = document.createElement('div');
+        box.innerHTML = `<p class="text-xs font-bold text-stone-700 mb-1">${panel}</p>`;
+        const grid = document.createElement('div');
+        grid.className = "grid grid-cols-4 gap-2";
+        shown.filter(piece => piece.panel === panel).forEach(piece => {
+          const entry = gaugeEntry(piece);
+          const chosen = gaugePick.has(piece.id);
+          const button = document.createElement('button');
+          button.type = "button";
+          button.dataset.piece = piece.id;
+          button.className = "rounded-[10px] border py-2 font-semibold leading-tight " + (chosen ? "bg-[#c1e1f7] border-[#3398e1]"
+            : entry ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-white border-stone-300 text-stone-800");
+          const state = entry ? GAUGE_LABELS[entry.value] || entry.value : chosen ? "選択中" : piece.gauge ? "未" : "○でない";
+          button.innerHTML = `${entry ? "✓ " : ""}${piece.label}<span class="block text-[10px] font-normal ${piece.gauge || entry ? "" : "text-stone-400"}">${state}</span>`;
+          button.addEventListener('click', () => entry ? cancelGauge(piece) : toggleGauge(piece));
+          grid.appendChild(button);
+        });
+        box.appendChild(grid);
+        body.appendChild(box);
+      });
+      const submit = document.createElement('button');
+      submit.type = "button";
+      submit.className = "w-full rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 font-semibold disabled:opacity-40";
+      submit.disabled = !gaugePick.size;
+      submit.textContent = gaugePick.size ? `選んだ${gaugePick.size}体を「${GAUGE_LABELS[gaugeFaces]}」で記録する` : "ゲージを貼った試験片を選んでください";
+      submit.addEventListener('click', submitGauge);
+      body.appendChild(submit);
+    }
+
+    function toggleGauge(piece) { if (gaugePick.has(piece.id)) gaugePick.delete(piece.id); else gaugePick.add(piece.id); render(); }
+
+    async function submitGauge() {
+      if (!(await requireInput())) return;
+      const day = (document.getElementById('gauge-day') || {}).value || todayText();
+      const problem = Core.checkTestDate(day, new Date());
+      if (problem) { await window.showAlert(problem.replace("試験日", "貼った日") + "。"); return; }
+      const reason = gaugeFaces === "2" ? "" : gaugeReason.trim();
+      const chosen = pieces.filter(piece => gaugePick.has(piece.id));
+      const offList = chosen.filter(piece => !piece.gauge).map(piece => piece.id);
+      const message = `${chosen.length}体を「${GAUGE_LABELS[gaugeFaces]}」${gaugeFaces === "0" ? "" : `（${slashDate(day)}）`}で記録します。${reason ? `\n理由：${reason}` : ""}\n\n${chosen.map(piece => piece.id).join('\n')}`
+        + (offList.length ? `\n\n⚠️ 次はゲージ○ではありません（貼る予定のない試験片）：\n${offList.join('\n')}` : "");
+      if (!(await window.showConfirm(message))) return;
+      // 貼らないときは貼った日を付けない（xlsx のゲージ貼り日を空のままにする）
+      const entries = chosen.flatMap(piece => [makeEntry(piece.id, "gauge", "faces", gaugeFaces, reason),
+        ...(gaugeFaces === "0" ? [] : [makeEntry(piece.id, "gauge", "date", day)])]);
+      if (await record(entries)) { gaugePick.clear(); gaugeReason = ""; gaugeFaces = "2"; render(); }
+    }
+
+    async function cancelGauge(piece) {
+      if (!(await requireInput())) return;
+      if (!(await window.showConfirm(`${piece.id} のゲージ貼りの記録を取り消しますか？`))) return;
+      const items = ["faces", "date"].filter(item => latest.has(Core.keyOf(piece.id, "gauge", item)));
+      if (await record(items.map(item => makeEntry(piece.id, "gauge", item, "")))) render();
+    }
+
     // ---------- 試験（試験日・破壊形態・木部破断率） ----------
     // 試験日があれば「試験済み」。破壊形態（ブロックせん断は木部破断率も）がそろって済になる
     let testView = "";        // 開いている試験の種類
@@ -1293,18 +1405,21 @@
       const mode = testValue(piece, "mode"), wood = testValue(piece, "woodfailure"), date = testValue(piece, "date");
       testForm = { piece, mode: mode ? mode.value : "" };
       document.getElementById('tf-title').textContent = piece.id;
-      document.getElementById('tf-sub').textContent = [piece.test, piece.test === "支圧" ? (piece.group === "S" ? "強軸" : "弱軸") : piece.group, piece.position, piece.dic ? "DIC" : ""].filter(Boolean).join("・");
+      document.getElementById('tf-sub').textContent = [piece.test, piece.test === "支圧" ? (piece.group === "S" ? "強軸" : "弱軸") : piece.group, piece.position, piece.dic ? "DIC" : "", piece.gauge ? "ゲージ" : ""].filter(Boolean).join("・");
       document.getElementById('tf-date').value = date ? date.value : document.getElementById('test-day').value || todayText();
       document.getElementById('tf-other').value = mode && mode.value === "その他" ? mode.note : "";
       document.getElementById('tf-wood-row').classList.toggle('hidden', !Core.testItems(piece.test).includes("woodfailure"));
       document.getElementById('tf-wood').value = wood ? wood.value : "";
+      const memo = testValue(piece, "memo");
+      document.getElementById('tf-memo').value = memo ? memo.value : "";
       const notes = [];
       if (koguchiMissing(piece)) notes.push("⚠️ 木口の写真がまだです（試験の前に撮る）");
       if (piece.dic && !paintEntry(piece)) notes.push("⚠️ DIC：白塗りの記録がまだです");
+      if (piece.gauge && !gaugeEntry(piece)) notes.push("⚠️ ゲージ貼りの記録がまだです");
       if (!latest.has(Core.keyOf(Core.weightTarget(piece), "weight"))) notes.push("重量がまだです");
       if (!Core.isMeasured(piece, "size", latest)) notes.push("寸法がまだです");
       document.getElementById('tf-note').textContent = notes.join("・");
-      document.getElementById('tf-cancel').classList.toggle('hidden', !Core.testItems(piece.test).some(item => testValue(piece, item)));
+      document.getElementById('tf-cancel').classList.toggle('hidden', ![...Core.testItems(piece.test), "memo"].some(item => testValue(piece, item)));
       renderModes();
       document.getElementById('test-form').classList.remove('hidden');
     }
@@ -1341,6 +1456,8 @@
       const paint = piece.dic ? paintEntry(piece) : null;
       if (!Core.isTested(piece, latest) && paint && Core.paintTooLate(paint.value, day) &&
         !(await window.showConfirm(`⚠️ ${piece.id} は ${slashDate(paint.value)} に白塗りしています。\n\n試験の2日以上前に塗り終える決まりです。このまま試験済みにしますか？`))) return;
+      if (!Core.isTested(piece, latest) && piece.gauge && !gaugeEntry(piece) &&
+        !(await window.showConfirm(`⚠️ ${piece.id} はゲージを貼る試験片ですが、ゲージ貼りの記録がありません。\n\nこのまま試験済みにしますか？`))) return;
       if (!Core.isTested(piece, latest) && koguchiMissing(piece) &&
         !(await window.showConfirm(`⚠️ ${piece.id} の木口の写真がまだです。\n\n試験すると撮れなくなります（反対側の面で撮れることもあります）。このまま試験済みにしますか？`))) return;
       const other = testForm.mode === "その他" ? document.getElementById('tf-other').value.trim() : "";
@@ -1350,6 +1467,9 @@
       // その他の内容は、破壊形態の記録の備考に残す
       if (testForm.mode && changed("mode", testForm.mode, other)) entries.push(makeEntry(piece.id, "test", "mode", testForm.mode, other));
       if (hasWood && woodText && changed("woodfailure", String(Number(woodText)))) entries.push(makeEntry(piece.id, "test", "woodfailure", String(Number(woodText))));
+      // メモは任意。空にしたら取り消す
+      const memoText = document.getElementById('tf-memo').value.trim().replace(/\s*\n\s*/g, " ");
+      if (memoText ? changed("memo", memoText) : testValue(piece, "memo")) entries.push(makeEntry(piece.id, "test", "memo", memoText));
       if (entries.length && !(await record(entries))) return;
       if (!goNext) { closeTestForm(); return; }
       // 次は、並びでこの後にある、まだ済でない試験片
@@ -1363,8 +1483,8 @@
     async function cancelTest() {
       if (!(await requireInput())) return;
       const { piece } = testForm;
-      if (!(await window.showConfirm(`${piece.id} の試験の記録（試験日・破壊形態${piece.test === "ブロックせん断" ? "・木部破断率" : ""}）を取り消しますか？`))) return;
-      const items = Core.testItems(piece.test).filter(item => testValue(piece, item));
+      if (!(await window.showConfirm(`${piece.id} の試験の記録（試験日・破壊形態${piece.test === "ブロックせん断" ? "・木部破断率" : ""}・メモ）を取り消しますか？`))) return;
+      const items = [...Core.testItems(piece.test), "memo"].filter(item => testValue(piece, item));
       if (await record(items.map(item => makeEntry(piece.id, "test", item, "")))) closeTestForm();
     }
 
@@ -1452,12 +1572,14 @@
         : session.order.filter(target => !isMeasured(target, session.stage)).length;
       document.getElementById('entry-count').textContent = isPanelWeight() ? STAGE_LABELS.cutweight : `${STAGE_LABELS[session.stage]}${session.test ? `（${session.test}）` : ""}　残り${left}体`;
       document.getElementById('entry-label').textContent = piece.label;
-      document.getElementById('entry-dic').classList.toggle('hidden', !piece.dic || isPanelWeight());
+      const setAside = isPanelWeight() ? "" : piece.dic ? "DIC：白塗り用に取り分ける" : piece.gauge ? "ゲージ：取り分ける" : "";
+      document.getElementById('entry-dic').textContent = setAside;
+      document.getElementById('entry-dic').classList.toggle('hidden', !setAside);
       document.getElementById('entry-panel').textContent = isPanelWeight() ? "" : piece.panel;
       document.getElementById('entry-label').style.fontSize = isPanelWeight() ? "2rem" : "";
       ['entry-choose', 'entry-back', 'entry-skip'].forEach(id => { document.getElementById(id).style.visibility = isPanelWeight() ? "hidden" : ""; });
       document.getElementById('entry-detail').textContent =
-        [piece.test, piece.test === "支圧" ? (piece.group === "S" ? "強軸" : "弱軸") : piece.group, piece.position, piece.dic ? "DIC" : "", isPanelWeight() || isCut(piece) ? "" : "加工の記録なし",
+        [piece.test, piece.test === "支圧" ? (piece.group === "S" ? "強軸" : "弱軸") : piece.group, piece.position, piece.dic ? "DIC" : "", piece.gauge ? "ゲージ" : "", isPanelWeight() || isCut(piece) ? "" : "加工の記録なし",
          session.stage === "dry" ? `乾燥前 ${weightOf(piece)} g` : piece.test === "含水率" && session.stage === "weight" ? "乾燥前の重量" : ""].filter(Boolean).join("・");
       document.getElementById('entry-items').innerHTML = items.length < 2 ? "" : items.map((name, index) => {
         const value = entryFor(piece, name);
@@ -1618,7 +1740,7 @@
           button.type = "button";
           button.className = "rounded-[10px] border py-3 font-semibold " + (index === session.index ? "bg-[#c1e1f7] border-[#3398e1]"
             : pending ? "bg-white border-stone-300" : "bg-emerald-50 border-emerald-200 text-emerald-800");
-          button.innerHTML = `${pending ? "" : "✓ "}${piece.label}${piece.dic ? '<span class="block text-[10px] text-[#3398e1] font-bold">DIC</span>' : ""}`;
+          button.innerHTML = `${pending ? "" : "✓ "}${piece.label}${piece.dic || piece.gauge ? `<span class="block text-[10px] text-[#3398e1] font-bold">${piece.dic ? "DIC" : "ゲージ"}</span>` : ""}`;
           button.addEventListener('click', () => { closeChooser(); moveTo(index, firstMissingItem(piece)); });
           grid.appendChild(button);
         });
