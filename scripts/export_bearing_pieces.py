@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from export_strength_pieces import EXCLUDED_CONDITIONS
+from export_strength_pieces import DROPPED_MARK, EXCLUDED_CONDITIONS, is_dropped
 
 SOURCE = Path(r"L:\My Drive\Labo\Master_Thesis\data\Strength_Test\試験片一覧.xlsx")
 OUTPUT = Path(__file__).resolve().parents[1] / "data" / "bearing_pieces.json"
@@ -33,6 +33,8 @@ def main() -> None:
 
     table = pd.read_excel(SOURCE, sheet_name="支圧", dtype=str)[list(COLUMNS)].rename(columns=COLUMNS).fillna("")
     table = table[(table["id"] != "") & ~table["condition"].isin(EXCLUDED_CONDITIONS)]
+    dropped = table[table["note"].map(is_dropped)]["id"].tolist()
+    table = table[~table["note"].map(is_dropped)]
     table["dic"] = table["dic"] == "○"
 
     def number_of(piece_id: str) -> int:
@@ -47,6 +49,8 @@ def main() -> None:
                       encoding="utf-8")
     panels = table["panel"].nunique()
     print(f"{len(pieces)} 片（{panels} パネル） → {OUTPUT}")
+    if dropped:
+        print(f"試験しない（メモが{DROPPED_MARK}）ので除いた {len(dropped)} 片")
 
 
 if __name__ == "__main__":

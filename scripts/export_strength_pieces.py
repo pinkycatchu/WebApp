@@ -21,7 +21,13 @@ OUTPUT = Path(__file__).resolve().parents[1] / "data" / "strength_pieces.json"
 EXCLUDED_CONDITIONS = {
     "NE-CLT（追加）": "時間が足りないため取りやめ（2026-11-30 矢野さん）。CC-CLT-12-01〜03",
 }
+# 試験しない試験片（紛失・加工中の破損など）。研究課がxlsxのメモの先頭に付ける目印（2026-12-02〜）
+DROPPED_MARK = "【なし】"
 SHEETS = ["支圧", "縦圧縮", "ブロックせん断", "含水率"]
+
+
+def is_dropped(note: str) -> bool:
+    return str(note).strip().startswith(DROPPED_MARK)
 
 
 def main() -> None:
@@ -31,10 +37,14 @@ def main() -> None:
 
     pieces: list[dict] = []
     processed_panels: set[str] = set()
+    dropped: list[str] = []
     for sheet in SHEETS:
         table = pd.read_excel(SOURCE, sheet_name=sheet, dtype=str).fillna("")
         for _, row in table[table["試験片ID"] != ""].iterrows():
             if row["条件"] in EXCLUDED_CONDITIONS:
+                continue
+            if is_dropped(row.get("メモ", "")):
+                dropped.append(row["試験片ID"])
                 continue
             panel = row["暴露試験体ID"]
             pieces.append({
@@ -54,6 +64,8 @@ def main() -> None:
     OUTPUT.write_text(json.dumps({"source": SOURCE.name, "processed_hint": sorted(processed_panels), "pieces": pieces},
                                  ensure_ascii=False, indent=0), encoding="utf-8")
     print(f"{len(pieces)} 片（{len({piece['panel'] for piece in pieces})} パネル）、加工済みの候補 {len(processed_panels)} パネル → {OUTPUT}")
+    if dropped:
+        print(f"試験しない（メモが{DROPPED_MARK}）ので除いた {len(dropped)} 片: {', '.join(dropped)}")
 
 
 if __name__ == "__main__":
