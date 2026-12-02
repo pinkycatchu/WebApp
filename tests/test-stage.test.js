@@ -85,6 +85,11 @@ test('試験のメモは任意で、済かどうかに関わらない', () => {
   assert.equal(core.isMeasured(piece, 'test', core.latestEntries([entry('A-C1', 'test', 'memo', '節')])), false);
 });
 
+test('ブロックせん断：接着層は木部破断率0%、木部は100%。混合・その他は決めない', () => {
+  assert.deepEqual(core.WOOD_FAILURE_BY_MODE, { '接着層': '0', '木部': '100' });
+  core.FAILURE_MODES['ブロックせん断'].filter(mode => !(mode in core.WOOD_FAILURE_BY_MODE)).forEach(mode => assert.ok(['混合', 'その他'].includes(mode)));
+});
+
 test('木部破断率は0〜100%', () => {
   const level = text => core.checkWoodFailure(text).level;
   for (const ok of ['0', '35', '100', '72.5']) assert.equal(level(ok), 'ok');

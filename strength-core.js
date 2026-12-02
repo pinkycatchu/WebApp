@@ -29,6 +29,8 @@
     "縦圧縮": ["座屈（しわ）", "せん断すべり", "割裂", "その他"],
     "ブロックせん断": ["接着層", "木部", "混合", "その他"],
   };
+  // ブロックせん断で破壊形態が決まれば木部破断率も決まるもの（2026-12-02 矢野さん）。混合・その他は手で入れる
+  const WOOD_FAILURE_BY_MODE = { "接着層": "0", "木部": "100" };
   const testItems = test => !FAILURE_MODES[test] ? [] : test === "ブロックせん断" ? ["date", "mode", "woodfailure"] : ["date", "mode"];
   const isTested = (piece, latest) => latest.has(keyOf(piece.id, "test", "date"));
   const measureTargets = (stage, test) => stage === "weight" ? needsWeight(test) : stage === "test" ? testItems(test).length > 0 : sizeItems(test).length > 0;
@@ -274,5 +276,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });

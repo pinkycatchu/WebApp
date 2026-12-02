@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261202f"></script>
-  <script src="photo-queue.js?v=20261202f"></script>
-  <script src="dimension-guide.js?v=20261202f"></script>
+  <script src="strength-core.js?v=20261202g"></script>
+  <script src="photo-queue.js?v=20261202g"></script>
+  <script src="dimension-guide.js?v=20261202g"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261202f"></script>
+  <script src="header.js?v=20261202g"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -1434,6 +1434,17 @@
       document.getElementById('test-form').classList.remove('hidden');
     }
 
+    // 接着層なら0%、木部なら100%を入れる。混合・その他に替えたら、自動で入れた値だけ消して手で入れてもらう
+    function chooseMode(mode) {
+      const wood = document.getElementById('tf-wood');
+      if (Core.testItems(testForm.piece.test).includes("woodfailure")) {
+        const auto = Core.WOOD_FAILURE_BY_MODE[mode];
+        if (auto !== undefined) wood.value = auto;
+        else if (Core.WOOD_FAILURE_BY_MODE[testForm.mode] === wood.value.trim()) wood.value = "";
+      }
+      testForm.mode = mode;
+    }
+
     function renderModes() {
       const box = document.getElementById('tf-modes');
       box.innerHTML = "";
@@ -1443,7 +1454,7 @@
         button.type = "button";
         button.className = "rounded-[10px] border py-3 font-semibold " + (active ? "bg-[#3ba6f1] border-[#3398e1] text-white" : "bg-white border-stone-300 text-stone-800");
         button.textContent = mode;
-        button.addEventListener('click', () => { testForm.mode = active ? "" : mode; renderModes(); });
+        button.addEventListener('click', () => { chooseMode(active ? "" : mode); renderModes(); });
         box.appendChild(button);
       });
       document.getElementById('tf-other').classList.toggle('hidden', testForm.mode !== "その他");
