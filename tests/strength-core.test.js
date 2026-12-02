@@ -33,8 +33,21 @@ test('試験ごとに測る項目が違う', () => {
   assert.deepEqual(core.sizeItems('支圧'), ['width', 'thickness', 'length']);
   assert.deepEqual(core.sizeItems('ブロックせん断'), ['width', 'length']);
   assert.deepEqual(core.sizeItems('含水率'), []);
-  assert.equal(core.needsWeight('ブロックせん断'), false);
+  assert.equal(core.needsWeight('ブロックせん断'), true);
   assert.equal(core.needsWeight('含水率'), true);
+});
+
+test('重量・寸法の進み具合は試験ごと（パネルをまたいで数える）', () => {
+  const pieces = [
+    { id: 'P1-S1', panel: 'P1', test: '支圧' }, { id: 'P2-S1', panel: 'P2', test: '支圧' },
+    { id: 'P1-B1', panel: 'P1', test: 'ブロックせん断' }, { id: 'P1-C1', panel: 'P1', test: '縦圧縮' }, { id: 'P1-MC', panel: 'P1', test: '含水率' }];
+  const latest = core.latestEntries([entry('P1-S1', 'weight', '', '300'), entry('P2-S1', 'weight', '', '301'), entry('P1-B1', 'weight', '', '80'),
+    entry('P1-B1', 'size', 'width', '35'), entry('P1-C1', 'size', 'width', '20')]);
+  assert.deepEqual(core.measureByTest(pieces, 'weight', latest).map(row => [row.test, row.done, row.total]),
+    [['支圧', 2, 2], ['ブロックせん断', 1, 1], ['縦圧縮', 0, 1], ['含水率', 0, 1]]);
+  // 寸法は全部の辺がそろって済。含水率は寸法を測らない
+  assert.deepEqual(core.measureByTest(pieces, 'size', latest).map(row => [row.test, row.done, row.total]),
+    [['支圧', 0, 2], ['ブロックせん断', 0, 1], ['縦圧縮', 0, 1]]);
 });
 
 test('詳細な加工は、そのパネルにあるものだけ', () => {
@@ -46,7 +59,7 @@ test('工程ごとの済みの数', () => {
   const at = log => core.conditionProgress('OD-CLT-09', PIECES, core.latestEntries(log), DONE, {}, new Set());
   const shop = [entry('A-01', 'shopbot', '', '1'), entry('A-02', 'shopbot', '', '1')];
   assert.deepEqual([at(shop).shopbot.done, at(shop).shopbot.total], [2, 2]);
-  assert.deepEqual([at(shop).weight.done, at(shop).weight.total], [0, 3]);
+  assert.deepEqual([at(shop).weight.done, at(shop).weight.total], [0, 4]);
   const size = [...shop];
   for (const id of ['A-01-S1', 'A-02-C1-U']) for (const item of ['width', 'thickness', 'length']) size.push(entry(id, 'size', item, '90'));
   for (const item of ['width', 'length']) size.push(entry('A-02-B1-U', 'size', item, '30'));

@@ -51,9 +51,11 @@ SIZES = {("size", "width"): "幅_mm", ("size", "thickness"): "厚さ_mm", ("size
 SHEETS: dict[str, tuple[dict[tuple[str, str], str], str]] = {
     "支圧": ({("weight", ""): "重量_g", **SIZES}, "tab"),
     "縦圧縮": ({("weight", ""): "重量_g", **SIZES}, "compression"),
-    "ブロックせん断": ({("size", "width"): "せん断面_幅_mm", ("size", "length"): "せん断面_長さ_mm"}, "shear"),
+    "ブロックせん断": ({("weight", ""): "重量_g", ("size", "width"): "せん断面_幅_mm", ("size", "length"): "せん断面_長さ_mm"}, "shear"),
     "含水率": ({("weight", ""): "重量_g"}, "moisture"),
 }
+# ブロックせん断の重量は2026-12-02に測ることにした。xlsxに列が足されるまでは、取り込まずに知らせる
+OPTIONAL_COLUMNS = {("ブロックせん断", "重量_g")}
 PANEL_STAGES = {"shopbot", "detail"}
 IGNORED_STAGES = {"test"}
 
@@ -142,7 +144,7 @@ def read_columns(book: Workbook) -> dict[str, dict[str, int]]:
             sys.exit(f"シート「{name}」がありません")
         sheet = book[name]
         columns[name] = {cell.value: cell.column for cell in sheet[1] if cell.value}
-        missing = {"試験片ID", "暴露試験体ID", "条件", "加工日", *mapping.values(), *([MEASURED_DATE_COLUMN, DRY_WEIGHT_COLUMN, DRY_DATE_COLUMN] if name == "含水率" else [])} - set(columns[name])
+        missing = {"試験片ID", "暴露試験体ID", "条件", "加工日", *mapping.values(), *([MEASURED_DATE_COLUMN, DRY_WEIGHT_COLUMN, DRY_DATE_COLUMN] if name == "含水率" else [])} - set(columns[name]) - {column for sheet, column in OPTIONAL_COLUMNS if sheet == name}
         if missing:
             sys.exit(f"シート「{name}」に列がありません: {sorted(missing)}")
         for row in range(2, sheet.max_row + 1):
@@ -165,6 +167,7 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
 
     pieces: dict[str, str] = {}
     panels: set[str] = set()
+    no_column: dict[tuple[str, str], int] = {}
     for name, (mapping, detail_item) in SHEETS.items():
         sheet = book[name]
         for row in range(2, sheet.max_row + 1):
@@ -176,6 +179,10 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
             panels.add(panel)
             for (stage, item), column in mapping.items():
                 entries = history.get((piece, stage, item), [])
+                if column not in columns[name]:
+                    if any(entry["value"] != "" for entry in entries):
+                        no_column[(name, column)] = no_column.get((name, column), 0) + 1
+                    continue
                 values = [to_number(entry["value"]) for entry in entries]
                 if entries and entries[-1]["value"] != "" and values[-1] is None:
                     plan.problems.append(f"{piece} の {column}：数値として読めない値「{entries[-1]['value']}」")
@@ -216,6 +223,8 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
             plan.problems.append(f"{target}：xlsxにない試験片の記録（{stage} {item} = {entries[-1]['value']}）")
         elif (stage, item) not in SHEETS[pieces[target]][0] and not (pieces[target] == "含水率" and (stage, item) in {("dry", ""), ("drydone", "")}):
             plan.problems.append(f"{target}：取り込み先の列がない記録（{stage} {item} = {entries[-1]['value']}）")
+    for (sheet_name, column), count in no_column.items():
+        plan.problems.append(f"シート「{sheet_name}」に「{column}」の列がないので、{count}体分を取り込みません（列を足せば取り込みます）")
     return plan
 
 

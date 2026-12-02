@@ -22,13 +22,15 @@ def entry(target: str, stage: str, item: str = "", value: str = "1", at: str = "
     return {"entry_id": f"e{counter}", "recorded_at": at, "target_id": target, "stage": stage, "item": item, "value": value, "note": note}
 
 
-def make_workbook(path: Path, values: dict[tuple[str, str], object] | None = None) -> None:
+def make_workbook(path: Path, values: dict[tuple[str, str], object] | None = None, shear_weight: bool = True) -> None:
     columns = {
         "支圧": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "メモ"],
         "縦圧縮": ["試験片ID", "暴露試験体ID", "条件", "加工日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g"],
-        "ブロックせん断": ["試験片ID", "暴露試験体ID", "条件", "加工日", "せん断面_幅_mm", "せん断面_長さ_mm"],
+        "ブロックせん断": ["試験片ID", "暴露試験体ID", "条件", "加工日", "せん断面_幅_mm", "せん断面_長さ_mm", "重量_g"],
         "含水率": ["試験片ID", "暴露試験体ID", "条件", "加工日", "測定日", "重量_g", "全乾日", "全乾重量_g", "含水率_%"],
     }
+    if not shear_weight:
+        columns["ブロックせん断"].remove("重量_g")
     rows = {"支圧": ["A-S1", "A-S2", "B-S1"], "縦圧縮": ["A-C1-U"], "ブロックせん断": ["A-B1-U"], "含水率": ["A-MC"]}
     book = Workbook()
     book.remove(book.active)
@@ -167,6 +169,14 @@ class ImportTest(unittest.TestCase):
         plan = self.plan([entry("X-S1", "weight", "", "300"), entry("A-S1", "weight", "", "abc"), entry("A-S1", "size", "height", "90"),
                           entry("A-S1", "size", "width", "-3"), entry("A-S1", "size", "length", "nan"), entry("TEST", "test", "", "1")])
         self.assertEqual((plan.fill, len(plan.problems)), ([], 5))
+
+    def test_ブロックせん断の重量は列があれば入り_なければ知らせて続ける(self) -> None:
+        log = [entry("A-B1-U", "weight", "", "80.5"), entry("A-S1", "weight", "", "300")]
+        self.assertIn(("ブロックせん断", "A-B1-U", "重量_g", 80.5), self.cells(self.plan(log).fill))
+        make_workbook(self.path, shear_weight=False)
+        plan = importer.make_plan(log, load_workbook(self.path))
+        self.assertEqual((self.cells(plan.fill), len(plan.problems)), ([("支圧", "A-S1", "重量_g", 300.0)], 1))
+        self.assertIn("重量_g", plan.problems[0])
 
     def test_試験片IDの重複や列の不足は中止(self) -> None:
         make_workbook(self.path)

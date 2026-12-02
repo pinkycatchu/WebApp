@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261130za"></script>
-  <script src="photo-queue.js?v=20261130za"></script>
-  <script src="dimension-guide.js?v=20261130za"></script>
+  <script src="strength-core.js?v=20261202a"></script>
+  <script src="photo-queue.js?v=20261202a"></script>
+  <script src="dimension-guide.js?v=20261202a"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261130za"></script>
+  <script src="header.js?v=20261202a"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -790,44 +790,54 @@
       });
     }
 
-    function targetsFor(stage) {
+    // test を渡すと、その試験の試験片だけ（重量・寸法は試験ごとに入力する）
+    function targetsFor(stage, test = "") {
       if (stage === "dry") return pieces.filter(piece => piece.condition === currentCondition && piece.test === "含水率" && weightOf(piece) && !latest.has(Core.keyOf(piece.id, "drydone")));
-      return pieces.filter(piece => piece.condition === currentCondition &&
-        (stage === "weight" ? Core.needsWeight(piece.test) : Core.sizeItems(piece.test).length));
+      return pieces.filter(piece => piece.condition === currentCondition && Core.measureTargets(stage, piece.test) && (!test || piece.test === test));
     }
 
-    function isMeasured(piece, stage) {
-      return stage !== "size" ? latest.has(Core.keyOf(piece.id, stage))
-        : Core.sizeItems(piece.test).every(item => latest.has(Core.keyOf(piece.id, "size", item)));
-    }
+    function isMeasured(piece, stage) { return Core.isMeasured(piece, stage, latest); }
 
     // 加工が済んでいない試験片はまだ手元にない。順番が前後しても測れるよう、止めずに後ろへ回す
     function isCut(piece) { return latest.has(Core.keyOf(piece.panel, "shopbot")); }
 
+    // 試験ごとに、進み具合と入力ボタンを出す（パネルをまたいで、支圧なら支圧だけを続けて測れるように）
     function renderMeasure(body, stage) {
-      const targets = targetsFor(stage);
-      const left = targets.filter(piece => !isMeasured(piece, stage));
-      const uncut = left.filter(piece => !isCut(piece)).length;
-      if (uncut) {
-        const notice = document.createElement('p');
-        notice.className = "text-xs text-stone-500 mb-2";
-        notice.textContent = `うち${uncut}体は、ShopBot加工の記録がまだありません。`;
-        body.appendChild(notice);
-      }
-      const start = document.createElement('button');
-      start.type = "button";
-      start.className = "w-full rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 font-semibold hover:bg-[#3398e1] disabled:opacity-40";
-      start.textContent = left.length ? `残り${left.length}体を続けて入力` : "すべて入力済み";
-      start.disabled = !left.length;
-      start.addEventListener('click', () => startEntry(stage, false));
-      body.appendChild(start);
-      // まとまりB'は調湿中に重量を2〜3日おきに測るので、入力済みでも測り直せるようにする
-      const again = document.createElement('button');
-      again.type = "button";
-      again.className = "w-full mt-2 rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-stone-50";
-      again.textContent = stage === "weight" ? "もう一度、全部測る（調湿中の重量など）" : "入力済みの値を見る・直す";
-      again.addEventListener('click', () => startEntry(stage, true));
-      body.appendChild(again);
+      body.className += " space-y-3";
+      const conditionPieces = pieces.filter(piece => piece.condition === currentCondition);
+      Core.measureByTest(conditionPieces, stage, latest).forEach(({ test, done, total }) => {
+        const left = targetsFor(stage, test).filter(piece => !isMeasured(piece, stage));
+        const uncut = left.filter(piece => !isCut(piece)).length;
+        const box = document.createElement('div');
+        box.className = "rounded-[10px] border p-3 " + (done === total ? "bg-emerald-50 border-emerald-200" : "border-stone-200");
+        box.dataset.test = test;
+        box.innerHTML = `
+          <div class="flex justify-between items-baseline mb-1.5">
+            <span class="font-semibold text-stone-950">${test}${test === "含水率" ? "（乾燥前）" : ""}</span>
+            <span class="text-sm ${done === total ? "text-emerald-700 font-semibold" : "text-stone-500"}">${done === total ? "✓ " : ""}${done}/${total}体</span>
+          </div>
+          ${bar(done, total)}
+          ${uncut ? `<p class="text-xs text-stone-500 mt-2">うち${uncut}体は、ShopBot加工の記録がまだありません。</p>` : ""}`;
+        const buttons = document.createElement('div');
+        buttons.className = "flex gap-2 mt-3";
+        if (left.length) {
+          const start = document.createElement('button');
+          start.type = "button";
+          start.className = "flex-1 rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-2.5 font-semibold hover:bg-[#3398e1]";
+          start.textContent = `残り${left.length}体を入力`;
+          start.addEventListener('click', () => startEntry(stage, false, test));
+          buttons.appendChild(start);
+        }
+        // まとまりB'は調湿中に重量を2〜3日おきに測るので、入力済みでも測り直せるようにする
+        const again = document.createElement('button');
+        again.type = "button";
+        again.className = "flex-1 rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-stone-50";
+        again.textContent = stage === "weight" ? "全部測り直す" : "見る・直す";
+        again.addEventListener('click', () => startEntry(stage, true, test));
+        buttons.appendChild(again);
+        box.appendChild(buttons);
+        body.appendChild(box);
+      });
     }
 
     // ---------- 全乾（含水率） ----------
@@ -931,12 +941,12 @@
     let pristine = false;   // 記録済みの値を表示しているだけ。数字を押したら打ち直しになる
     let committing = false;
 
-    async function startEntry(stage, everything) {
+    async function startEntry(stage, everything, test = "") {
       if (!(await requireInput())) return;
-      const targets = targetsFor(stage).filter(piece => everything || !isMeasured(piece, stage));
+      const targets = targetsFor(stage, test).filter(piece => everything || !isMeasured(piece, stage));
       const order = [...targets.filter(isCut), ...targets.filter(piece => !isCut(piece))];
       if (!order.length) return;
-      session = { stage, everything, order, index: 0, item: 0, done: new Set() };
+      session = { stage, everything, test, order, index: 0, item: 0, done: new Set() };
       moveTo(0, everything ? 0 : firstMissingItem(order[0]));
       document.getElementById('entry').classList.remove('hidden');
       document.body.style.overflow = "hidden";
@@ -978,7 +988,7 @@
       const existing = entryFor(piece, item);
       const left = session.everything ? session.order.length - session.done.size
         : session.order.filter(target => !isMeasured(target, session.stage)).length;
-      document.getElementById('entry-count').textContent = isPanelWeight() ? STAGE_LABELS.cutweight : `${STAGE_LABELS[session.stage]}　残り${left}体`;
+      document.getElementById('entry-count').textContent = isPanelWeight() ? STAGE_LABELS.cutweight : `${STAGE_LABELS[session.stage]}${session.test ? `（${session.test}）` : ""}　残り${left}体`;
       document.getElementById('entry-label').textContent = piece.label;
       document.getElementById('entry-panel').textContent = isPanelWeight() ? "" : piece.panel;
       document.getElementById('entry-label').style.fontSize = isPanelWeight() ? "2rem" : "";
@@ -1094,7 +1104,7 @@
         }
       }
       if (isPending(session.index)) { moveTo(session.index, firstMissingItem(currentPiece())); return; }
-      const label = STAGE_LABELS[session.stage];
+      const label = STAGE_LABELS[session.stage] + (session.test ? `（${session.test}）` : "");
       closeEntry();
       openStage = progressOf(currentCondition).next || "";
       stageChosen = false;
