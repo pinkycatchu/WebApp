@@ -59,12 +59,6 @@
       <button type="button" onclick="openBulk()" class="mt-6 w-full rounded-full border border-stone-300 bg-white px-4 py-3 text-sm font-semibold hover:bg-stone-50">加工済みのパネルをまとめて記録</button>
     </section>
 
-    <!-- 1つの条件の工程 -->
-    <section id="view-stages" class="hidden">
-      <button type="button" onclick="showConditions()" class="text-sm text-[#3398e1] font-semibold mb-2">← 条件の一覧</button>
-      <h2 id="stages-title" class="font-display text-2xl text-stone-950 mb-4"></h2>
-      <div id="stage-list" class="space-y-3"></div>
-    </section>
 
     <!-- 加工済みのまとめ記録 -->
     <section id="view-bulk" class="hidden">
@@ -204,6 +198,7 @@
     let requestedStage = "";
     let stageFilter = "";         // 条件の一覧の工程ボタンで選んだ工程（条件を開いて戻っても残す）
     let doneOpen = false;
+    let pinnedGroup = "";         // 開いている条件を置くまとまり（開いたときのまま）
     const collecting = new Set();  // 回収の工程で選んでいるパネル
     let backgroundFailed = false;
     let measurements = null;
@@ -448,17 +443,16 @@
     function piecesOfPanel(panel) { return pieces.filter(piece => piece.panel === panel); }
 
     function showView(id) {
-      ['view-conditions', 'view-stages', 'view-bulk', 'view-test'].forEach(view => document.getElementById(view).classList.toggle('hidden', view !== id));
+      ['view-conditions', 'view-bulk', 'view-test'].forEach(view => document.getElementById(view).classList.toggle('hidden', view !== id));
       window.scrollTo(0, 0);
     }
 
-    function showConditions() { testView = ""; testBulk = null; currentCondition = ""; conditionFilter = null; requestedStage = ""; showView('view-conditions'); render(); }
+    function showConditions() { testView = ""; testBulk = null; currentCondition = ""; pinnedGroup = ""; conditionFilter = null; requestedStage = ""; showView('view-conditions'); render(); }
 
     function render() {
       renderSync();
       if (testView) { renderTestList(); return; }
-      if (currentCondition) renderStages();
-      else renderConditions();
+      renderConditions();
     }
 
     function bar(done, total) {
@@ -468,6 +462,7 @@
 
     // 条件が増えても今やるものが埋もれないよう、「今できる／待ち／すべて済」に分ける。
     // 上の工程ボタンで、その工程が今できる条件だけに絞れる（同じ作業を条件をまたいでまとめてやる日のため）
+    // 条件を押すと、画面を替えずにその場で工程が開く（2026-12-02 矢野さん。条件を行き来しやすいように）。開くのは一度に1つ
     function renderConditions() {
       const list = document.getElementById('condition-list');
       list.innerHTML = "";
@@ -486,15 +481,18 @@
       const rows = conditions().map(condition => ({ condition, progress: progressOf(condition) }));
       list.appendChild(stageChips(rows));
       if (stageFilter) {
-        const shown = rows.filter(row => row.progress[stageFilter].ready > 0);
-        list.appendChild(sectionTitle(`${STAGE_LABELS[stageFilter]}ができる条件（${shown.length}）`));
+        // 開いている条件は、その工程を終えても一覧から消さない（入力の途中で見失わないように）
+        const shown = rows.filter(row => row.progress[stageFilter].ready > 0 || row.condition === currentCondition);
+        list.appendChild(sectionTitle(`${STAGE_LABELS[stageFilter]}ができる条件（${shown.filter(row => row.progress[stageFilter].ready > 0).length}）`));
         if (!shown.length) list.appendChild(note(`今、${STAGE_LABELS[stageFilter]}ができる条件はありません。`));
         shown.forEach(row => list.appendChild(conditionCard(row.condition, row.progress, stageFilter)));
         return;
       }
-      const ready = rows.filter(row => row.progress.next);
-      const waiting = rows.filter(row => !row.progress.next && !row.progress.complete).sort((a, b) => firstEnd(a.condition).localeCompare(firstEnd(b.condition)));
-      const done = rows.filter(row => row.progress.complete);
+      // 開いている条件は、開いたときのまとまりに置いたままにする（済になっても、開いたまま下へ飛ばないように）
+      const groupOf = row => row.condition === currentCondition && pinnedGroup ? pinnedGroup : row.progress.next ? "ready" : row.progress.complete ? "done" : "waiting";
+      const ready = rows.filter(row => groupOf(row) === "ready");
+      const waiting = rows.filter(row => groupOf(row) === "waiting").sort((a, b) => firstEnd(a.condition).localeCompare(firstEnd(b.condition)));
+      const done = rows.filter(row => groupOf(row) === "done");
       list.appendChild(sectionTitle(`今できる（${ready.length}）`));
       if (!ready.length) list.appendChild(note("今できる作業はありません。"));
       ready.forEach(row => list.appendChild(conditionCard(row.condition, row.progress)));
@@ -506,7 +504,7 @@
       }
       if (done.length) {
         const details = document.createElement('details');
-        details.open = doneOpen;   // 記録が届いて描き直しても、開いたままにする
+        details.open = doneOpen || done.some(row => row.condition === currentCondition);   // 描き直しても、開いたままにする
         details.addEventListener('toggle', () => { doneOpen = details.open; });
         details.innerHTML = `<summary class="cursor-pointer text-sm font-semibold text-stone-600 py-2">すべて済（${done.length}）</summary>`;
         const box = compactBox();
@@ -520,7 +518,7 @@
     function stageChips(rows) {
       const wrap = document.createElement('div');
       const counts = STAGES.map(stage => [stage, rows.filter(row => row.progress[stage].ready > 0).length]).filter(([, count]) => count);
-      if (!counts.length) return wrap;
+      if (!counts.length && !stageFilter) return wrap;
       wrap.innerHTML = `<p class="text-[11px] text-stone-500 mb-1.5">工程で絞り込む（数字は今できる条件の数）</p>`;
       const chips = document.createElement('div');
       chips.className = "flex flex-wrap gap-2";
@@ -531,39 +529,79 @@
         chip.dataset.stage = stage;
         chip.className = "rounded-full border px-3.5 py-1.5 text-sm font-semibold " + (active ? "bg-[#3ba6f1] border-[#3398e1] text-white" : "bg-white border-stone-300 text-stone-700 hover:border-[#3398e1]");
         chip.innerHTML = `${SHORT_LABELS[stage]} <span class="${active ? "" : "text-[#3398e1]"}">${count}</span>`;
-        chip.addEventListener('click', () => { stageFilter = active ? "" : stage; renderConditions(); });
+        chip.addEventListener('click', () => chooseStageFilter(active ? "" : stage));
         chips.appendChild(chip);
       });
       if (stageFilter && !counts.some(([stage]) => stage === stageFilter)) {
         const clear = document.createElement('button');
         clear.type = "button";
+        clear.dataset.stage = stageFilter;
         clear.className = "rounded-full border border-[#3398e1] bg-[#3ba6f1] text-white px-3.5 py-1.5 text-sm font-semibold";
         clear.textContent = `${SHORT_LABELS[stageFilter]} 0 ✕`;
-        clear.addEventListener('click', () => { stageFilter = ""; renderConditions(); });
+        clear.addEventListener('click', () => chooseStageFilter(""));
         chips.appendChild(clear);
       }
       wrap.appendChild(chips);
       return wrap;
     }
 
+    // 絞り込みを変えたら、開いている条件は閉じる（別の一覧になるため）
+    function chooseStageFilter(stage) {
+      stageFilter = stage;
+      currentCondition = "";
+      pinnedGroup = "";
+      renderConditions();
+    }
+
     function conditionCard(condition, progress, focus = "") {
+      const open = condition === currentCondition;
       const stages = STAGES.filter(stage => progress[stage].total);
+      const wrap = document.createElement('div');
+      wrap.className = "bg-white rounded-[10px] border shadow-[0_4px_16px_rgba(0,0,0,0.05)] transition " + (open ? "border-[#3398e1]" : "border-stone-200 hover:border-[#3398e1]");
       const button = document.createElement('button');
       button.type = "button";
       button.dataset.condition = condition;
-      button.className = "block w-full text-left bg-white rounded-[10px] border border-stone-200 shadow-[0_4px_16px_rgba(0,0,0,0.05)] p-4 hover:border-[#3398e1] transition";
+      button.setAttribute('aria-expanded', String(open));
+      button.className = "block w-full text-left p-4";
       const left = focus ? progress[focus].total - progress[focus].done : 0;
       const status = focus ? `${STAGE_LABELS[focus]} 残り${left}` : progress.next ? `次：${STAGE_LABELS[progress.next]}` : progress.complete ? "✓ すべて済" : waitingText(condition, progress);
       button.innerHTML = `
         <div class="flex justify-between items-baseline mb-2">
-          <span class="text-lg font-semibold text-stone-950">${condition}</span>
+          <span class="text-lg font-semibold text-stone-950"><span class="inline-block w-4 text-sm text-stone-400">${open ? "▼" : "▶"}</span>${condition}</span>
           <span class="text-xs font-semibold ${focus || progress.next ? "text-[#3398e1]" : progress.complete ? "text-emerald-700" : "text-stone-400"}">${status}</span>
         </div>
         <div class="grid gap-2" style="grid-template-columns:repeat(${stages.length},minmax(0,1fr))">
           ${stages.map(stage => `<div><p class="text-[10px] mb-1 truncate ${stage === focus ? "text-[#3398e1] font-bold" : "text-stone-500"}">${SHORT_LABELS[stage]}</p>${bar(progress[stage].done, progress[stage].total)}</div>`).join("")}
         </div>`;
-      button.addEventListener('click', () => openCondition(condition));
-      return button;
+      button.addEventListener('click', () => toggleCondition(condition));
+      wrap.appendChild(button);
+      if (open) wrap.appendChild(stageArea());
+      return wrap;
+    }
+
+    function compactRow(condition, text, color) {
+      const open = condition === currentCondition;
+      const wrap = document.createElement('div');
+      if (open) wrap.className = "bg-[#c1e1f7]/20";
+      const row = document.createElement('button');
+      row.type = "button";
+      row.dataset.condition = condition;
+      row.setAttribute('aria-expanded', String(open));
+      row.className = "w-full flex justify-between items-center px-4 py-3 text-left hover:bg-stone-50";
+      row.innerHTML = `<span class="font-semibold text-stone-900"><span class="inline-block w-4 text-xs text-stone-400">${open ? "▼" : "▶"}</span>${condition}</span><span class="text-xs font-semibold ${color}">${text}</span>`;
+      row.addEventListener('click', () => toggleCondition(condition));
+      wrap.appendChild(row);
+      if (open) wrap.appendChild(stageArea());
+      return wrap;
+    }
+
+    // 開いた条件の工程（中身は renderStages が描く）
+    function stageArea() {
+      const area = document.createElement('div');
+      area.id = "stage-list";
+      area.className = "space-y-3 px-3 pb-3";
+      fillStages(area);
+      return area;
     }
 
     function sectionTitle(text) {
@@ -586,19 +624,22 @@
       return box;
     }
 
-    function compactRow(condition, text, color) {
-      const row = document.createElement('button');
-      row.type = "button";
-      row.dataset.condition = condition;
-      row.className = "w-full flex justify-between items-center px-4 py-3 text-left hover:bg-stone-50";
-      row.innerHTML = `<span class="font-semibold text-stone-900">${condition}</span><span class="text-xs font-semibold ${color}">${text}</span>`;
-      row.addEventListener('click', () => openCondition(condition));
-      return row;
-    }
-
     // 待ちの並び：回収予定日の早い順（予定日のないものは後ろ）
     function firstEnd(condition) {
       return panelsOf(condition).map(panel => (specimens.find(item => item.specimen_id === panel) || {}).expected_end).filter(Boolean).sort()[0] || "9999";
+    }
+
+    // 開いた条件の見出しを画面の上に合わせる（上の条件が閉じて中身がずれても見失わないように）
+    function scrollToCondition() {
+      const head = document.querySelector(`#condition-list [data-condition="${CSS.escape(currentCondition)}"]`);
+      if (!head) return;
+      const top = head.getBoundingClientRect().top + window.scrollY - 8;
+      window.scrollTo({ top, behavior: "auto" });
+    }
+
+    function toggleCondition(condition) {
+      if (condition === currentCondition) { currentCondition = ""; pinnedGroup = ""; render(); return; }
+      openCondition(condition);
     }
 
     // 今できることがないときの理由（回収の期限待ちか、写真の記録がまだか）
@@ -616,16 +657,19 @@
       openStage = requestedStage || focus || progressOf(condition).next || "";
       stageChosen = Boolean(requestedStage || focus);
       requestedStage = "";
-      showView('view-stages');
+      const progress = progressOf(condition);
+      pinnedGroup = progress.next ? "ready" : progress.complete ? "done" : "waiting";
+      showView('view-conditions');
       render();
+      scrollToCondition();
     }
 
     // ---------- 工程 ----------
-    function renderStages() {
-      document.getElementById('stages-title').textContent = currentCondition;
+    // 工程の中で何か変わったら、一覧ごと描き直す（開いている条件の中身も描き直される）
+    function renderStages() { render(); }
+
+    function fillStages(list) {
       const progress = progressOf(currentCondition);
-      const list = document.getElementById('stage-list');
-      list.innerHTML = "";
       STAGES.filter(stage => progress[stage].total).forEach(stage => {
         const { done, total } = progress[stage];
         const unknown = Boolean(progress[stage].unknown) && done < total;
@@ -1111,8 +1155,9 @@
     function closeTestView() {
       testView = "";
       testBulk = null;
-      showView('view-stages');
+      showView('view-conditions');
       render();
+      scrollToCondition();
     }
 
     function renderTestList() {
