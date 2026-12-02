@@ -24,9 +24,9 @@ def entry(target: str, stage: str, item: str = "", value: str = "1", at: str = "
 
 def make_workbook(path: Path, values: dict[tuple[str, str], object] | None = None, shear_weight: bool = True) -> None:
     columns = {
-        "支圧": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "メモ", "破壊形態"],
+        "支圧": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "メモ", "破壊形態", "白塗り日"],
         "縦圧縮": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "幅_mm", "厚さ_mm", "長さ_mm", "重量_g", "破壊形態"],
-        "ブロックせん断": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "せん断面_幅_mm", "せん断面_長さ_mm", "重量_g", "木部破断率_%", "破壊形態"],
+        "ブロックせん断": ["試験片ID", "暴露試験体ID", "条件", "加工日", "試験日", "せん断面_幅_mm", "せん断面_長さ_mm", "重量_g", "木部破断率_%", "破壊形態", "白塗り日"],
         "含水率": ["試験片ID", "暴露試験体ID", "条件", "加工日", "測定日", "重量_g", "全乾日", "全乾重量_g", "含水率_%"],
     }
     if not shear_weight:
@@ -204,6 +204,13 @@ class ImportTest(unittest.TestCase):
         log = [entry("A-S1", "test", "date", "2026/11/18"), entry("A-B1-U", "test", "woodfailure", "120")]
         plan = self.plan(log)
         self.assertEqual((plan.fill, len(plan.problems)), ([], 2))
+
+    def test_白塗り日は支圧と_ブロックせん断の階段の上下両方に入る(self) -> None:
+        plan = self.plan([entry("A-S1", "paint", "date", "2026-11-24"), entry("A-B1", "paint", "date", "2026-11-25")])
+        self.assertEqual(sorted(self.cells(plan.fill)), [("ブロックせん断", "A-B1-L", "白塗り日", dt.date(2026, 11, 25)),
+                                                         ("ブロックせん断", "A-B1-U", "白塗り日", dt.date(2026, 11, 25)),
+                                                         ("支圧", "A-S1", "白塗り日", dt.date(2026, 11, 24))])
+        self.assertEqual(plan.problems, [])
 
     def test_試験片IDの重複や列の不足は中止(self) -> None:
         make_workbook(self.path)

@@ -43,6 +43,27 @@ test('試験日を取り消すと、試験していないことになる', () =>
   assert.equal(core.isTested(PIECES[0], core.latestEntries(log)), false);
 });
 
+test('白塗り：DICの支圧と、ブロックせん断は階段1個。日付があれば済', () => {
+  const pieces = [
+    { id: 'A-S1', panel: 'A', condition: 'OD-CLT-09', test: '支圧', group: 'S', label: 'S1', dic: true },
+    { id: 'A-S2', panel: 'A', condition: 'OD-CLT-09', test: '支圧', group: 'S', label: 'S2', dic: false },
+    { id: 'A-B2-U', panel: 'A', condition: 'OD-CLT-09', test: 'ブロックせん断', group: '上', label: 'B2-U', dic: true },
+    { id: 'A-B2-L', panel: 'A', condition: 'OD-CLT-09', test: 'ブロックせん断', group: '下', label: 'B2-L', dic: true },
+  ];
+  assert.deepEqual(core.paintUnits(pieces).map(unit => unit.id), ['A-S1', 'A-B2']);
+  const at = log => core.conditionProgress('OD-CLT-09', pieces, core.latestEntries([...cut, ...log]), [{ specimen_id: 'A', status: '暴露終了' }], { A: 5 }, new Set());
+  assert.deepEqual([at([]).paint.total, at([]).paint.ready, at([]).paint.done], [2, 2, 0]);
+  assert.equal(at([entry('A-S1', 'paint', 'date', '2026-12-01'), entry('A-B2', 'paint', 'date', '2026-12-01')]).paint.done, 2);
+  assert.equal(core.STAGES.indexOf('paint'), core.STAGES.indexOf('size') + 1);
+});
+
+test('白塗りは試験の2日以上前', () => {
+  assert.equal(core.paintTooLate('2026-12-01', '2026-12-03'), false);
+  assert.equal(core.paintTooLate('2026-12-02', '2026-12-03'), true);
+  assert.equal(core.paintTooLate('2026-12-03', '2026-12-03'), true);
+  assert.equal(core.paintTooLate('', '2026-12-03'), false);
+});
+
 test('木部破断率は0〜100%', () => {
   const level = text => core.checkWoodFailure(text).level;
   for (const ok of ['0', '35', '100', '72.5']) assert.equal(level(ok), 'ok');

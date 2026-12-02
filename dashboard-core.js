@@ -71,7 +71,7 @@
         if (!cutPieces.length) return;
         const progress = Strength.conditionProgress(condition, cutPieces, latest, specimens, null, shot, today);
         const ids = [...new Set(cutPieces.map(piece => piece.panel))];
-        ["detail", "koguchi", "weight", "size", "dry", "test"].forEach(stage => {
+        ["detail", "koguchi", "weight", "size", "paint", "dry", "test"].forEach(stage => {
           // 全乾は、乾燥前の重量を測った（炉に入れられる）ものだけを数える
           const left = stage === "dry" ? progress.dry.ready : progress[stage].unknown ? 0 : progress[stage].total - progress[stage].done;
           if (left) now(`piece-${stage}`, ids, { condition, count: left });

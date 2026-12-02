@@ -51,15 +51,17 @@ SIZES = {("size", "width"): "幅_mm", ("size", "thickness"): "厚さ_mm", ("size
 # 試験（2026-12-02）：試験日・破壊形態。ブロックせん断は木部破断率も
 TESTED = {("test", "date"): "試験日", ("test", "mode"): "破壊形態"}
 SHEETS: dict[str, tuple[dict[tuple[str, str], str], str]] = {
-    "支圧": ({("weight", ""): "重量_g", **SIZES, **TESTED}, "tab"),
+    "支圧": ({("weight", ""): "重量_g", **SIZES, **TESTED, ("paint", "date"): "白塗り日"}, "tab"),
     "縦圧縮": ({("weight", ""): "重量_g", **SIZES, **TESTED}, "compression"),
     "ブロックせん断": ({("weight", ""): "重量_g", ("size", "width"): "せん断面_幅_mm", ("size", "length"): "せん断面_長さ_mm",
-                  **TESTED, ("test", "woodfailure"): "木部破断率_%"}, "shear"),
+                  **TESTED, ("test", "woodfailure"): "木部破断率_%", ("paint", "date"): "白塗り日"}, "shear"),
     "含水率": ({("weight", ""): "重量_g"}, "moisture"),
 }
 # ブロックせん断の重量は2026-12-02に測ることにした。xlsxに列が足されるまでは、取り込まずに知らせる
 OPTIONAL_COLUMNS = {("ブロックせん断", "重量_g")}
 PANEL_STAGES = {"shopbot", "detail"}
+# ブロックせん断を階段1個で記録する工程（重量・白塗り。2026-12-02）
+STEP_STAGES = {"weight", "paint"}
 IGNORED_STAGES = {"test"}
 
 
@@ -143,13 +145,13 @@ def to_number(text: str) -> float | None:
 
 def log_target(sheet: str, piece: str, stage: str) -> str:
     """記録の target_id。ブロックせん断の重量は階段1個で量るので、-U・-L を除いた階段のID（2026-12-02 矢野さん）。"""
-    return re.sub(r"-[UL]$", "", piece) if sheet == "ブロックせん断" and stage == "weight" else piece
+    return re.sub(r"-[UL]$", "", piece) if sheet == "ブロックせん断" and stage in STEP_STAGES else piece
 
 
 def to_value(stage: str, item: str, entry: dict) -> object | None:
     """記録の値を、xlsx に書く値にする。読めないものは None。"""
     text = str(entry["value"]).strip()
-    if (stage, item) == ("test", "date"):
+    if (stage, item) in {("test", "date"), ("paint", "date")}:
         try:
             return dt.date.fromisoformat(text) if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else None
         except ValueError:
@@ -251,12 +253,12 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
         if stage in PANEL_STAGES:
             if target not in panels:
                 plan.problems.append(f"{target}：xlsxにないパネルの記録（{stage} {item}）")
-        elif stage == "weight" and target + "-U" in pieces and pieces[target + "-U"] == "ブロックせん断":
+        elif stage in STEP_STAGES and target + "-U" in pieces and pieces[target + "-U"] == "ブロックせん断":
             continue
         elif target not in pieces:
             plan.problems.append(f"{target}：xlsxにない試験片の記録（{stage} {item} = {entries[-1]['value']}）")
-        elif pieces[target] == "ブロックせん断" and stage == "weight":
-            plan.problems.append(f"{target}：ブロックせん断の重量が接着層ごとに記録されている（階段1個で量る。取り込まない）")
+        elif pieces[target] == "ブロックせん断" and stage in STEP_STAGES:
+            plan.problems.append(f"{target}：ブロックせん断の{stage}が接着層ごとに記録されている（階段1個で記録する。取り込まない）")
         elif (stage, item) not in SHEETS[pieces[target]][0] and not (pieces[target] == "含水率" and (stage, item) in {("dry", ""), ("drydone", "")}):
             plan.problems.append(f"{target}：取り込み先の列がない記録（{stage} {item} = {entries[-1]['value']}）")
     for (sheet_name, column), count in no_column.items():

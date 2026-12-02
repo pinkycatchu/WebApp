@@ -63,6 +63,15 @@
     return [...units.values()];
   }
 
+  // 白塗り（DIC）：DIC の支圧と、ブロックせん断は階段1個（2026-12-02 矢野さん）。記録は stage "paint"・item "date"
+  const paintUnits = pieces => weightUnits(pieces).filter(unit => unit.dic && (unit.test === "支圧" || unit.test === "ブロックせん断"));
+
+  // 白塗りは試験の2日以上前に塗り終える（計画書）。日付は "YYYY-MM-DD"
+  function paintTooLate(paintDate, testDate) {
+    const days = (Date.parse(testDate) - Date.parse(paintDate)) / 86400000;
+    return Number.isFinite(days) && days < 2;
+  }
+
   function measureByTest(pieces, stage, latest) {
     const pool = stage === "weight" ? weightUnits(pieces) : pieces;
     return TESTS.map(test => {
@@ -128,7 +137,7 @@
     return Boolean(parts) && new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) <= today;
   }
 
-  const STAGES = ["recovery", "crack", "shopbot", "detail", "koguchi", "weight", "size", "dry", "test"];
+  const STAGES = ["recovery", "crack", "shopbot", "detail", "koguchi", "weight", "size", "paint", "dry", "test"];
 
   // 工程ごとの done／total と、ready（前の工程が済んでいて、今できる数）。next は ready がある最初の工程。
   // 条件の中でパネルの進み具合が違っても、先に進んだパネルの作業が隠れないようにするため。
@@ -157,6 +166,7 @@
       koguchi: { ...stage(pieces.filter(piece => piece.test === "支圧"), piece => Boolean(shot && shot.has(piece.id)), onFinishedPanel, shot === null), unknown: shot === null },
       weight: stage(weightUnits(pieces).filter(piece => measureTargets("weight", piece.test)), piece => isMeasured(piece, "weight", latest), onFinishedPanel),
       size: stage(pieces.filter(piece => measureTargets("size", piece.test)), piece => isMeasured(piece, "size", latest), onFinishedPanel),
+      paint: stage(paintUnits(pieces), unit => latest.has(keyOf(unit.id, "paint", "date")), onFinishedPanel),
       // 全乾：乾燥中の重量（dry）は何回でも記録でき、「全乾にする」（drydone）で済になる
       dry: stage(pieces.filter(piece => piece.test === "含水率"), piece => latest.has(keyOf(piece.id, "drydone")),
         piece => latest.has(keyOf(piece.id, "weight"))),
@@ -257,5 +267,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, TESTS, FAILURE_MODES, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, TESTS, FAILURE_MODES, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });
