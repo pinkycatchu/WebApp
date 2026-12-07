@@ -245,20 +245,22 @@
     return { level: "ok", message: "" };
   }
 
-  // 全乾の目安（2026-11-30 矢野さん）：乾燥を始めて3日後以降に、約6時間おいて量った2回の差が0.5%以下。
+  // 全乾の目安（2026-12-07 矢野さん、CLTのJAS 3079-2:2026 5.5.2 の恒量に合わせた。それまでは約6時間・0.5%）：
+  // 乾燥を始めて3日後以降に、6時間以上おいて量った2回の差が0.1%以下。
   // 炉に入れた時刻の記録はないので、乾燥前の重量を測った時刻（startedAt）から数える
-  const DRY_DAYS = 3, DRY_INTERVAL_HOURS = 5, DRY_LIMIT = 0.005;
+  const DRY_DAYS = 3, DRY_INTERVAL_HOURS = 6, DRY_LIMIT = 0.001;
   function dryVerdict(startedAt, history) {
     const earliest = Date.parse(startedAt) + DRY_DAYS * 86400000;
     const late = history.filter(item => Date.parse(item.recorded_at) >= earliest);
     if (!late.length) return { ready: false, compared: null, reason: "乾燥を始めてから3日後に量ります" };
     const last = late[late.length - 1];
     const compared = [...late].reverse().find(item => Date.parse(last.recorded_at) - Date.parse(item.recorded_at) >= DRY_INTERVAL_HOURS * 3600000) || null;
-    if (!compared) return { ready: false, compared: null, reason: "約6時間おいて、もう一度量ります" };
+    if (!compared) return { ready: false, compared: null, reason: "6時間以上おいて、もう一度量ります" };
     const change = Math.abs(last.value / compared.value - 1);
-    const percent = `${(change * 100).toFixed(2)}%`;
-    return change <= DRY_LIMIT + 1e-9 ? { ready: true, compared, reason: `約6時間の変化が ${percent}（0.5%以下）` }
-      : { ready: false, compared, reason: `変化が ${percent}（0.5%以下になるまで量ります）` };
+    // 0.1%の境目が丸めで見誤られないよう、小数3桁で出す
+    const percent = `${(change * 100).toFixed(3)}%`;
+    return change <= DRY_LIMIT + 1e-9 ? { ready: true, compared, reason: `6時間以上の変化が ${percent}（0.1%以下）` }
+      : { ready: false, compared, reason: `変化が ${percent}（0.1%以下になるまで量ります）` };
   }
 
   // 入力ミスの確認で比べる相手。含水率は75角（MC）と中央の残材（MC0）で大きさが違うので分ける
