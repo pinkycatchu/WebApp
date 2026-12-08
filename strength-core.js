@@ -109,14 +109,14 @@
 
   const CRACK_FACES = 5;
   const CRACK_FACE_CODES = ["top", "sideA", "sideB", "sideC", "sideD"];
-  // 集成材（GLT）は木口が側面B・Dにしかないので、なぞった後はその2面だけ撮る（2026-12-08 矢野さん）。なぞる前は5面
+  // 集成材（GLT）は側面A・Cに木口がなく、なぞらない（なぞる前の写真を写す）ので、なぞった後は上面・側面B・Dの3面（2026-12-08 矢野さん）。なぞる前は5面
   function crackFacesFor(panel, phase = "after") {
-    return phase === "after" && String(panel).split("-")[1] === "GLT" ? ["sideB", "sideD"] : CRACK_FACE_CODES;
+    return phase === "after" && String(panel).split("-")[1] === "GLT" ? ["top", "sideB", "sideD"] : CRACK_FACE_CODES;
   }
   function crackFacesNeeded(panel, phase = "after") { return crackFacesFor(panel, phase).length; }
 
   // 割れ写真のファイル名（試験体ID_crack_面_段階_日時）から、撮った面の数をパネルごとに数える。
-  // 求めていない面（GLTのなぞった後の上面・A・C）は数えない
+  // 求めていない面（GLTのなぞった後の側面A・C）は数えない
   function crackFaceCounts(names, phase = "after") {
     const faces = {};
     names.forEach(name => {

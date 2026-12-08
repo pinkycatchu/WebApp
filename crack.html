@@ -10,7 +10,7 @@
   <!-- 撮影した写真のレンズ（超広角かどうか）を確かめるためにEXIFを読む -->
   <script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/lite.umd.js"></script>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-  <script src="photo-queue.js?v=20261208a"></script>
+  <script src="photo-queue.js?v=20261208b"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 「作業」から来たとき：対象は渡されているので、選ぶ欄やメニューを隠して撮ることだけに絞る */
@@ -22,7 +22,7 @@
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen pb-12">
 
-  <script src="header.js?v=20261208a"></script>
+  <script src="header.js?v=20261208b"></script>
 
   <main class="container mx-auto px-4 max-w-3xl">
 
@@ -101,7 +101,7 @@
         <div id="picker-materials" class="flex flex-wrap gap-2 mb-3"></div>
         <div id="picker-specimens" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
         <div class="mt-3 space-y-1 text-xs text-stone-600">
-          <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="picker-show-done" class="accent-[#3ba6f1]"> なぞった後の5面（GLTは側面B・D）を撮り終えた試験体も表示する</label>
+          <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="picker-show-done" class="accent-[#3ba6f1]"> なぞった後の5面（GLTは上面・側面B・D）を撮り終えた試験体も表示する</label>
           <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="picker-show-active" class="accent-[#3ba6f1]"> 「暴露終了」になっていない試験体も表示する</label>
         </div>
       </div>
@@ -314,10 +314,10 @@
       { code: "sideD", name: "側面D", note: "上層・下層の木口（Bの反対側）" },
     ];
     const FACES = IS_KOGUCHI ? KOGUCHI_FACES : CRACK_FACES;
-    // 撮る面。集成材（GLT）は木口が側面B・Dにしかないので、なぞった後はその2面だけ（2026-12-08 矢野さん。strength-core.js の crackFacesFor と同じ）
+    // 撮る面。集成材（GLT）は側面A・Cをなぞらないので、なぞった後は上面・側面B・Dの3面（2026-12-08 矢野さん。strength-core.js の crackFacesFor と同じ）
     function facesFor(specimenId, phase = currentPhase) {
       if (IS_KOGUCHI || phase !== "after" || String(specimenId).split('-')[1] !== "GLT") return FACES;
-      return FACES.filter(face => face.code === "sideB" || face.code === "sideD");
+      return FACES.filter(face => face.code !== "sideA" && face.code !== "sideC");
     }
     const PHASE_LABELS = { before: "なぞる前", after: "なぞった後" };
 
@@ -746,7 +746,7 @@
     function conditionOf(specimenId) { return String(specimenId).split('-')[0]; }
     function materialOf(specimenId) { return String(specimenId).split('-')[1] || ""; }
 
-    // なぞった後の5面（GLTはB・D）がそろったら「割れ撮影が済んだ」とみなす（なぞる前は見ない）
+    // なぞった後の5面（GLTは上面・B・D）がそろったら「割れ撮影が済んだ」とみなす（なぞる前は見ない）
     function afterFaceCount(specimenId) {
       return facesFor(specimenId, "after").filter(face => uploadedNames.some(name => name.startsWith(photoPrefix(specimenId, face.code, "after")))).length;
     }
