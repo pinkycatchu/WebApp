@@ -2050,6 +2050,626 @@
    "dic": false,
    "note": "v4割付（2026-11-26）で追加",
    "number": 10
+  },
+  {
+   "id": "OD-GLT-09-04-S11",
+   "panel": "OD-GLT-09-04",
+   "condition": "OD-GLT-09",
+   "direction": "S",
+   "position": "A-B角",
+   "dic": true,
+   "note": "",
+   "number": 11
+  },
+  {
+   "id": "OD-GLT-09-04-S12",
+   "panel": "OD-GLT-09-04",
+   "condition": "OD-GLT-09",
+   "direction": "S",
+   "position": "A中央",
+   "dic": false,
+   "note": "",
+   "number": 12
+  },
+  {
+   "id": "OD-GLT-09-04-S13",
+   "panel": "OD-GLT-09-04",
+   "condition": "OD-GLT-09",
+   "direction": "S",
+   "position": "C-D角",
+   "dic": false,
+   "note": "",
+   "number": 13
+  },
+  {
+   "id": "OD-GLT-09-04-S14",
+   "panel": "OD-GLT-09-04",
+   "condition": "OD-GLT-09",
+   "direction": "S",
+   "position": "C中央",
+   "dic": false,
+   "note": "",
+   "number": 14
+  },
+  {
+   "id": "OD-GLT-09-04-W11",
+   "panel": "OD-GLT-09-04",
+   "condition": "OD-GLT-09",
+   "direction": "W",
+   "position": "A-D角",
+   "dic": false,
+   "note": "",
+   "number": 11
+  },
+  {
+   "id": "OD-GLT-09-04-W12",
+   "panel": "OD-GLT-09-04",
+   "condition": "OD-GLT-09",
+   "direction": "W",
+   "position": "D中央",
+   "dic": false,
+   "note": "",
+   "number": 12
+  },
+  {
+   "id": "OD-GLT-09-04-W13",
+   "panel": "OD-GLT-09-04",
+   "condition": "OD-GLT-09",
+   "direction": "W",
+   "position": "B-C角",
+   "dic": false,
+   "note": "",
+   "number": 13
+  },
+  {
+   "id": "OD-GLT-09-04-W14",
+   "panel": "OD-GLT-09-04",
+   "condition": "OD-GLT-09",
+   "direction": "W",
+   "position": "B中央",
+   "dic": true,
+   "note": "",
+   "number": 14
+  },
+  {
+   "id": "UV-CLT-06-01-S1",
+   "panel": "UV-CLT-06-01",
+   "condition": "UV-CLT-06",
+   "direction": "S",
+   "position": "",
+   "dic": false,
+   "note": "",
+   "number": 1
+  },
+  {
+   "id": "UV-CLT-06-01-S2",
+   "panel": "UV-CLT-06-01",
+   "condition": "UV-CLT-06",
+   "direction": "S",
+   "position": "",
+   "dic": true,
+   "note": "",
+   "number": 2
+  },
+  {
+   "id": "UV-CLT-06-01-W1",
+   "panel": "UV-CLT-06-01",
+   "condition": "UV-CLT-06",
+   "direction": "W",
+   "position": "",
+   "dic": false,
+   "note": "",
+   "number": 1
+  },
+  {
+   "id": "UV-CLT-06-01-W2",
+   "panel": "UV-CLT-06-01",
+   "condition": "UV-CLT-06",
+   "direction": "W",
+   "position": "",
+   "dic": true,
+   "note": "",
+   "number": 2
+  },
+  {
+   "id": "UV-GLT-06-01-S1",
+   "panel": "UV-GLT-06-01",
+   "condition": "UV-GLT-06",
+   "direction": "S",
+   "position": "",
+   "dic": false,
+   "note": "",
+   "number": 1
+  },
+  {
+   "id": "UV-GLT-06-01-S2",
+   "panel": "UV-GLT-06-01",
+   "condition": "UV-GLT-06",
+   "direction": "S",
+   "position": "",
+   "dic": true,
+   "note": "",
+   "number": 2
+  },
+  {
+   "id": "UV-GLT-06-01-W1",
+   "panel": "UV-GLT-06-01",
+   "condition": "UV-GLT-06",
+   "direction": "W",
+   "position": "",
+   "dic": true,
+   "note": "",
+   "number": 1
+  },
+  {
+   "id": "UV-GLT-06-01-W2",
+   "panel": "UV-GLT-06-01",
+   "condition": "UV-GLT-06",
+   "direction": "W",
+   "position": "",
+   "dic": false,
+   "note": "",
+   "number": 2
+  },
+  {
+   "id": "CS-CLT-12-01-S1",
+   "panel": "CS-CLT-12-01",
+   "condition": "CS-CLT-12",
+   "direction": "S",
+   "position": "A-B角",
+   "dic": false,
+   "note": "",
+   "number": 1
+  },
+  {
+   "id": "CS-CLT-12-01-S2",
+   "panel": "CS-CLT-12-01",
+   "condition": "CS-CLT-12",
+   "direction": "S",
+   "position": "A中央",
+   "dic": false,
+   "note": "",
+   "number": 2
+  },
+  {
+   "id": "CS-CLT-12-01-S3",
+   "panel": "CS-CLT-12-01",
+   "condition": "CS-CLT-12",
+   "direction": "S",
+   "position": "C-D角",
+   "dic": true,
+   "note": "",
+   "number": 3
+  },
+  {
+   "id": "CS-CLT-12-01-S4",
+   "panel": "CS-CLT-12-01",
+   "condition": "CS-CLT-12",
+   "direction": "S",
+   "position": "C中央",
+   "dic": false,
+   "note": "",
+   "number": 4
+  },
+  {
+   "id": "CS-CLT-12-01-W1",
+   "panel": "CS-CLT-12-01",
+   "condition": "CS-CLT-12",
+   "direction": "W",
+   "position": "A-D角",
+   "dic": true,
+   "note": "",
+   "number": 1
+  },
+  {
+   "id": "CS-CLT-12-01-W2",
+   "panel": "CS-CLT-12-01",
+   "condition": "CS-CLT-12",
+   "direction": "W",
+   "position": "D中央",
+   "dic": false,
+   "note": "",
+   "number": 2
+  },
+  {
+   "id": "CS-CLT-12-01-W3",
+   "panel": "CS-CLT-12-01",
+   "condition": "CS-CLT-12",
+   "direction": "W",
+   "position": "B-C角",
+   "dic": false,
+   "note": "",
+   "number": 3
+  },
+  {
+   "id": "CS-CLT-12-01-W4",
+   "panel": "CS-CLT-12-01",
+   "condition": "CS-CLT-12",
+   "direction": "W",
+   "position": "B中央",
+   "dic": false,
+   "note": "",
+   "number": 4
+  },
+  {
+   "id": "CS-CLT-12-02-S9",
+   "panel": "CS-CLT-12-02",
+   "condition": "CS-CLT-12",
+   "direction": "S",
+   "position": "P1",
+   "dic": false,
+   "note": "",
+   "number": 9
+  },
+  {
+   "id": "CS-CLT-12-02-W9",
+   "panel": "CS-CLT-12-02",
+   "condition": "CS-CLT-12",
+   "direction": "W",
+   "position": "P2",
+   "dic": false,
+   "note": "",
+   "number": 9
+  },
+  {
+   "id": "OD-CLT-12-01-S1",
+   "panel": "OD-CLT-12-01",
+   "condition": "OD-CLT-12",
+   "direction": "S",
+   "position": "A-B角",
+   "dic": false,
+   "note": "",
+   "number": 1
+  },
+  {
+   "id": "OD-CLT-12-01-S2",
+   "panel": "OD-CLT-12-01",
+   "condition": "OD-CLT-12",
+   "direction": "S",
+   "position": "A中央",
+   "dic": false,
+   "note": "",
+   "number": 2
+  },
+  {
+   "id": "OD-CLT-12-01-S3",
+   "panel": "OD-CLT-12-01",
+   "condition": "OD-CLT-12",
+   "direction": "S",
+   "position": "C-D角",
+   "dic": false,
+   "note": "",
+   "number": 3
+  },
+  {
+   "id": "OD-CLT-12-01-S4",
+   "panel": "OD-CLT-12-01",
+   "condition": "OD-CLT-12",
+   "direction": "S",
+   "position": "C中央",
+   "dic": true,
+   "note": "",
+   "number": 4
+  },
+  {
+   "id": "OD-CLT-12-01-W1",
+   "panel": "OD-CLT-12-01",
+   "condition": "OD-CLT-12",
+   "direction": "W",
+   "position": "A-D角",
+   "dic": false,
+   "note": "",
+   "number": 1
+  },
+  {
+   "id": "OD-CLT-12-01-W2",
+   "panel": "OD-CLT-12-01",
+   "condition": "OD-CLT-12",
+   "direction": "W",
+   "position": "D中央",
+   "dic": false,
+   "note": "",
+   "number": 2
+  },
+  {
+   "id": "OD-CLT-12-01-W3",
+   "panel": "OD-CLT-12-01",
+   "condition": "OD-CLT-12",
+   "direction": "W",
+   "position": "B-C角",
+   "dic": false,
+   "note": "",
+   "number": 3
+  },
+  {
+   "id": "OD-CLT-12-01-W4",
+   "panel": "OD-CLT-12-01",
+   "condition": "OD-CLT-12",
+   "direction": "W",
+   "position": "B中央",
+   "dic": true,
+   "note": "",
+   "number": 4
+  },
+  {
+   "id": "OD-CLT-12-03-S5",
+   "panel": "OD-CLT-12-03",
+   "condition": "OD-CLT-12",
+   "direction": "S",
+   "position": "A-B角",
+   "dic": true,
+   "note": "",
+   "number": 5
+  },
+  {
+   "id": "OD-CLT-12-03-S6",
+   "panel": "OD-CLT-12-03",
+   "condition": "OD-CLT-12",
+   "direction": "S",
+   "position": "A中央",
+   "dic": false,
+   "note": "",
+   "number": 6
+  },
+  {
+   "id": "OD-CLT-12-03-S7",
+   "panel": "OD-CLT-12-03",
+   "condition": "OD-CLT-12",
+   "direction": "S",
+   "position": "C-D角",
+   "dic": false,
+   "note": "",
+   "number": 7
+  },
+  {
+   "id": "OD-CLT-12-03-S8",
+   "panel": "OD-CLT-12-03",
+   "condition": "OD-CLT-12",
+   "direction": "S",
+   "position": "C中央",
+   "dic": false,
+   "note": "",
+   "number": 8
+  },
+  {
+   "id": "OD-CLT-12-03-W5",
+   "panel": "OD-CLT-12-03",
+   "condition": "OD-CLT-12",
+   "direction": "W",
+   "position": "A-D角",
+   "dic": false,
+   "note": "",
+   "number": 5
+  },
+  {
+   "id": "OD-CLT-12-03-W6",
+   "panel": "OD-CLT-12-03",
+   "condition": "OD-CLT-12",
+   "direction": "W",
+   "position": "D中央",
+   "dic": true,
+   "note": "",
+   "number": 6
+  },
+  {
+   "id": "OD-CLT-12-03-W7",
+   "panel": "OD-CLT-12-03",
+   "condition": "OD-CLT-12",
+   "direction": "W",
+   "position": "B-C角",
+   "dic": false,
+   "note": "",
+   "number": 7
+  },
+  {
+   "id": "OD-CLT-12-03-W8",
+   "panel": "OD-CLT-12-03",
+   "condition": "OD-CLT-12",
+   "direction": "W",
+   "position": "B中央",
+   "dic": false,
+   "note": "",
+   "number": 8
+  },
+  {
+   "id": "OD-CLT-12-04-S9",
+   "panel": "OD-CLT-12-04",
+   "condition": "OD-CLT-12",
+   "direction": "S",
+   "position": "P1",
+   "dic": false,
+   "note": "",
+   "number": 9
+  },
+  {
+   "id": "OD-CLT-12-04-W9",
+   "panel": "OD-CLT-12-04",
+   "condition": "OD-CLT-12",
+   "direction": "W",
+   "position": "P2",
+   "dic": false,
+   "note": "",
+   "number": 9
+  },
+  {
+   "id": "CC-CLT-09-01-S1",
+   "panel": "CC-CLT-09-01",
+   "condition": "CC-CLT-09",
+   "direction": "S",
+   "position": "A-B角",
+   "dic": false,
+   "note": "",
+   "number": 1
+  },
+  {
+   "id": "CC-CLT-09-01-S2",
+   "panel": "CC-CLT-09-01",
+   "condition": "CC-CLT-09",
+   "direction": "S",
+   "position": "A中央",
+   "dic": false,
+   "note": "",
+   "number": 2
+  },
+  {
+   "id": "CC-CLT-09-01-S3",
+   "panel": "CC-CLT-09-01",
+   "condition": "CC-CLT-09",
+   "direction": "S",
+   "position": "C-D角",
+   "dic": true,
+   "note": "",
+   "number": 3
+  },
+  {
+   "id": "CC-CLT-09-01-S4",
+   "panel": "CC-CLT-09-01",
+   "condition": "CC-CLT-09",
+   "direction": "S",
+   "position": "C中央",
+   "dic": false,
+   "note": "",
+   "number": 4
+  },
+  {
+   "id": "CC-CLT-09-01-W1",
+   "panel": "CC-CLT-09-01",
+   "condition": "CC-CLT-09",
+   "direction": "W",
+   "position": "A-D角",
+   "dic": false,
+   "note": "",
+   "number": 1
+  },
+  {
+   "id": "CC-CLT-09-01-W2",
+   "panel": "CC-CLT-09-01",
+   "condition": "CC-CLT-09",
+   "direction": "W",
+   "position": "D中央",
+   "dic": true,
+   "note": "",
+   "number": 2
+  },
+  {
+   "id": "CC-CLT-09-01-W3",
+   "panel": "CC-CLT-09-01",
+   "condition": "CC-CLT-09",
+   "direction": "W",
+   "position": "B-C角",
+   "dic": false,
+   "note": "",
+   "number": 3
+  },
+  {
+   "id": "CC-CLT-09-01-W4",
+   "panel": "CC-CLT-09-01",
+   "condition": "CC-CLT-09",
+   "direction": "W",
+   "position": "B中央",
+   "dic": false,
+   "note": "",
+   "number": 4
+  },
+  {
+   "id": "CC-CLT-09-02-S5",
+   "panel": "CC-CLT-09-02",
+   "condition": "CC-CLT-09",
+   "direction": "S",
+   "position": "A-B角",
+   "dic": false,
+   "note": "",
+   "number": 5
+  },
+  {
+   "id": "CC-CLT-09-02-S6",
+   "panel": "CC-CLT-09-02",
+   "condition": "CC-CLT-09",
+   "direction": "S",
+   "position": "A中央",
+   "dic": false,
+   "note": "",
+   "number": 6
+  },
+  {
+   "id": "CC-CLT-09-02-S7",
+   "panel": "CC-CLT-09-02",
+   "condition": "CC-CLT-09",
+   "direction": "S",
+   "position": "C-D角",
+   "dic": false,
+   "note": "",
+   "number": 7
+  },
+  {
+   "id": "CC-CLT-09-02-S8",
+   "panel": "CC-CLT-09-02",
+   "condition": "CC-CLT-09",
+   "direction": "S",
+   "position": "C中央",
+   "dic": true,
+   "note": "",
+   "number": 8
+  },
+  {
+   "id": "CC-CLT-09-02-W5",
+   "panel": "CC-CLT-09-02",
+   "condition": "CC-CLT-09",
+   "direction": "W",
+   "position": "A-D角",
+   "dic": false,
+   "note": "",
+   "number": 5
+  },
+  {
+   "id": "CC-CLT-09-02-W6",
+   "panel": "CC-CLT-09-02",
+   "condition": "CC-CLT-09",
+   "direction": "W",
+   "position": "D中央",
+   "dic": true,
+   "note": "",
+   "number": 6
+  },
+  {
+   "id": "CC-CLT-09-02-W7",
+   "panel": "CC-CLT-09-02",
+   "condition": "CC-CLT-09",
+   "direction": "W",
+   "position": "B-C角",
+   "dic": false,
+   "note": "",
+   "number": 7
+  },
+  {
+   "id": "CC-CLT-09-02-W8",
+   "panel": "CC-CLT-09-02",
+   "condition": "CC-CLT-09",
+   "direction": "W",
+   "position": "B中央",
+   "dic": false,
+   "note": "",
+   "number": 8
+  },
+  {
+   "id": "CC-CLT-09-03-S9",
+   "panel": "CC-CLT-09-03",
+   "condition": "CC-CLT-09",
+   "direction": "S",
+   "position": "P1",
+   "dic": false,
+   "note": "",
+   "number": 9
+  },
+  {
+   "id": "CC-CLT-09-03-W9",
+   "panel": "CC-CLT-09-03",
+   "condition": "CC-CLT-09",
+   "direction": "W",
+   "position": "P2",
+   "dic": false,
+   "note": "",
+   "number": 9
   }
  ]
 }
