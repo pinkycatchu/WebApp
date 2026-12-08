@@ -10,7 +10,7 @@
   <!-- 撮影した写真のレンズ（超広角かどうか）を確かめるためにEXIFを読む -->
   <script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/lite.umd.js"></script>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-  <script src="photo-queue.js?v=20261207a"></script>
+  <script src="photo-queue.js?v=20261208a"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 「作業」から来たとき：対象は渡されているので、選ぶ欄やメニューを隠して撮ることだけに絞る */
@@ -22,7 +22,7 @@
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen pb-12">
 
-  <script src="header.js?v=20261207a"></script>
+  <script src="header.js?v=20261208a"></script>
 
   <main class="container mx-auto px-4 max-w-3xl">
 
@@ -101,7 +101,7 @@
         <div id="picker-materials" class="flex flex-wrap gap-2 mb-3"></div>
         <div id="picker-specimens" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
         <div class="mt-3 space-y-1 text-xs text-stone-600">
-          <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="picker-show-done" class="accent-[#3ba6f1]"> なぞった後の5面を撮り終えた試験体も表示する</label>
+          <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="picker-show-done" class="accent-[#3ba6f1]"> なぞった後の5面（GLTは側面B・D）を撮り終えた試験体も表示する</label>
           <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="picker-show-active" class="accent-[#3ba6f1]"> 「暴露終了」になっていない試験体も表示する</label>
         </div>
       </div>
@@ -314,6 +314,11 @@
       { code: "sideD", name: "側面D", note: "上層・下層の木口（Bの反対側）" },
     ];
     const FACES = IS_KOGUCHI ? KOGUCHI_FACES : CRACK_FACES;
+    // 撮る面。集成材（GLT）は木口が側面B・Dにしかないので、なぞった後はその2面だけ（2026-12-08 矢野さん。strength-core.js の crackFacesFor と同じ）
+    function facesFor(specimenId, phase = currentPhase) {
+      if (IS_KOGUCHI || phase !== "after" || String(specimenId).split('-')[1] !== "GLT") return FACES;
+      return FACES.filter(face => face.code === "sideB" || face.code === "sideD");
+    }
     const PHASE_LABELS = { before: "なぞる前", after: "なぞった後" };
 
     // 試験体IDの先頭の記号。ボタンはこの順に並べる
@@ -456,7 +461,7 @@
     }
 
     function shotBearing(pieceId) { return pieceFaceCount(pieceId, "bearing") > 0; }
-    function facesLeft(panel) { return FACES.filter(face => !uploadedNames.some(name => name.startsWith(photoPrefix(panel, face.code, currentPhase)))); }
+    function facesLeft(panel) { return facesFor(panel).filter(face => !uploadedNames.some(name => name.startsWith(photoPrefix(panel, face.code, currentPhase)))); }
 
     function renderWork() {
       if (!WORK || !workTask) return;
@@ -467,7 +472,8 @@
       start.disabled = !target;
       if (!IS_KOGUCHI) {
         const left = target ? facesLeft(target).length : 0;
-        start.textContent = left && left < FACES.length ? `残りの${left}面を続けて撮る` : "5面を続けて撮る";
+        const all = target ? facesFor(target).length : FACES.length;
+        start.textContent = left && left < all ? `残りの${left}面を続けて撮る` : `${all}面を続けて撮る`;
         return;
       }
       start.textContent = target && shotBearing(target) ? "支圧面を撮り直す" : "撮る（支圧面）";
@@ -740,11 +746,11 @@
     function conditionOf(specimenId) { return String(specimenId).split('-')[0]; }
     function materialOf(specimenId) { return String(specimenId).split('-')[1] || ""; }
 
-    // なぞった後の5面がそろったら「割れ撮影が済んだ」とみなす（なぞる前は一部の試験体しか撮らないので見ない）
+    // なぞった後の5面（GLTはB・D）がそろったら「割れ撮影が済んだ」とみなす（なぞる前は見ない）
     function afterFaceCount(specimenId) {
-      return FACES.filter(face => uploadedNames.some(name => name.startsWith(photoPrefix(specimenId, face.code, "after")))).length;
+      return facesFor(specimenId, "after").filter(face => uploadedNames.some(name => name.startsWith(photoPrefix(specimenId, face.code, "after")))).length;
     }
-    function crackDone(specimenId) { return afterFaceCount(specimenId) === FACES.length; }
+    function crackDone(specimenId) { return afterFaceCount(specimenId) === facesFor(specimenId, "after").length; }
 
     function pickerCandidates() {
       const showDone = document.getElementById('picker-show-done').checked;
@@ -803,7 +809,7 @@
           ? '<span class="text-emerald-700">重量 ✓</span>'
           : '<span class="text-red-600">重量 未</span>';
         button.innerHTML = `<span class="block text-lg font-bold text-stone-900">${id}</span>
-          <span class="block text-xs text-stone-500">${item.status || "-"}・なぞった後 ${afterFaceCount(id)}/${FACES.length}面・${weightLabel}</span>`;
+          <span class="block text-xs text-stone-500">${item.status || "-"}・なぞった後 ${afterFaceCount(id)}/${facesFor(id, "after").length}面・${weightLabel}</span>`;
         button.addEventListener('click', () => selectSpecimen(id));
         specimenBox.appendChild(button);
       });
@@ -1270,11 +1276,12 @@
         const left = sequenceFaces(specimenId).length;
         const start = document.getElementById('sequence-start');
         start.disabled = !specimenId;
-        start.textContent = left < FACES.length ? `📷 残りの${left}面を続けて撮る` : "📷 5面を続けて撮る";
+        const all = facesFor(specimenId).length;
+        start.textContent = left < all ? `📷 残りの${left}面を続けて撮る` : `📷 ${all}面を続けて撮る`;
       }
       const container = document.getElementById('face-cards');
       container.innerHTML = "";
-      FACES.forEach(face => {
+      facesFor(specimenId).forEach(face => {
         const done = specimenId ? uploadedNames.filter(name => name.startsWith(photoPrefix(specimenId, face.code, currentPhase))).length : 0;
         const ready = Boolean(specimenId);
         const card = document.createElement('div');
@@ -1300,8 +1307,9 @@
 
     // 途中まで撮ってあれば残りだけ。1面も撮っていないか、全部撮ってあれば5面とも撮る
     function sequenceFaces(specimenId) {
-      const left = FACES.filter(face => !uploadedNames.some(name => name.startsWith(photoPrefix(specimenId, face.code, currentPhase))));
-      return specimenId && left.length ? left : FACES;
+      const all = facesFor(specimenId);
+      const left = all.filter(face => !uploadedNames.some(name => name.startsWith(photoPrefix(specimenId, face.code, currentPhase))));
+      return specimenId && left.length ? left : all;
     }
 
     async function startSequence() {

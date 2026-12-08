@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261207a"></script>
-  <script src="photo-queue.js?v=20261207a"></script>
-  <script src="dimension-guide.js?v=20261207a"></script>
+  <script src="strength-core.js?v=20261208a"></script>
+  <script src="photo-queue.js?v=20261208a"></script>
+  <script src="dimension-guide.js?v=20261208a"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261207a"></script>
+  <script src="header.js?v=20261208a"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -905,8 +905,9 @@
           const others = panels.filter(other => !latest.has(Core.keyOf(other, "shopbot")));
           [["before", "なぞる前", crackFacesBefore], ["after", "なぞった後", crackFaces]].forEach(([phase, label, counts]) => {
             const count = counts === null ? null : counts[panel] || 0;
-            const done = count !== null && count >= Core.CRACK_FACES;
-            grid.appendChild(smallButton(`${label}<br>${done ? "✓ " : ""}${count === null ? waiting : `${count}/${Core.CRACK_FACES}面`}`, phase === "after" && !done && !exposed,
+            const needed = Core.crackFacesNeeded(panel, phase);
+            const done = count !== null && count >= needed;
+            grid.appendChild(smallButton(`${label}<br>${done ? "✓ " : ""}${count === null ? waiting : `${count}/${needed}面`}`, phase === "after" && !done && !exposed,
               () => openCapture({ kind: "crack", phase, id: panel, ids: others })));
           });
           const weighed = measurements !== null && hasWeightBeforeCutting(panel);
@@ -978,7 +979,7 @@
       const unsent = unsentPhotos.filter(name => name.startsWith(`${panel}_crack_`)).length;
       if (unsent) warnings.push(`割れ写真 ${unsent}枚がまだ送信されていません（この端末にだけあります）`);
       if (crackPhotos === null) warnings.push("割れ写真がそろっているか確認できません（読み込み中か、通信できません）");
-      else if ((crackFaces[panel] || 0) < Core.CRACK_FACES) warnings.push(`割れ写真（なぞった後）が ${crackFaces[panel] || 0}/${Core.CRACK_FACES}面です`);
+      else if ((crackFaces[panel] || 0) < Core.crackFacesNeeded(panel)) warnings.push(`割れ写真（なぞった後）が ${crackFaces[panel] || 0}/${Core.crackFacesNeeded(panel)}面です`);
       if (measurements === null) warnings.push("加工前の重量を確認できません（読み込み中か、通信できません）");
       else if (!hasWeightBeforeCutting(panel)) warnings.push("加工前の重量（調湿後）が記録されていません");
       return warnings;

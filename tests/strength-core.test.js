@@ -126,6 +126,14 @@ test('送信待ちとシートの記録は entry_id で重ねない', () => {
   assert.deepEqual(core.mergeLog([a], [a, b]).map(e => e.entry_id), [a.entry_id, b.entry_id]);
 });
 
+test('GLTのなぞった後は側面B・Dの2面で済。ほかの面は数えない。なぞる前とCLTは5面', () => {
+  const names = ['P-GLT-09-01_crack_sideB_after_20261208_100000.jpg', 'P-GLT-09-01_crack_sideD_after_20261208_100100.jpg',
+    'P-GLT-09-01_crack_top_after_20261208_100200.jpg', 'P-GLT-09-01_crack_top_before_20261208_090000.jpg', 'P-CLT-09-01_crack_sideB_after_20261208_100000.jpg'];
+  assert.deepEqual(core.crackFaceCounts(names), { 'P-GLT-09-01': 2, 'P-CLT-09-01': 1 });
+  assert.deepEqual(core.crackFaceCounts(names, 'before'), { 'P-GLT-09-01': 1 });
+  assert.deepEqual([core.crackFacesNeeded('P-GLT-09-01'), core.crackFacesNeeded('P-GLT-09-01', 'before'), core.crackFacesNeeded('P-CLT-09-01')], [2, 5, 5]);
+});
+
 test('割れ撮影は回収とShopBotの間。なぞった後の5面で済', () => {
   const at = (faces, log = [], specimens = DONE) => core.conditionProgress('OD-CLT-09', PIECES, core.latestEntries(log), specimens, faces);
   const { done, total, unknown } = at({ 'A-01': 5, 'A-02': 4 }).crack;

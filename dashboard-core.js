@@ -58,7 +58,7 @@
 
       if (photoNames !== null) {
         const faces = Strength.crackFaceCounts(photoNames);
-        now("crack", finished.filter(id => (faces[id] || 0) < Strength.CRACK_FACES));
+        now("crack", finished.filter(id => (faces[id] || 0) < Strength.crackFacesNeeded(id)));
       }
       if (measurements !== null) {
         now("cutweight", finished.filter(id => !(photoNames === null && id.startsWith("CC-")) &&

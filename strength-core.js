@@ -108,13 +108,20 @@
   function needsRecovery(condition) { return !condition.startsWith("NE-"); }
 
   const CRACK_FACES = 5;
+  const CRACK_FACE_CODES = ["top", "sideA", "sideB", "sideC", "sideD"];
+  // 集成材（GLT）は木口が側面B・Dにしかないので、なぞった後はその2面だけ撮る（2026-12-08 矢野さん）。なぞる前は5面
+  function crackFacesFor(panel, phase = "after") {
+    return phase === "after" && String(panel).split("-")[1] === "GLT" ? ["sideB", "sideD"] : CRACK_FACE_CODES;
+  }
+  function crackFacesNeeded(panel, phase = "after") { return crackFacesFor(panel, phase).length; }
 
-  // 割れ写真のファイル名（試験体ID_crack_面_段階_日時）から、撮った面の数をパネルごとに数える
+  // 割れ写真のファイル名（試験体ID_crack_面_段階_日時）から、撮った面の数をパネルごとに数える。
+  // 求めていない面（GLTのなぞった後の上面・A・C）は数えない
   function crackFaceCounts(names, phase = "after") {
     const faces = {};
     names.forEach(name => {
       const match = String(name).match(/^(.+)_crack_([^_]+)_(before|after)_/);
-      if (match && match[3] === phase) (faces[match[1]] = faces[match[1]] || new Set()).add(match[2]);
+      if (match && match[3] === phase && crackFacesFor(match[1], phase).includes(match[2])) (faces[match[1]] = faces[match[1]] || new Set()).add(match[2]);
     });
     return Object.fromEntries(Object.entries(faces).map(([panel, set]) => [panel, set.size]));
   }
@@ -157,7 +164,7 @@
     const specimenOf = panel => specimens.find(item => item.specimen_id === panel);
     const isCut = panel => latest.has(keyOf(panel, "shopbot"));
     const isCollected = panel => !needsRecovery(condition) || isCut(panel) || (specimenOf(panel) || {}).status === "暴露終了";
-    const isPhotographed = panel => !needsRecovery(condition) || isCut(panel) || Boolean(crackFaces && crackFaces[panel] >= CRACK_FACES);
+    const isPhotographed = panel => !needsRecovery(condition) || isCut(panel) || Boolean(crackFaces && crackFaces[panel] >= crackFacesNeeded(panel));
     const detailKeys = panel => detailItems(pieces.filter(piece => piece.panel === panel)).map(item => keyOf(panel, "detail", item));
     const isFinished = panel => isCut(panel) && detailKeys(panel).every(key => latest.has(key));
 
@@ -278,5 +285,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });
