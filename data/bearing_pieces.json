@@ -372,6 +372,86 @@
    "number": 10
   },
   {
+   "id": "CS-CLT-03-01-S1",
+   "panel": "CS-CLT-03-01",
+   "condition": "CS-CLT-03",
+   "direction": "S",
+   "position": "A-B角",
+   "dic": true,
+   "note": "2026-12-09 見つかった（12-02に紛失扱いにしていた）。ささくれをベルトサンダーで処理してから試験する。金属用エンドミルで加工済み（ささくれ）。解析では別扱い",
+   "number": 1
+  },
+  {
+   "id": "CS-CLT-03-01-S2",
+   "panel": "CS-CLT-03-01",
+   "condition": "CS-CLT-03",
+   "direction": "S",
+   "position": "A中央",
+   "dic": false,
+   "note": "2026-12-09 見つかった（12-02に紛失扱いにしていた）。ささくれをベルトサンダーで処理してから試験する。金属用エンドミルで加工済み（ささくれ）。解析では別扱い",
+   "number": 2
+  },
+  {
+   "id": "CS-CLT-03-01-S3",
+   "panel": "CS-CLT-03-01",
+   "condition": "CS-CLT-03",
+   "direction": "S",
+   "position": "C-D角",
+   "dic": false,
+   "note": "2026-12-09 見つかった（12-02に紛失扱いにしていた）。ささくれをベルトサンダーで処理してから試験する。金属用エンドミルで加工済み（ささくれ）。解析では別扱い",
+   "number": 3
+  },
+  {
+   "id": "CS-CLT-03-01-S4",
+   "panel": "CS-CLT-03-01",
+   "condition": "CS-CLT-03",
+   "direction": "S",
+   "position": "C中央",
+   "dic": false,
+   "note": "2026-12-09 見つかった（12-02に紛失扱いにしていた）。ささくれをベルトサンダーで処理してから試験する。金属用エンドミルで加工済み（ささくれ）。解析では別扱い",
+   "number": 4
+  },
+  {
+   "id": "CS-CLT-03-01-W1",
+   "panel": "CS-CLT-03-01",
+   "condition": "CS-CLT-03",
+   "direction": "W",
+   "position": "A-D角",
+   "dic": false,
+   "note": "2026-12-09 見つかった（12-02に紛失扱いにしていた）。ささくれをベルトサンダーで処理してから試験する。金属用エンドミルで加工済み（ささくれ）。解析では別扱い",
+   "number": 1
+  },
+  {
+   "id": "CS-CLT-03-01-W2",
+   "panel": "CS-CLT-03-01",
+   "condition": "CS-CLT-03",
+   "direction": "W",
+   "position": "D中央",
+   "dic": true,
+   "note": "2026-12-09 見つかった（12-02に紛失扱いにしていた）。ささくれをベルトサンダーで処理してから試験する。金属用エンドミルで加工済み（ささくれ）。解析では別扱い",
+   "number": 2
+  },
+  {
+   "id": "CS-CLT-03-01-W3",
+   "panel": "CS-CLT-03-01",
+   "condition": "CS-CLT-03",
+   "direction": "W",
+   "position": "B-C角",
+   "dic": false,
+   "note": "2026-12-09 見つかった（12-02に紛失扱いにしていた）。ささくれをベルトサンダーで処理してから試験する。金属用エンドミルで加工済み（ささくれ）。解析では別扱い",
+   "number": 3
+  },
+  {
+   "id": "CS-CLT-03-01-W4",
+   "panel": "CS-CLT-03-01",
+   "condition": "CS-CLT-03",
+   "direction": "W",
+   "position": "B中央",
+   "dic": false,
+   "note": "2026-12-09 見つかった（12-02に紛失扱いにしていた）。ささくれをベルトサンダーで処理してから試験する。金属用エンドミルで加工済み（ささくれ）。解析では別扱い",
+   "number": 4
+  },
+  {
    "id": "CS-CLT-03-02-S9",
    "panel": "CS-CLT-03-02",
    "condition": "CS-CLT-03",
