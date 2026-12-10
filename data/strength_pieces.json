@@ -2317,8 +2317,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-S9",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-S9",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "S",
@@ -2328,8 +2328,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-W9",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-W9",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "W",
@@ -2339,8 +2339,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-S10",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-S10",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "S",
@@ -2350,8 +2350,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-W10",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-W10",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "W",
@@ -2361,8 +2361,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-04-S11",
-"panel": "OD-GLT-09-04",
+"id": "OD-GLT-09-03-S11",
+"panel": "OD-GLT-09-03",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "S",
@@ -2372,8 +2372,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-04-S12",
-"panel": "OD-GLT-09-04",
+"id": "OD-GLT-09-03-S12",
+"panel": "OD-GLT-09-03",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "S",
@@ -2383,8 +2383,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-04-S13",
-"panel": "OD-GLT-09-04",
+"id": "OD-GLT-09-03-S13",
+"panel": "OD-GLT-09-03",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "S",
@@ -2394,8 +2394,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-04-S14",
-"panel": "OD-GLT-09-04",
+"id": "OD-GLT-09-03-S14",
+"panel": "OD-GLT-09-03",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "S",
@@ -2405,8 +2405,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-04-W11",
-"panel": "OD-GLT-09-04",
+"id": "OD-GLT-09-03-W11",
+"panel": "OD-GLT-09-03",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "W",
@@ -2416,8 +2416,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-04-W12",
-"panel": "OD-GLT-09-04",
+"id": "OD-GLT-09-03-W12",
+"panel": "OD-GLT-09-03",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "W",
@@ -2427,8 +2427,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-04-W13",
-"panel": "OD-GLT-09-04",
+"id": "OD-GLT-09-03-W13",
+"panel": "OD-GLT-09-03",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "W",
@@ -2438,8 +2438,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-04-W14",
-"panel": "OD-GLT-09-04",
+"id": "OD-GLT-09-03-W14",
+"panel": "OD-GLT-09-03",
 "condition": "OD-GLT-09",
 "test": "支圧",
 "group": "W",
@@ -3835,8 +3835,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-C1-U",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-C1-U",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "縦圧縮",
 "group": "上層",
@@ -3846,8 +3846,8 @@
 "gauge": true
 },
 {
-"id": "OD-GLT-09-03-C1-M",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-C1-M",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "縦圧縮",
 "group": "中層",
@@ -3857,8 +3857,8 @@
 "gauge": true
 },
 {
-"id": "OD-GLT-09-03-C2-U",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-C2-U",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "縦圧縮",
 "group": "上層",
@@ -3868,8 +3868,8 @@
 "gauge": true
 },
 {
-"id": "OD-GLT-09-03-C2-M",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-C2-M",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "縦圧縮",
 "group": "中層",
@@ -3879,8 +3879,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-C3-U",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-C3-U",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "縦圧縮",
 "group": "上層",
@@ -3890,8 +3890,8 @@
 "gauge": true
 },
 {
-"id": "OD-GLT-09-03-C3-M",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-C3-M",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "縦圧縮",
 "group": "中層",
@@ -4891,8 +4891,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-B1-U",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-B1-U",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "ブロックせん断",
 "group": "上側の接着層",
@@ -4902,8 +4902,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-B1-L",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-B1-L",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "ブロックせん断",
 "group": "下側の接着層",
@@ -4913,8 +4913,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-B2-U",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-B2-U",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "ブロックせん断",
 "group": "上側の接着層",
@@ -4924,8 +4924,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-B2-L",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-B2-L",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "ブロックせん断",
 "group": "下側の接着層",
@@ -4935,8 +4935,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-B3-U",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-B3-U",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "ブロックせん断",
 "group": "上側の接着層",
@@ -4946,8 +4946,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-B3-L",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-B3-L",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "ブロックせん断",
 "group": "下側の接着層",
@@ -5529,8 +5529,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-03-MC",
-"panel": "OD-GLT-09-03",
+"id": "OD-GLT-09-04-MC",
+"panel": "OD-GLT-09-04",
 "condition": "OD-GLT-09",
 "test": "含水率",
 "group": "",
@@ -5540,8 +5540,8 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-04-MC0",
-"panel": "OD-GLT-09-04",
+"id": "OD-GLT-09-03-MC0",
+"panel": "OD-GLT-09-03",
 "condition": "OD-GLT-09",
 "test": "含水率",
 "group": "",
