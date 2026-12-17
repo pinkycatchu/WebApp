@@ -457,6 +457,17 @@
 "gauge": false
 },
 {
+"id": "NE-GLT-00-03-W10",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
+"test": "支圧",
+"group": "W",
+"label": "W10",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
 "id": "CS-CLT-03-01-S1",
 "panel": "CS-CLT-03-01",
 "condition": "CS-CLT-03",

@@ -392,6 +392,16 @@
    "number": 10
   },
   {
+   "id": "NE-GLT-00-03-W10",
+   "panel": "NE-GLT-00-03",
+   "condition": "NE-GLT",
+   "direction": "W",
+   "position": "",
+   "dic": false,
+   "note": "割付外で作った（2026-12-17）。DICなし",
+   "number": 10
+  },
+  {
    "id": "CS-CLT-03-01-S1",
    "panel": "CS-CLT-03-01",
    "condition": "CS-CLT-03",

@@ -83,16 +83,19 @@ def test_day(date: str, note: str, select: Selector) -> Day:
     return Day(date, note, [Task("measure", "朝：寸法・重量（支圧は木口撮影も）", select), Task("test", "試験", select)])
 
 
+# 割付の外で作れた NE-GLT-00-03-W10 は、NE-CLT-00-03 の S10・W10 と同じ12/28に試験する（2026-12-17 研究課経由、矢野さんの依頼）
+NE_GLT_EXTRA = "NE-GLT-00-03-W10"
 # A群の残り（12/18の15本を除く）。12/28・29に分ける
 A_REST_1228 = either(
     only(in_panels("CC-CLT-03-03", "CS-CLT-06-02"), "縦圧縮"),
     lambda piece: piece["panel"] == "CS-CLT-03-02" and piece["test"] == "縦圧縮" and piece["id"].endswith("-M"),
     no_dic(only(in_panels("CS-CLT-03-01"), "支圧")),
     no_dic(only(in_panels("NE-CLT-00-03"), "支圧", "ブロックせん断")),
+    lambda piece: piece["id"] == NE_GLT_EXTRA,
 )
 A_REST_1229 = either(
     no_dic(only(in_panels("NE-GLT-00-01", "NE-GLT-00-02"), "支圧")),
-    no_dic(only(in_panels("NE-GLT-00-03"), "支圧", "ブロックせん断")),
+    lambda piece: no_dic(only(in_panels("NE-GLT-00-03"), "支圧", "ブロックせん断"))(piece) and piece["id"] != NE_GLT_EXTRA,
     only(in_panels("OD-CLT-03-02", "OD-CLT-06-03"), "縦圧縮"),
     lambda piece: piece["id"] == "OD-CLT-03-02-S9",  # ビスを取れたので試験する（2026-12-17 矢野さん。W9は作れていない）
 )
