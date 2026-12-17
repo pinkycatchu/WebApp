@@ -78,3 +78,15 @@ test('加工は、そのパネルの詳細な加工（縦圧縮なら compressio
   const latest = Strength.latestEntries([entry("NE-CLT-00-03", "detail", "compression", "2026-12-24")]);
   assert.strictEqual(Schedule.progress(task, pieces, latest).done.length, 2);
 });
+
+test('前の日の残り：今日より前の予定で、済んでいない試験片を工程ごとに集める', () => {
+  const latest = Strength.latestEntries([entry("NE-CLT-00-03-C1-M", "test", "date", "2026-12-18"), entry("NE-CLT-00-03-C1-U", "gauge", "faces", "2")]);
+  const left = Schedule.overdue(schedule, new Date(2026, 11, 23), pieces, latest);
+  assert.deepStrictEqual(left.map(item => [item.date, item.kind, item.ids]), [
+    ["2026-12-18", "measure", ["NE-CLT-00-03-C1-U", "NE-CLT-00-03-C1-M", "NE-CLT-00-03-B1-U", "NE-CLT-00-03-B1-L"]],
+    ["2026-12-18", "test", ["NE-CLT-00-03-C1-U"]],
+    ["2026-12-22", "paint", ["NE-CLT-00-03-B1-U", "NE-CLT-00-03-B1-L"]],
+  ]);
+  // 今日の分は「残り」に入れない。済んだ工程も出さない
+  assert.deepStrictEqual(Schedule.overdue(schedule, new Date(2026, 11, 18), pieces, latest), []);
+});

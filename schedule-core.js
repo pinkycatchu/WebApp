@@ -40,6 +40,16 @@
     return { total: task.ids.length, done, unknown };
   }
 
+  // 前の日の残り：今日より前の予定で、済んでいない試験片（日付・工程ごと）。組み直す前でも遅れが目に入るように
+  function overdue(schedule, now, pieces, latest) {
+    const today = ymd(now);
+    return ((schedule && schedule.days) || []).filter(day => day.date < today).flatMap(day => day.tasks.map(task => {
+      const result = progress(task, pieces, latest);
+      const done = new Set(result.done);
+      return { date: day.date, kind: task.kind, title: task.title, ids: task.ids.filter(id => !done.has(id)) };
+    })).filter(item => item.ids.length);
+  }
+
   // パネルごとにまとめる（並びは予定のまま）
   function byPanel(ids) {
     const groups = [];
@@ -51,5 +61,5 @@
     return groups;
   }
 
-  return { pick, progress, byPanel, ymd };
+  return { pick, progress, overdue, byPanel, ymd };
 });
