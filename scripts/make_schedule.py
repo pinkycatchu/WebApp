@@ -120,9 +120,10 @@ DAYS = [
     test_day("2026-12-28", "A群の残り", A_REST_1228),
     test_day("2026-12-29", "A群の残り", A_REST_1229),
     test_day("2026-12-30", "12/7分（OD-CLT-09-03・OD-GLT-09-02・03）", no_dic(in_panels("OD-CLT-09-03", "OD-GLT-09-02", "OD-GLT-09-03"))),
-    test_day("2027-01-04", "B", no_dic(in_panels("CS-CLT-09-01", "CS-CLT-09-02", "CS-GLT-09-01"))),
-    test_day("2027-01-05", "B", no_dic(in_panels("CS-GLT-09-02", "OD-CLT-09-01"))),
-    test_day("2027-01-06", "B（再加工したOD-GLTを含む）。入りきらない分は1/7・8へ", no_dic(in_panels("OD-CLT-09-02", "OD-GLT-09-01", "OD-GLT-09-04"))),
+    # 1/6はアルバイトがあるので、1/6分を1/5に寄せた（2026-12-17 研究課経由、矢野さん了承）
+    test_day("2027-01-04", "B", no_dic(in_panels("CS-CLT-09-02", "CS-GLT-09-02"))),
+    test_day("2027-01-05", "B（再加工したOD-GLT-09-04を含む）", no_dic(in_panels("OD-GLT-09-04", "CS-CLT-09-01", "CS-GLT-09-01", "OD-CLT-09-01"))),
+    test_day("2027-01-06", "B（夜。再加工したOD-GLT-09-01を含む）", no_dic(in_panels("OD-CLT-09-02", "OD-GLT-09-01"))),
     test_day("2027-01-07", "DIC用（CC・CS）", lambda piece: piece["panel"] in DIC_PANELS and piece["dic"] and tested(piece) and piece["panel"].startswith(DIC_FIRST)),
     test_day("2027-01-08", "DIC用（NE・OD）", lambda piece: piece["panel"] in DIC_PANELS and piece["dic"] and tested(piece) and not piece["panel"].startswith(DIC_FIRST)),
 ]
