@@ -88,6 +88,19 @@
     }).filter(row => row.total);
   }
 
+  // 続けて入力する順（2026-12-17 矢野さん）：支圧は条件の中でパネルをまたいで S1・S2…S10、その後に W1・W2…W10。
+  // 作業を強軸・弱軸ごとにまとめて行うため。番号はパネルをまたいだ通し番号。ほかの試験は一覧の順のまま
+  function entryOrder(pieces) {
+    const key = piece => {
+      const match = piece.test === "支圧" && String(piece.label || "").match(/^([SW])(\d+)$/);
+      return match ? [match[1] === "S" ? 0 : 1, Number(match[2])] : null;
+    };
+    return pieces.map((piece, index) => ({ piece, index, key: key(piece) })).sort((a, b) => {
+      if (!a.key || !b.key) return a.index - b.index;
+      return a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.index - b.index;
+    }).map(item => item.piece);
+  }
+
   function detailItems(pieces) {
     return ["支圧", "縦圧縮", "ブロックせん断", "含水率"]
       .filter(test => pieces.some(piece => piece.test === test)).map(test => DETAIL_OF_TEST[test]);
@@ -285,5 +298,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, entryOrder, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });

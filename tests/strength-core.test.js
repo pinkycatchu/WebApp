@@ -163,3 +163,14 @@ test('面の数え方：なぞった後だけ、同じ面の撮り直しは1面�
                  'A-01_crack_sideB_after_1.jpg', 'A-011_crack_sideC_after_1.jpg'];
   assert.deepEqual(core.crackFaceCounts(names), { 'A-01': 2, 'A-011': 1 });
 });
+
+test('支圧は条件の中で S1…S10、その後に W1…W10 の順に入力する（パネルをまたぐ）', () => {
+  const piece = (panel, label) => ({ id: `${panel}-${label}`, panel, test: "支圧", label });
+  const pieces = [
+    piece("CC-CLT-03-01", "S1"), piece("CC-CLT-03-01", "S2"), piece("CC-CLT-03-01", "W1"), piece("CC-CLT-03-01", "W2"),
+    piece("CC-CLT-03-02", "S5"), piece("CC-CLT-03-02", "W5"), piece("CC-CLT-03-03", "W9"), piece("CC-CLT-03-03", "S10"), piece("CC-CLT-03-03", "S9"),
+  ];
+  assert.deepStrictEqual(core.entryOrder(pieces).map(p => p.label), ["S1", "S2", "S5", "S9", "S10", "W1", "W2", "W5", "W9"]);
+  const others = [{ id: "a", test: "縦圧縮", label: "C2-U" }, { id: "b", test: "縦圧縮", label: "C1-U" }];
+  assert.deepStrictEqual(core.entryOrder(others).map(p => p.id), ["a", "b"]);
+});
