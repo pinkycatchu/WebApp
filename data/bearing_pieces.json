@@ -182,6 +182,26 @@
    "number": 9
   },
   {
+   "id": "NE-CLT-00-03-W10",
+   "panel": "NE-CLT-00-03",
+   "condition": "NE-CLT",
+   "direction": "W",
+   "position": "P3",
+   "dic": false,
+   "note": "2026-12-17 追加（作れたため）。DICなし",
+   "number": 10
+  },
+  {
+   "id": "NE-CLT-00-03-S10",
+   "panel": "NE-CLT-00-03",
+   "condition": "NE-CLT",
+   "direction": "S",
+   "position": "P4",
+   "dic": false,
+   "note": "2026-12-17 追加（作れたため）。DICなし",
+   "number": 10
+  },
+  {
    "id": "NE-GLT-00-01-S1",
    "panel": "NE-GLT-00-01",
    "condition": "NE-GLT",
@@ -1470,6 +1490,16 @@
    "dic": false,
    "note": "",
    "number": 4
+  },
+  {
+   "id": "OD-CLT-03-02-S9",
+   "panel": "OD-CLT-03-02",
+   "condition": "OD-CLT-03",
+   "direction": "S",
+   "position": "P1",
+   "dic": false,
+   "note": "ShopBot加工中に固定ビスとエンドミルが接触し（エンドミル欠損）、ビスが試験片に埋まった（2026-12-02）が、ビスを取り除いて試験片が作れた（2026-12-17）。暴露終了後にT-BOXに置き忘れていた期間あり。03-03と取り違えてNo.3に回した（11/17）",
+   "number": 9
   },
   {
    "id": "OD-CLT-03-03-S5",

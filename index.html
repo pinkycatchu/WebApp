@@ -10,6 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="strength-core.js?v=20261208b"></script>
   <script src="dashboard-core.js?v=20261208b"></script>
+  <script src="schedule-core.js?v=20261217a"></script>
   <script src="photo-queue.js?v=20261208b"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -40,6 +41,12 @@
         </div>
       </div>
       <p id="todo-note" class="hidden mt-4 text-xs text-stone-400"></p>
+    </section>
+
+    <!-- 試験の予定（data/schedule.json）。今日の分を試験片名と済の数つきで出す -->
+    <section class="bg-white rounded-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-stone-200 p-5 mb-6">
+      <h3 id="schedule-heading" class="font-display text-xl text-stone-950 mb-1">今日の予定</h3>
+      <div id="schedule-body"></div>
     </section>
 
     <!-- 絞り込み -->
@@ -243,6 +250,8 @@
       load("koguchi", rows("get_koguchi_photos", named).then(data => data.map(photo => photo.name)));
       load("log", rows("get_strength_log", window.StrengthCore.isStrengthLog));
       load("pieces", fetch('data/strength_pieces.json', { cache: 'no-cache' }).then(response => response.json()).then(data => data.pieces));
+      // 試験の予定（scripts/make_schedule.py）。「やること」の判定には使わない
+      load("schedule", fetch('data/schedule.json', { cache: 'no-cache' }).then(response => response.json()));
     }
 
     function queuedCount(key) {
@@ -344,6 +353,57 @@
       note.textContent = notes.join("　");
       note.classList.toggle('hidden', !notes.length);
       note.classList.toggle('text-red-300', failed.length > 0);
+      renderSchedule();
+    }
+
+    // ===== 今日の予定（2026-12-17 組み直しの試験の予定。docs/superpowers/specs/2026-12-17-test-schedule-design.md） =====
+    const SCHEDULE_LINKS = { measure: "weight", rework: "weight", gauge: "gauge", paint: "paint", test: "test" };
+    // 「作業」の工程を、この予定の条件だけに絞って開く
+    function scheduleLink(task) {
+      const conditions = [...new Set(task.ids.map(id => (sources.pieces || []).find(piece => piece.id === id)).filter(Boolean).map(piece => piece.condition))];
+      const stage = SCHEDULE_LINKS[task.kind] || "test";
+      return conditions.length ? `strength.html?stage=${stage}&conditions=${encodeURIComponent(conditions.join(','))}` : `strength.html?stage=${stage}`;
+    }
+    function renderSchedule() {
+      const box = document.getElementById('schedule-body');
+      const schedule = sources.schedule;
+      if (schedule === undefined) { box.innerHTML = '<p class="text-sm text-stone-500">読み込み中...</p>'; return; }
+      if (!schedule || !Array.isArray(schedule.days)) { box.innerHTML = '<p class="text-sm text-red-600">予定（data/schedule.json）を読み込めませんでした。</p>'; return; }
+      const { today, next } = window.ScheduleCore.pick(schedule, new Date());
+      // 記録が読めないうちは済を付けない（終わっていないのに済、終わったのに未、と思わせない）
+      const log = Array.isArray(sources.log) && Array.isArray(sources.pieces) ? sources.log : null;
+      let queued = [];
+      try { queued = JSON.parse(localStorage.getItem('strength_queue')) || []; } catch (e) {}
+      const latest = log ? window.StrengthCore.latestEntries(window.StrengthCore.mergeLog(log, queued)) : null;
+      // 今日の工程が空（測定なしの日など）なら、今日の一言に続けて次の予定を出す
+      const working = today && today.tasks.length;
+      const day = working ? today : next;
+      document.getElementById('schedule-heading').textContent = working ? "今日の予定" : day ? `次の予定 ${shortDay(day.date)}` : "試験の予定";
+      const todayNote = today && !working ? `<p class="text-sm text-stone-600 mb-2">今日：${today.note}</p>` : "";
+      if (!day) { box.innerHTML = `${todayNote}<p class="text-sm text-stone-500">これからの予定はありません。</p>`; return; }
+      const labelOf = id => id.split("-").slice(4).join("-");
+      const tasks = day.tasks.map(task => {
+        const progress = latest ? window.ScheduleCore.progress(task, sources.pieces, latest) : null;
+        const done = new Set(progress ? progress.done : []);
+        const count = progress ? `${progress.done.length}/${progress.total}` : `–/${task.ids.length}`;
+        const panels = window.ScheduleCore.byPanel(task.ids).map(group => `
+          <div class="flex flex-wrap items-center gap-1 py-1">
+            <span class="text-xs font-semibold text-stone-700 w-28 shrink-0">${group.panel}</span>
+            ${group.ids.map(id => `<span class="text-[11px] rounded-full border px-2 py-0.5 ${done.has(id) ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-stone-300 text-stone-700"}">${done.has(id) ? "✓ " : ""}${labelOf(id)}</span>`).join("")}
+          </div>`).join("");
+        const finished = progress && progress.done.length === progress.total;
+        return `<details class="border-t border-stone-200 py-2" ${!finished ? "open" : ""}>
+          <summary class="flex items-center justify-between cursor-pointer gap-3">
+            <span class="font-semibold text-stone-900">${finished ? "✅ " : ""}${task.title}</span>
+            <span class="flex items-center gap-2 shrink-0"><span class="font-display text-lg ${finished ? "text-emerald-700" : "text-stone-900"}">${count}</span>
+            <a href="${scheduleLink(task)}" class="text-xs rounded-full border border-stone-300 px-3 py-1 hover:bg-stone-50" onclick="event.stopPropagation()">作業へ</a></span>
+          </summary>
+          <div class="mt-1">${panels}</div>
+          ${progress && progress.unknown.length ? `<p class="text-xs text-red-600 mt-1">試験片の一覧にない：${progress.unknown.join("・")}</p>` : ""}
+        </details>`;
+      }).join("");
+      box.innerHTML = `${todayNote}<p class="text-sm text-stone-600 mb-2">${shortDay(day.date)}　${day.note}</p>${tasks || ""}
+        ${latest ? "" : '<p class="text-xs text-stone-500 mt-2">強度試験の記録を確認中か、読めませんでした。済の数は出していません。</p>'}`;
     }
 
     // 同じ条件の「加工の続き・重量・寸法」と、同じ試験体の「割れ撮影・加工前の重量」は、それぞれ1行にする

@@ -1,0 +1,73 @@
+// 試験の予定（data/schedule.json）から、今日の予定と済の数を出す
+const test = require('node:test');
+const assert = require('node:assert');
+const Strength = require('../strength-core.js');
+const Schedule = require('../schedule-core.js');
+
+const pieces = [
+  { id: "NE-CLT-00-03-C1-U", panel: "NE-CLT-00-03", test: "縦圧縮", gauge: true, dic: false },
+  { id: "NE-CLT-00-03-C1-M", panel: "NE-CLT-00-03", test: "縦圧縮", gauge: false, dic: false },
+  { id: "NE-CLT-00-03-B1-U", panel: "NE-CLT-00-03", test: "ブロックせん断", gauge: false, dic: true },
+  { id: "NE-CLT-00-03-B1-L", panel: "NE-CLT-00-03", test: "ブロックせん断", gauge: false, dic: true },
+  { id: "NE-GLT-00-01-S1", panel: "NE-GLT-00-01", test: "支圧", gauge: false, dic: false },
+];
+const entry = (target, stage, item, value = "x") => ({ entry_id: `${target}${stage}${item}`, recorded_at: "2026-12-18T01:00:00Z", target_id: target, stage, item, value, note: "" });
+const schedule = { days: [
+  { date: "2026-12-17", note: "測定なし", tasks: [] },
+  { date: "2026-12-18", note: "", tasks: [
+    { kind: "measure", title: "朝", ids: ["NE-CLT-00-03-C1-U", "NE-CLT-00-03-C1-M", "NE-CLT-00-03-B1-U", "NE-CLT-00-03-B1-L"] },
+    { kind: "gauge", title: "ゲージ", ids: ["NE-CLT-00-03-C1-U"] },
+    { kind: "test", title: "試験", ids: ["NE-CLT-00-03-C1-U", "NE-CLT-00-03-C1-M"] },
+  ] },
+  { date: "2026-12-22", note: "", tasks: [{ kind: "paint", title: "白塗り", ids: ["NE-CLT-00-03-B1-U", "NE-CLT-00-03-B1-L"] }] },
+] };
+
+test('今日の予定と、その次の予定を選ぶ（日付は端末の日付）', () => {
+  const { today, next } = Schedule.pick(schedule, new Date(2026, 11, 18, 9));
+  assert.strictEqual(today.date, "2026-12-18");
+  assert.strictEqual(next.date, "2026-12-22");
+  const gap = Schedule.pick(schedule, new Date(2026, 11, 20));
+  assert.strictEqual(gap.today, null);
+  assert.strictEqual(gap.next.date, "2026-12-22");
+  assert.deepStrictEqual(Schedule.pick(schedule, new Date(2027, 0, 9)), { today: null, next: null });
+});
+
+test('測定は、重量と寸法がそろって済。ブロックせん断の重量は階段で量る', () => {
+  const latest = Strength.latestEntries([
+    entry("NE-CLT-00-03-C1-U", "weight", ""), entry("NE-CLT-00-03-C1-U", "size", "width"),
+    entry("NE-CLT-00-03-C1-U", "size", "thickness"), entry("NE-CLT-00-03-C1-U", "size", "length"),
+    entry("NE-CLT-00-03-C1-M", "weight", ""),
+    entry("NE-CLT-00-03-B1", "weight", ""), entry("NE-CLT-00-03-B1-U", "size", "width"), entry("NE-CLT-00-03-B1-U", "size", "length"),
+  ]);
+  const progress = Schedule.progress(schedule.days[1].tasks[0], pieces, latest);
+  assert.deepStrictEqual(progress.done, ["NE-CLT-00-03-C1-U", "NE-CLT-00-03-B1-U"]);
+  assert.strictEqual(progress.total, 4);
+});
+
+test('ゲージ・試験・白塗り（ブロックせん断は階段）の済', () => {
+  const latest = Strength.latestEntries([
+    entry("NE-CLT-00-03-C1-U", "gauge", "faces", "2"), entry("NE-CLT-00-03-C1-M", "test", "date", "2026-12-18"),
+    entry("NE-CLT-00-03-B1", "paint", "date", "2026-12-22"),
+  ]);
+  assert.deepStrictEqual(Schedule.progress(schedule.days[1].tasks[1], pieces, latest).done, ["NE-CLT-00-03-C1-U"]);
+  assert.deepStrictEqual(Schedule.progress(schedule.days[1].tasks[2], pieces, latest).done, ["NE-CLT-00-03-C1-M"]);
+  assert.strictEqual(Schedule.progress(schedule.days[2].tasks[0], pieces, latest).done.length, 2);
+});
+
+test('取り消した記録（空の値）は済にしない', () => {
+  const latest = Strength.latestEntries([
+    entry("NE-CLT-00-03-C1-M", "test", "date", "2026-12-18"),
+    { ...entry("NE-CLT-00-03-C1-M", "test", "date", ""), entry_id: "undo", recorded_at: "2026-12-18T02:00:00Z" },
+  ]);
+  assert.deepStrictEqual(Schedule.progress(schedule.days[1].tasks[2], pieces, latest).done, []);
+});
+
+test('一覧にない試験片（書き出し前など）は、済にせず「不明」に数える', () => {
+  const progress = Schedule.progress({ kind: "test", ids: ["NE-CLT-00-03-S10"] }, pieces, new Map());
+  assert.deepStrictEqual([progress.total, progress.done.length, progress.unknown], [1, 0, ["NE-CLT-00-03-S10"]]);
+});
+
+test('パネルごとにまとめる（並びは予定のまま）', () => {
+  assert.deepStrictEqual(Schedule.byPanel(["NE-GLT-00-01-S1", "NE-CLT-00-03-C1-U", "NE-GLT-00-01-W1"]),
+    [{ panel: "NE-GLT-00-01", ids: ["NE-GLT-00-01-S1", "NE-GLT-00-01-W1"] }, { panel: "NE-CLT-00-03", ids: ["NE-CLT-00-03-C1-U"] }]);
+});

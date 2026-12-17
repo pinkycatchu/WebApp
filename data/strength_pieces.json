@@ -7,14 +7,24 @@
 "CS-CLT-03-02",
 "CS-CLT-06-01",
 "CS-CLT-06-02",
+"CS-CLT-09-01",
+"CS-CLT-09-02",
+"CS-GLT-09-01",
+"CS-GLT-09-02",
 "NE-CLT-00-01",
 "NE-CLT-00-02",
+"NE-GLT-00-01",
+"NE-GLT-00-02",
 "OD-CLT-03-01",
 "OD-CLT-03-02",
 "OD-CLT-03-03",
 "OD-CLT-06-01",
 "OD-CLT-06-02",
-"OD-CLT-06-03"
+"OD-CLT-06-03",
+"OD-CLT-09-01",
+"OD-CLT-09-02",
+"OD-GLT-09-02",
+"OD-GLT-09-04"
 ],
 "pieces": [
 {
@@ -212,6 +222,28 @@
 "group": "W",
 "label": "W9",
 "position": "P2",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-CLT-00-03-W10",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "W",
+"label": "W10",
+"position": "P3",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-CLT-00-03-S10",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
+"test": "支圧",
+"group": "S",
+"label": "S10",
+"position": "P4",
 "dic": false,
 "gauge": false
 },
@@ -1631,6 +1663,17 @@
 "group": "W",
 "label": "W4",
 "position": "B中央",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-CLT-03-02-S9",
+"panel": "OD-CLT-03-02",
+"condition": "OD-CLT-03",
+"test": "支圧",
+"group": "S",
+"label": "S9",
+"position": "P1",
 "dic": false,
 "gauge": false
 },
