@@ -24,8 +24,8 @@ Selector = Callable[[Piece], bool]
 TESTED_KINDS = ("支圧", "縦圧縮", "ブロックせん断")  # 含水率は試験しない
 TEST_ORDER = {"支圧": 0, "縦圧縮": 1, "ブロックせん断": 2}
 
-# 12/18 に試験する縦圧縮（矢野さん了承の案）
-DAY1218_PANELS = ("NE-CLT-00-03", "NE-GLT-00-03")
+# 12/18 に試験する縦圧縮（2026-12-17 組み直し。NEの縦圧縮はまだ未加工と分かったため、CSの2パネルに替えた）
+DAY1218_PANELS = ("CS-CLT-03-02", "CS-CLT-06-02")
 # DIC用は加工済みの22パネル（UV・まとまりCは未加工なので外す。2026-12-17 矢野さん）
 DIC_PANELS = (
     "CC-CLT-06-01", "CC-CLT-06-02", "CC-CLT-06-03", "CC-GLT-09-01", "CC-GLT-09-02", "CC-GLT-09-03",
@@ -56,8 +56,14 @@ def only(selector: Selector, *tests: str) -> Selector:
 
 
 def is_1218(piece: Piece) -> bool:
-    return piece["test"] == "縦圧縮" and (piece["panel"] in DAY1218_PANELS
-                                         or (piece["panel"] == "CS-CLT-03-02" and piece["id"].endswith("-U")))
+    return piece["test"] == "縦圧縮" and piece["panel"] in DAY1218_PANELS
+
+
+NE_COMPRESSION = ("NE-CLT-00-03", "NE-GLT-00-03")  # 縦圧縮はまだ未加工。12/24に加工し、1/5に試験する
+
+
+def is_ne_compression(piece: Piece) -> bool:
+    return piece["test"] == "縦圧縮" and piece["panel"] in NE_COMPRESSION
 
 
 def either(*selectors: Selector) -> Selector:
@@ -83,52 +89,54 @@ def test_day(date: str, note: str, select: Selector) -> Day:
     return Day(date, note, [Task("measure", "朝：寸法・重量（支圧は木口撮影も）", select), Task("test", "試験", select)])
 
 
-# 割付の外で作れた NE-GLT-00-03-W10 は、NE-CLT-00-03 の S10・W10 と同じ12/28に試験する（2026-12-17 研究課経由、矢野さんの依頼）
-NE_GLT_EXTRA = "NE-GLT-00-03-W10"
-# A群の残り（12/18の15本を除く）。12/28・29に分ける
-A_REST_1228 = either(
-    only(in_panels("CC-CLT-03-03", "CS-CLT-06-02"), "縦圧縮"),
-    lambda piece: piece["panel"] == "CS-CLT-03-02" and piece["test"] == "縦圧縮" and piece["id"].endswith("-M"),
-    no_dic(only(in_panels("CS-CLT-03-01"), "支圧")),
-    no_dic(only(in_panels("NE-CLT-00-03"), "支圧", "ブロックせん断")),
-    lambda piece: piece["id"] == NE_GLT_EXTRA,
+# 2026-12-17 の2回目の組み直し（研究課経由、矢野さん了承）。日ごとのパネルは研究課の割り振りのまま
+DAY_1228 = either(
+    only(in_panels("CC-CLT-03-03", "OD-CLT-06-03", "OD-CLT-03-02"), "縦圧縮"),
+    lambda piece: piece["id"] == "OD-CLT-03-02-S9",  # ビスを取れたので試験する（W9は作れていない）
+    lambda piece: piece["id"] in ("NE-CLT-00-03-S10", "NE-CLT-00-03-W10"),
+    no_dic(only(in_panels("NE-CLT-00-03"), "ブロックせん断")),
+    no_dic(only(in_panels("CS-CLT-09-01"), "支圧")),
 )
-A_REST_1229 = either(
-    no_dic(only(in_panels("NE-GLT-00-01", "NE-GLT-00-02"), "支圧")),
-    lambda piece: no_dic(only(in_panels("NE-GLT-00-03"), "支圧", "ブロックせん断"))(piece) and piece["id"] != NE_GLT_EXTRA,
-    only(in_panels("OD-CLT-03-02", "OD-CLT-06-03"), "縦圧縮"),
-    lambda piece: piece["id"] == "OD-CLT-03-02-S9",  # ビスを取れたので試験する（2026-12-17 矢野さん。W9は作れていない）
+DAY_1229 = either(
+    no_dic(only(in_panels("NE-GLT-00-01", "NE-GLT-00-02", "NE-GLT-00-03", "CS-GLT-09-01", "OD-CLT-09-01"), "支圧")),
+    no_dic(only(in_panels("NE-GLT-00-03"), "ブロックせん断")),
 )
 DIC_FIRST = ("CC-", "CS-")  # 1/7はCC・CS、1/8はNE・OD
+is_dic_test = lambda piece: piece["panel"] in DIC_PANELS and piece["dic"] and tested(piece)
 
 DAYS = [
     Day("2026-12-17", "測定はなし（アルバイト）。寸法・重量は試験日の朝に、その日の分だけ測る"),
-    Day("2026-12-18", "午前にゲージ貼り（1枚1〜2分）、午後にA群の縦圧縮", [
+    Day("2026-12-18", "16:30まで。朝に測ってゲージを貼り、縦圧縮", [
         Task("measure", "朝：寸法・重量", is_1218),
-        Task("gauge", "午前：ゲージ貼り", lambda piece: is_1218(piece) and piece["gauge"]),
-        Task("test", "午後：縦圧縮", is_1218),
+        Task("gauge", "朝：ゲージ貼り（1枚1〜2分）", lambda piece: is_1218(piece) and piece["gauge"]),
+        Task("test", "縦圧縮", is_1218),
     ]),
     Day("2026-12-22", "DIC用の白塗り（撮る面だけ。試験の2日以上前に）", [
         Task("paint", "白塗り（DIC）", lambda piece: piece["panel"] in DIC_PANELS and piece["dic"] and piece["test"] in ("支圧", "ブロックせん断")),
     ]),
-    Day("2026-12-24", "帯のこ・ベルトサンダーで再加工し、その分を測って撮る", [
+    Day("2026-12-24", "NEの縦圧縮を帯のこ・パネルソーで加工。再加工（帯のこ・ベルトサンダー）とその分の測定・撮影", [
+        Task("process", "NEの縦圧縮を加工", is_ne_compression),
         Task("rework", "再加工の後：寸法・重量（支圧は木口撮影も）", lambda piece: piece["panel"] in REWORK_PANELS and tested(piece)),
     ]),
-    Day("2026-12-25", "残りの縦圧縮のゲージ貼り", [
-        Task("gauge", "ゲージ貼り", lambda piece: piece["test"] == "縦圧縮" and piece["gauge"] and not is_1218(piece)
+    Day("2026-12-25", "残りの縦圧縮のゲージ貼り（NEの8本は1/5の朝に貼る）", [
+        Task("gauge", "ゲージ貼り", lambda piece: piece["test"] == "縦圧縮" and piece["gauge"] and not is_1218(piece) and not is_ne_compression(piece)
              and piece["panel"].startswith(CUT_GROUP_PREFIXES) and not piece["panel"].startswith("CC-CLT-09")),
     ]),
     test_day("2026-12-26", "B'（CC-CLT-06）", no_dic(in_panels("CC-CLT-06-01", "CC-CLT-06-02", "CC-CLT-06-03"))),
     test_day("2026-12-27", "B'（CC-GLT-09）", no_dic(in_panels("CC-GLT-09-01", "CC-GLT-09-02", "CC-GLT-09-03"))),
-    test_day("2026-12-28", "A群の残り", A_REST_1228),
-    test_day("2026-12-29", "A群の残り", A_REST_1229),
+    test_day("2026-12-28", "A群の縦圧縮の残り、追加の支圧、Bの一部", DAY_1228),
+    test_day("2026-12-29", "NE-GLTの支圧・せん断、Bの一部", DAY_1229),
     test_day("2026-12-30", "12/7分（OD-CLT-09-03・OD-GLT-09-02・03）", no_dic(in_panels("OD-CLT-09-03", "OD-GLT-09-02", "OD-GLT-09-03"))),
-    # 1/6はアルバイトがあるので、1/6分を1/5に寄せた（2026-12-17 研究課経由、矢野さん了承）
     test_day("2027-01-04", "B", no_dic(in_panels("CS-CLT-09-02", "CS-GLT-09-02"))),
-    test_day("2027-01-05", "B（再加工したOD-GLT-09-04を含む）", no_dic(in_panels("OD-GLT-09-04", "CS-CLT-09-01", "CS-GLT-09-01", "OD-CLT-09-01"))),
+    Day("2027-01-05", "B（再加工したOD-GLT-09-04）とNEの縦圧縮", [
+        Task("measure", "朝：寸法・重量（支圧は木口撮影も）", either(no_dic(in_panels("OD-GLT-09-04")), is_ne_compression)),
+        Task("gauge", "朝：NEの縦圧縮のゲージ貼り", lambda piece: is_ne_compression(piece) and piece["gauge"]),
+        Task("test", "試験", either(no_dic(in_panels("OD-GLT-09-04")), is_ne_compression)),
+    ]),
     test_day("2027-01-06", "B（夜。再加工したOD-GLT-09-01を含む）", no_dic(in_panels("OD-CLT-09-02", "OD-GLT-09-01"))),
-    test_day("2027-01-07", "DIC用（CC・CS）", lambda piece: piece["panel"] in DIC_PANELS and piece["dic"] and tested(piece) and piece["panel"].startswith(DIC_FIRST)),
-    test_day("2027-01-08", "DIC用（NE・OD）", lambda piece: piece["panel"] in DIC_PANELS and piece["dic"] and tested(piece) and not piece["panel"].startswith(DIC_FIRST)),
+    test_day("2027-01-07", "DIC用（CC・CS）", lambda piece: is_dic_test(piece) and piece["panel"].startswith(DIC_FIRST)),
+    test_day("2027-01-08", "DIC用（NE・OD）と、再加工後に調湿したCS-CLT-03-01の支圧",
+             either(lambda piece: is_dic_test(piece) and not piece["panel"].startswith(DIC_FIRST), no_dic(only(in_panels("CS-CLT-03-01"), "支圧")))),
 ]
 
 

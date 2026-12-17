@@ -71,3 +71,10 @@ test('パネルごとにまとめる（並びは予定のまま）', () => {
   assert.deepStrictEqual(Schedule.byPanel(["NE-GLT-00-01-S1", "NE-CLT-00-03-C1-U", "NE-GLT-00-01-W1"]),
     [{ panel: "NE-GLT-00-01", ids: ["NE-GLT-00-01-S1", "NE-GLT-00-01-W1"] }, { panel: "NE-CLT-00-03", ids: ["NE-CLT-00-03-C1-U"] }]);
 });
+
+test('加工は、そのパネルの詳細な加工（縦圧縮なら compression）の記録で済', () => {
+  const task = { kind: "process", ids: ["NE-CLT-00-03-C1-U", "NE-CLT-00-03-C1-M"] };
+  assert.strictEqual(Schedule.progress(task, pieces, new Map()).done.length, 0);
+  const latest = Strength.latestEntries([entry("NE-CLT-00-03", "detail", "compression", "2026-12-24")]);
+  assert.strictEqual(Schedule.progress(task, pieces, latest).done.length, 2);
+});

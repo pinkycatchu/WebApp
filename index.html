@@ -10,7 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="strength-core.js?v=20261217b"></script>
   <script src="dashboard-core.js?v=20261217b"></script>
-  <script src="schedule-core.js?v=20261217a"></script>
+  <script src="schedule-core.js?v=20261217c"></script>
   <script src="photo-queue.js?v=20261217b"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -357,7 +357,7 @@
     }
 
     // ===== 今日の予定（2026-12-17 組み直しの試験の予定。docs/superpowers/specs/2026-12-17-test-schedule-design.md） =====
-    const SCHEDULE_LINKS = { measure: "weight", rework: "weight", gauge: "gauge", paint: "paint", test: "test" };
+    const SCHEDULE_LINKS = { process: "detail", measure: "weight", rework: "weight", gauge: "gauge", paint: "paint", test: "test" };
     // 「作業」の工程を、この予定の条件だけに絞って開く
     function scheduleLink(task) {
       const conditions = [...new Set(task.ids.map(id => (sources.pieces || []).find(piece => piece.id === id)).filter(Boolean).map(piece => piece.condition))];

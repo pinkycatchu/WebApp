@@ -23,6 +23,9 @@
   };
   // 再加工したかは記録がないので、その後の測定で見る
   DONE.rework = DONE.measure;
+  // 加工（12/24のNEの縦圧縮など）：そのパネルの「詳細な加工」の記録で見る
+  const DETAIL_OF_TEST = { "支圧": "tab", "縦圧縮": "compression", "ブロックせん断": "shear", "含水率": "moisture" };
+  DONE.process = (piece, latest) => has(latest, piece.panel, "detail", DETAIL_OF_TEST[piece.test]);
 
   // 工程1つの済。一覧にない試験片（書き出しの前など）は済にせず unknown に入れる
   function progress(task, pieces, latest) {
