@@ -93,7 +93,8 @@ def test_day(date: str, note: str, select: Selector) -> Day:
 DAY_1228 = either(
     only(in_panels("CC-CLT-03-03", "OD-CLT-06-03", "OD-CLT-03-02"), "縦圧縮"),
     lambda piece: piece["id"] == "OD-CLT-03-02-S9",  # ビスを取れたので試験する（W9は作れていない）
-    lambda piece: piece["id"] in ("NE-CLT-00-03-S10", "NE-CLT-00-03-W10"),
+    # S9・W9 は組み直しで漏れていたので、同じパネルの S10・W10 と一緒に（2026-12-17 矢野さん）
+    lambda piece: piece["id"] in ("NE-CLT-00-03-S9", "NE-CLT-00-03-W9", "NE-CLT-00-03-S10", "NE-CLT-00-03-W10"),
     no_dic(only(in_panels("NE-CLT-00-03"), "ブロックせん断")),
     no_dic(only(in_panels("CS-CLT-09-01"), "支圧")),
 )
