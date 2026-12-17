@@ -179,13 +179,15 @@
     const isCollected = panel => !needsRecovery(condition) || isCut(panel) || (specimenOf(panel) || {}).status === "暴露終了";
     const isPhotographed = panel => !needsRecovery(condition) || isCut(panel) || Boolean(crackFaces && crackFaces[panel] >= crackFacesNeeded(panel));
     const detailKeys = panel => detailItems(pieces.filter(piece => piece.panel === panel)).map(item => keyOf(panel, "detail", item));
-    const isFinished = panel => isCut(panel) && detailKeys(panel).every(key => latest.has(key));
 
     const stage = (list, isDone, isReady, unknown = false) => ({
       done: list.filter(isDone).length, total: list.length, unknown: unknown && list.length > 0,
       ready: unknown ? 0 : list.filter(item => !isDone(item) && isReady(item)).length,
     });
-    const onFinishedPanel = piece => isFinished(piece.panel);
+    // 試験片ごとの工程（木口・重量・寸法・白塗り・ゲージ・試験）は、ShopBot加工の済んだパネルなら今できる。
+    // 以前は「詳細な加工」まで済んだパネルに限っていたが、縦圧縮・せん断の詳細な加工を記録しないまま測ることが多く、
+    // 支圧が終わると重量などの工程が一覧から消えて、全体が済んだように見えた（2026-12-17 矢野さん）
+    const onFinishedPanel = piece => isCut(piece.panel);
     const progress = {
       recovery: stage(exposedPanels, isCollected, panel => Boolean(specimenOf(panel)) && isDue(specimenOf(panel), today)),
       crack: { ...stage(exposedPanels, isPhotographed, isCollected, crackFaces === null), unknown: crackFaces === null },

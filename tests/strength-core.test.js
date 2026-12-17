@@ -174,3 +174,11 @@ test('支圧は条件の中で S1…S10、その後に W1…W10 の順に入力�
   const others = [{ id: "a", test: "縦圧縮", label: "C2-U" }, { id: "b", test: "縦圧縮", label: "C1-U" }];
   assert.deepStrictEqual(core.entryOrder(others).map(p => p.id), ["a", "b"]);
 });
+
+test('詳細な加工の記録がなくても、加工済みのパネルの重量は「今できる」に数える（支圧が済んでも工程が消えない）', () => {
+  const log = [entry('A-01', 'shopbot', '', '1'), entry('A-02', 'shopbot', '', '1'), entry('A-01', 'detail', 'tab', '1'), entry('A-01', 'detail', 'moisture', '1')];
+  const progress = core.conditionProgress('OD-CLT-09', PIECES, core.latestEntries(log), DONE, {});
+  const weightOfA02 = core.weightUnits(PIECES.filter(p => p.panel === 'A-02' && p.condition === 'OD-CLT-09')).filter(p => core.measureTargets('weight', p.test)).length;
+  assert.ok(weightOfA02 > 0);
+  assert.ok(progress.weight.ready >= weightOfA02);
+});

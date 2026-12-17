@@ -45,9 +45,12 @@ test('木口は詳細な加工が済んだパネルの支圧試験片で、支�
   assert.equal(at({ log: all, shot: ['A-S1', 'A-S2', 'B-S1'] }).next, 'weight');
 });
 
-test('詳細な加工が残っているパネルの試験片は、まだ測れない', () => {
+// 2026-12-17 矢野さん：詳細な加工の記録がなくても、加工済みのパネルの試験片は測れる（以前は測れないとしていた）
+test('詳細な加工が残っていても、加工済みのパネルの試験片は測れる。次の工程は詳細な加工のまま', () => {
   const progress = at({ log: [entry('A', 'shopbot'), entry('B', 'shopbot')] });
-  assert.deepEqual([progress.detail.ready, progress.koguchi.ready, progress.weight.ready, progress.next], [2, 0, 0, 'detail']);
+  assert.equal(progress.detail.ready, 2);
+  assert.ok(progress.koguchi.ready > 0 && progress.weight.ready > 0);
+  assert.equal(progress.next, 'detail');
 });
 
 test('木口の写真を読めていない間は、未撮影と決めつけず次へ進める', () => {
