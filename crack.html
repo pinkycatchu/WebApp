@@ -11,6 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/lite.umd.js"></script>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <script src="photo-queue.js?v=20261218a"></script>
+  <script src="koguchi-grid.js?v=20261218a"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 「作業」から来たとき：対象は渡されているので、選ぶ欄やメニューを隠して撮ることだけに絞る */
@@ -154,6 +155,8 @@
 
       <!-- 面の名前の決め方（向かい合う面の左右反転をそろえるため、撮る順番を固定する） -->
       <!-- 木口モードの説明。年輪幅は木口で読むので、強軸と弱軸で支圧面に出る層が違う -->
+      <!-- 木口のまとめ撮り：1パネル分を並べて1枚で撮り、マス目で試験片ごとに切り出す（2026-12-17） -->
+      <div id="grid-area" class="hidden mb-5 bg-[#c1e1f7]/20 border border-[#3398e1]/40 rounded-[10px] p-4"></div>
       <div id="koguchi-guide" class="hidden mb-5 bg-stone-50 border border-stone-200 rounded-[10px] p-4">
         <ul class="text-sm text-stone-700 space-y-1 list-disc list-inside">
           <li><b>支圧面（半孔のある面）</b>を上にして置き、真上から撮る。半孔を<b>写真の上</b>にそろえる</li>
@@ -247,6 +250,22 @@
       <div class="fixed bottom-0 inset-x-0 bg-white border-t border-stone-200 p-3 grid grid-cols-3 gap-2 max-w-2xl mx-auto">
         <button type="button" onclick="discardBatch()" class="rounded-full border border-stone-300 bg-white px-3 py-3 text-sm font-semibold">捨てる</button>
         <button type="button" id="batch-save" onclick="saveBatch()" class="col-span-2 rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 font-semibold disabled:opacity-40"></button>
+      </div>
+    </div>
+    <!-- まとめ撮りの切り出しの確認。保存の前に、切り出した範囲とIDの対応を見る -->
+    <div id="grid-overlay" class="hidden fixed inset-0 bg-stone-50 z-[62] overflow-y-auto">
+      <div class="max-w-2xl mx-auto p-4 pb-28">
+        <h3 class="font-display text-2xl text-stone-950">切り出しの確認</h3>
+        <p id="grid-review-title" class="text-sm text-stone-500 mb-3"></p>
+        <canvas id="grid-overview" class="w-full rounded-[6px] border border-stone-200 mb-3"></canvas>
+        <ul id="grid-review-checks" class="space-y-1 text-sm mb-3"></ul>
+        <p class="text-xs text-stone-500 mb-2">各試験片の4辺が枠の中に入っていて、IDが置いた試験片と合っているかを確かめてください。写真を押すと等倍で見られます。</p>
+        <div id="grid-review-list" class="grid gap-2"></div>
+      </div>
+      <div class="fixed bottom-0 inset-x-0 bg-white border-t border-stone-200 p-3 grid grid-cols-4 gap-2 max-w-2xl mx-auto">
+        <button type="button" onclick="discardGrid()" class="rounded-full border border-stone-300 bg-white px-3 py-3 text-sm font-semibold">やめる</button>
+        <button type="button" onclick="retakeGrid()" class="rounded-full border border-stone-300 bg-white px-3 py-3 text-sm font-semibold">撮り直す</button>
+        <button type="button" id="grid-save" onclick="saveGrid()" class="col-span-2 rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 font-semibold disabled:opacity-40"></button>
       </div>
     </div>
     <!-- 等倍表示。指で動かして隅まで見られる -->
@@ -524,6 +543,7 @@
 
     async function startWork() {
       if (!currentTargetId() || workRunning) return;
+      gridShot = null;
       if (IS_KOGUCHI) {
         // 1回に撮るのは同じパネルの分だけ（一覧で確かめきれる数にし、閉じてしまったときに失う数も抑える）
         const panelOf = id => (allPieces.find(piece => piece.id === id) || {}).panel;
@@ -842,6 +862,8 @@
       ['area-crack-target', 'weight-section', 'crack-guide', 'weight-reminder', 'sequence-area'].forEach(id => document.getElementById(id).classList.add('hidden'));
       ['area-piece', 'koguchi-guide'].forEach(id => document.getElementById(id).classList.remove('hidden'));
       document.getElementById('piece-show-done').addEventListener('change', renderPiecePicker);
+      // まとめ撮りは直接開いたときも端末に残して裏で送るので、送信待ちの数を出す
+      if (!WORK) window.PhotoQueue.onChange(status => { gridQueueStatus = status; renderGridQueue(); });
       renderFaceCards();
       renderPiecePicker();
       loadPieces();
@@ -964,6 +986,224 @@
           ? "この試験片は強軸 S：支圧面＝表層ラミナの木口"
           : "この試験片は弱軸 W：支圧面の中層の木口から年輪幅を読む";
       }
+      renderGridArea();
+    }
+
+    // ---------- 木口のまとめ撮り（1パネル分を並べて1枚で撮る。2026-12-17 研究課の依頼票） ----------
+    // 撮影画面のマス目どおりに並べて撮れば、マスの位置で試験片IDが決まる。切り出しはマスに余白を付けた範囲（案1、矢野さん）
+    // 切り出した写真は今と同じ「試験片ID_koguchi_bearing_日時.jpg」、元の1枚は「パネルID_koguchi_batch_日時.jpg」（切り出しをやり直せるように）
+    let gridShot = null;    // 撮影中のまとめ撮り { panel, layout }
+    let gridResult = null;  // 撮った後、保存前の切り出し
+
+    // 直接開いたときは選んだパネル、「作業」からは今の試験片のパネル
+    function gridPanel() {
+      if (!WORK) return piecePanel;
+      const piece = allPieces.find(item => item.id === currentTargetId());
+      return piece ? piece.panel : "";
+    }
+    function pieceLabel(id) {
+      const piece = allPieces.find(item => item.id === id);
+      return piece ? `${piece.direction}${piece.number}` : id;
+    }
+
+    function renderGridArea() {
+      const area = document.getElementById('grid-area');
+      const panel = IS_KOGUCHI ? gridPanel() : "";
+      area.classList.toggle('hidden', !panel);
+      if (!panel) return;
+      const layout = window.KoguchiGrid.gridLayout(panelPieces(panel));
+      const done = layout.cells.filter(cell => pieceDone(cell.id)).length;
+      const cells = layout.cells.map(cell => `<div style="grid-row:${cell.row + 1};grid-column:${cell.col + 1}" class="aspect-square rounded-[6px] border flex flex-col items-center justify-center ${pieceDone(cell.id) ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-white border-stone-300 text-stone-800"}">
+          <span class="text-base font-bold">${pieceLabel(cell.id)}</span><span class="text-[10px]">${pieceDone(cell.id) ? "撮影済み" : "未"}</span></div>`).join("");
+      area.innerHTML = `
+        <p class="font-bold text-stone-900 mb-1">まとめて撮る：${panel}（${layout.cells.length}体）</p>
+        <p class="text-xs text-stone-500 mb-2">この図と同じ向きに並べて撮れば、試験片IDが決まります（支圧面 撮影済み ${done}/${layout.cells.length}。撮影済みの試験片も、新しい日時の写真が増えるだけで上書きしません）。</p>
+        <p class="text-[11px] text-stone-500 text-center">↑ 奥（半孔をこちらに）</p>
+        <div class="grid gap-2 mb-3 mx-auto" style="grid-template-columns:repeat(${layout.cols},minmax(0,1fr));max-width:${layout.cols * 4.5}rem">${cells}</div>
+        <ul class="text-sm text-stone-700 space-y-1 list-disc list-inside mb-3">
+          <li><b>支圧面（半孔の面）を上</b>にし、半孔を<b>奥</b>（撮影画面の上）にそろえる</li>
+          <li>試験片どうしを<b>少し離して</b>、撮影画面の<b>各マスの中</b>に置く（マスの外、画面の端はレンズのゆがみが大きい）</li>
+          <li>真上から、<b>水平計が緑</b>になってから撮る</li>
+          <li>撮った後、試験片ごとに切り出した写真とIDを確かめてから保存する</li>
+        </ul>
+        <button type="button" onclick="startGridShot()" class="w-full rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 text-sm font-semibold hover:bg-[#3398e1]">📷 ${layout.cells.length}体を並べて1枚で撮る</button>
+        <p id="grid-queue" class="hidden mt-2 text-xs font-semibold text-[#3398e1]"></p>`;
+      renderGridQueue();
+    }
+
+    let gridQueueStatus = { names: [] };
+    function renderGridQueue() {
+      const line = document.getElementById('grid-queue');
+      if (!line || WORK) return;  // 「作業」では画面の上に出している
+      const { names, error, sending } = gridQueueStatus;
+      line.textContent = names.length ? `${sending ? "送信中" : "送信待ち"} ${names.length}枚（端末に残っています）${error ? `・${error}` : ""}` : "";
+      line.classList.toggle('hidden', !names.length);
+    }
+
+    async function startGridShot() {
+      const panel = gridPanel();
+      if (!panel) return;
+      if (!WORK && !(await ensureKoguchiReady())) return;
+      if (WORK && workRunning) return;
+      gridShot = { panel, layout: window.KoguchiGrid.gridLayout(panelPieces(panel)) };
+      currentFace = KOGUCHI_FACES[0];
+      await stopCamera();
+      await openLiveCamera();
+    }
+
+    // 撮影画面のマス目。マスの位置は撮った人から見た向きで決め、横持ちのときは画面の向きに置き直す
+    function drawGridGuide(width, height, level) {
+      const Grid = window.KoguchiGrid;
+      const sideways = isSideways();
+      const view = sideways ? { width: height, height: width } : { width, height };
+      const { frame, cells } = Grid.gridRects(gridShot.layout, view.width, view.height);
+      const color = level ? "#34d399" : "#ffffff";
+      const box = rect => {
+        const corner = Grid.toScreen({ x: rect.x, y: rect.y }, width, sideways);
+        return sideways ? { x: corner.x - rect.height, y: corner.y, width: rect.height, height: rect.width } : { ...corner, width: rect.width, height: rect.height };
+      };
+      const text = (content, point, size, opacity) => {
+        const at = Grid.toScreen(point, width, sideways);
+        return `<text x="${at.x}" y="${at.y}" font-size="${size}" font-weight="bold" fill="white" fill-opacity="${opacity}" text-anchor="middle" dominant-baseline="middle"${sideways ? ` transform="rotate(90 ${at.x} ${at.y})"` : ""}>${content}</text>`;
+      };
+      const center = Grid.toScreen({ x: view.width / 2, y: view.height / 2 }, width, sideways);
+      document.getElementById('camera-guide').innerHTML = cells.map(cell => {
+        const rect = box(cell);
+        return `<rect x="${rect.x}" y="${rect.y}" width="${rect.width}" height="${rect.height}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="8 5"/>
+          ${text(pieceLabel(cell.id), { x: cell.x + cell.width / 2, y: cell.y + cell.height / 2 }, Math.max(12, cell.width * 0.25), 0.45)}`;
+      }).join("") + text("↑ 半孔を奥（こちら）に", { x: frame.x + frame.width / 2, y: Math.max(10, frame.y - 14) }, 13, 0.9)
+        + `<line x1="${center.x - 12}" y1="${center.y}" x2="${center.x + 12}" y2="${center.y}" stroke="${color}" stroke-width="1.5"/>
+           <line x1="${center.x}" y1="${center.y - 12}" x2="${center.x}" y2="${center.y + 12}" stroke="${color}" stroke-width="1.5"/>`;
+    }
+
+    // 撮った1枚を、マス目の位置で試験片ごとに切り出す（縮めずに元の画素のまま。JPEGへの書き出しは品質0.95）
+    async function takeGrid(blob, tilt, videoAspect) {
+      const shot = gridShot;
+      closeLiveCamera();
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
+      } catch (error) {
+        await window.showAlert("撮った写真を読めませんでした。もう一度撮ってください。");
+        await openLiveCamera();
+        return;
+      }
+      const Grid = window.KoguchiGrid;
+      const stamp = timestamp();
+      const crops = [];
+      for (const rect of Grid.cropRects(shot.layout, bitmap.width, bitmap.height, videoAspect)) {
+        const canvas = document.createElement('canvas');
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+        canvas.getContext('2d').drawImage(bitmap, rect.x, rect.y, rect.width, rect.height, 0, 0, rect.width, rect.height);
+        const cropBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.95));
+        crops.push({ id: rect.id, rect, blob: cropBlob, url: URL.createObjectURL(cropBlob), filename: `${photoPrefix(rect.id, "bearing")}${stamp}.jpg` });
+      }
+      // 全体の縮小図に、切り出す範囲とIDを重ねる
+      const overview = document.getElementById('grid-overview');
+      const scale = Math.min(1, 1400 / bitmap.width);
+      overview.width = Math.round(bitmap.width * scale);
+      overview.height = Math.round(bitmap.height * scale);
+      const context = overview.getContext('2d');
+      context.drawImage(bitmap, 0, 0, overview.width, overview.height);
+      context.lineWidth = 3;
+      context.strokeStyle = "#3ba6f1";
+      context.fillStyle = "#3ba6f1";
+      context.font = `bold ${Math.round(overview.width / 40)}px sans-serif`;
+      crops.forEach(crop => {
+        context.strokeRect(crop.rect.x * scale, crop.rect.y * scale, crop.rect.width * scale, crop.rect.height * scale);
+        context.fillText(pieceLabel(crop.id), crop.rect.x * scale + 6, crop.rect.y * scale + overview.width / 36);
+      });
+      const pixelsPerMm = Grid.pixelsPerMm(shot.layout, bitmap.width, bitmap.height, videoAspect);
+      // 静止画と映像で縦長・横長が食い違うと、マスの位置がずれる（端末が向きを直さずに返したときなど）
+      const mismatch = (bitmap.width > bitmap.height) !== (videoAspect > 1);
+      bitmap.close();
+      const extension = blob.type === "image/png" ? "png" : "jpg";
+      gridResult = { ...shot, crops, tilt, pixelsPerMm, mismatch, original: { blob, filename: `${shot.panel}_koguchi_batch_${stamp}.${extension}` } };
+      showGridReview();
+    }
+
+    function showGridReview() {
+      const result = gridResult;
+      document.getElementById('grid-review-title').textContent = `${result.panel}：${result.crops.length}体を切り出しました`;
+      const checks = [
+        result.pixelsPerMm >= 9
+          ? { ok: true, text: `1 mm あたり約${result.pixelsPerMm.toFixed(1)}画素（年輪の境目の目安は約9）` }
+          : { ok: false, text: `1 mm あたり約${result.pixelsPerMm.toFixed(1)}画素で、目安（約9）より少ない。等倍で年輪の境目が見えるか確かめる` },
+        result.tilt ? { ok: true, text: `撮影時の${result.tilt}` } : null,
+        result.mismatch ? { ok: false, text: "写真の向きが撮影画面と違います。切り出しがずれていたら撮り直してください" } : null,
+      ].filter(Boolean);
+      document.getElementById('grid-review-checks').innerHTML = checks.map(check =>
+        `<li class="${check.ok ? "text-stone-700" : "text-red-600 font-semibold"}">${check.ok ? "✓" : "⚠️"} ${check.text}</li>`).join("");
+      const list = document.getElementById('grid-review-list');
+      list.style.gridTemplateColumns = `repeat(${result.layout.cols}, minmax(0, 1fr))`;
+      list.innerHTML = "";
+      result.crops.forEach(crop => {
+        const cell = result.layout.cells.find(item => item.id === crop.id);
+        const card = document.createElement('button');
+        card.type = "button";
+        card.style.gridRow = cell.row + 1;
+        card.style.gridColumn = cell.col + 1;
+        card.className = "bg-white rounded-[10px] border border-stone-200 overflow-hidden text-left";
+        card.innerHTML = `<img src="${crop.url}" alt="" class="w-full aspect-square object-contain bg-stone-100">
+          <span class="block px-1.5 pt-1 text-xs font-bold">${pieceLabel(crop.id)}</span>
+          <span class="block px-1.5 pb-1 text-[10px] ${pieceDone(crop.id) ? "text-emerald-700" : "text-stone-500"}">${pieceDone(crop.id) ? "撮影済み（増えます）" : crop.id}</span>`;
+        card.addEventListener('click', () => openZoom(crop.url));
+        list.appendChild(card);
+      });
+      const save = document.getElementById('grid-save');
+      save.disabled = false;
+      save.textContent = `${result.crops.length}体＋元の1枚を保存`;
+      const overlay = document.getElementById('grid-overlay');
+      overlay.classList.remove('hidden');
+      overlay.scrollTop = 0;
+    }
+
+    function clearGrid() {
+      if (gridResult) gridResult.crops.forEach(crop => URL.revokeObjectURL(crop.url));
+      gridResult = null;
+      gridShot = null;
+      document.getElementById('grid-overlay').classList.add('hidden');
+    }
+
+    async function discardGrid() {
+      if (!(await window.showConfirm("撮った写真を保存せずに捨てますか？"))) return;
+      clearGrid();
+    }
+
+    async function retakeGrid() {
+      const shot = { panel: gridResult.panel, layout: gridResult.layout };
+      clearGrid();
+      gridShot = shot;
+      await openLiveCamera();
+    }
+
+    let isSavingGrid = false;
+    async function saveGrid() {
+      if (isSavingGrid || !gridResult) return;
+      if (!WORK && !(await ensureKoguchiReady())) return;
+      isSavingGrid = true;
+      const save = document.getElementById('grid-save');
+      save.disabled = true;
+      save.textContent = "端末に保存中...";
+      const result = gridResult;
+      try {
+        // 切り出しを先に送る（進み具合に効くのはこちら）。元の1枚は最後
+        await window.PhotoQueue.add([...result.crops.map(crop => ({ filename: crop.filename, blob: crop.blob })),
+                                     { filename: result.original.filename, blob: result.original.blob }]);
+      } catch (error) {
+        isSavingGrid = false;
+        showGridReview();
+        await window.showAlert("端末に保存できませんでした（空き容量不足など）。写真はこの画面に残っています。空きを作って、もう一度「保存」を押してください。");
+        return;
+      }
+      result.crops.forEach(crop => { if (WORK) rememberShot(crop.filename); uploadedNames.push(crop.filename); });
+      isSavingGrid = false;
+      clearGrid();
+      renderFaceCards();
+      renderPiecePicker();
+      if (WORK) { await afterWorkSaved(); return; }
+      await window.showAlert(`✅ ${result.panel} の${result.crops.length}体を端末に保存しました。裏で1枚ずつ送ります（ページを閉じても、次に開いたときに続きを送ります）。`);
     }
 
     // 選び直しの途中で前の試験片のまま撮ってしまわないよう、パネルや方向を変えたら選択を外す
@@ -1342,6 +1582,7 @@
 
     function cancelCamera() {
       closeLiveCamera();
+      gridShot = null;
       endSequence();
       if (!WORK || !workRunning) return;
       // 続けて撮っている途中の「やめる」：撮った分があれば一覧へ（捨てずに保存できるように）、なければ作業に戻る
@@ -1361,6 +1602,7 @@
     async function startCapture(face, mode) {
       if (!currentTargetId()) { await window.showAlert(IS_KOGUCHI ? "先に試験片を選んでください。" : "先に試験体IDを選択してください。"); return; }
       if (!WORK && !(await ensureKoguchiReady())) return;
+      gridShot = null;
       currentFace = face;
       await stopCamera();  // QR読み取りのカメラが動いたままだと、撮影用にカメラを開けない
       if (mode === "app") document.getElementById('crack-input').click();
@@ -1417,9 +1659,12 @@
 
     function showCameraTarget() {
       document.getElementById('camera-count').textContent = "";
-      document.getElementById('camera-title').textContent =
-        `${currentTargetId()} / ${currentFace.name}${sequenceLabel()} / ${phaseLabel()}`;
-      const hint = IS_KOGUCHI
+      document.getElementById('camera-title').textContent = gridShot
+        ? `${gridShot.panel} / 支圧面 ${gridShot.layout.cells.length}体まとめて`
+        : `${currentTargetId()} / ${currentFace.name}${sequenceLabel()} / ${phaseLabel()}`;
+      const hint = gridShot
+        ? "マス目どおりに並べる（上の段S・下の段W、半孔を奥＝画面の上に）。試験片どうしを少し離して各マスの中に置き、真上から、水平計の点を中央の円に入れて撮る"
+        : IS_KOGUCHI
         ? "真上から。半孔を画面の上にし、試験片の4辺を白い枠いっぱいに合わせ、水平計の点を中央の円に入れる。画面をタップでピント"
         : isTopFace()
         ? "真上から。試験体の四辺を白い枠に合わせ、水平計の点を中央の円に入れる。画面をタップでピント"
@@ -1545,6 +1790,7 @@
     }
 
     function drawGuide(width, height, level) {
+      if (gridShot) { drawGridGuide(width, height, level); return; }
       const aspect = isSideways() ? 1 / guideAspect() : guideAspect();
       let guideWidth = width * 0.85, guideHeight = guideWidth / aspect;
       if (guideHeight > height * 0.85) { guideHeight = height * 0.85; guideWidth = guideHeight * aspect; }
@@ -1618,6 +1864,9 @@
       const shutter = document.getElementById('camera-shutter');
       shutter.disabled = true;
       const sideways = isSideways();
+      // 撮った人から見た映像の縦横比。まとめ撮りで、ガイドのマスが静止画のどこに当たるかを出すのに使う
+      const video = document.getElementById('camera-video');
+      const videoAspect = sideways ? video.videoHeight / video.videoWidth : video.videoWidth / video.videoHeight;
       try {
         let blob = null;
         if (liveImageCapture) {
@@ -1638,6 +1887,7 @@
         if (!liveStream) return;  // 撮っている間に「やめる」が押された
         if (sideways) blob = await turnSidewaysPhoto(blob);
         const tiltText = document.getElementById('camera-tilt').textContent;
+        if (gridShot) { await takeGrid(blob, tiltText, videoAspect); return; }
         if (WORK && workRunning) { await takeForBatch(blob, tiltText); return; }
         closeLiveCamera();
         reviewPhoto(new File([blob], "live.jpg", { type: blob.type || "image/jpeg" }), { source: "live", tilt: tiltText });
