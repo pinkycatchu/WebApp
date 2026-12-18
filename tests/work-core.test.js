@@ -103,3 +103,18 @@ test('種類ごとの流れ：縦圧縮は切り出しまで測れず、支圧�
   progress = at2([...base, entry('A', 'detail', 'compression')]);
   assert.deepEqual([progress.flows['縦圧縮'].next, progress.gauge.ready], ['weight', 1]);
 });
+
+test('種類を選んだ見え方：パネルの工程とその種類の流れだけで「次」「すべて済」を決める', () => {
+  const pieces = [piece('A-S1', 'A'), { ...piece('A-C1-U', 'A', '縦圧縮'), gauge: true }];
+  const at2 = log => core.conditionProgress('OD-CLT-09', pieces, core.latestEntries(log), [collected('A')], { A: 5 }, new Set(), TODAY);
+  const progress = at2([entry('A', 'shopbot'), entry('A', 'detail', 'tab')]);
+  const bearing = core.viewProgress(progress, '支圧'), compression = core.viewProgress(progress, '縦圧縮');
+  assert.deepEqual([bearing.next, compression.next], ['weight', 'detail']);
+  assert.deepEqual([compression.gauge.total, bearing.gauge.total, compression.koguchi.total], [1, 0, 0]);
+  assert.deepEqual(Object.keys(compression.flows), ['縦圧縮']);
+  assert.equal(core.viewProgress(progress, 'ブロックせん断'), null);
+  assert.equal(core.viewProgress(progress, ''), progress);
+  // 回収前はどの種類でも「次：回収…」側（パネルの工程が先）
+  const before = core.conditionProgress('OD-CLT-09', pieces, new Map(), [collected('A')], {}, new Set(), TODAY);
+  assert.equal(core.viewProgress(before, '縦圧縮').next, 'crack');
+});

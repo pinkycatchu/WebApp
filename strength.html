@@ -251,7 +251,10 @@
       flushQueue();
       // ダッシュボードの「やること」から来たとき
       const params = new URLSearchParams(location.search);
-      if (STAGES.includes(params.get('stage'))) requestedStage = params.get('stage');
+      if (STAGES.includes(params.get('stage'))) {
+        requestedStage = params.get('stage');
+        if (!Core.PANEL_STAGES.includes(requestedStage)) testKind = TEST_OF_STAGE[requestedStage] || "";
+      }
       const wanted = (params.get('conditions') || "").split(',').filter(name => conditions().includes(name));
       if (wanted.length === 1) { openCondition(wanted[0]); return; }
       if (wanted.length) { conditionFilter = wanted; render(); return; }
@@ -451,7 +454,39 @@
 
     // ---------- 条件の一覧 ----------
     function conditions() { return [...new Set(pieces.map(piece => piece.condition))]; }
-    function progressOf(condition) { return Core.conditionProgress(condition, pieces, latest, specimens, crackFaces, koguchiNames === null ? null : Core.koguchiShot(koguchiNames)); }
+    // 一覧の上で選んだ試験の種類（""はすべて）。端末が覚える（2026-12-18 矢野さん）
+    const TEST_KIND_KEY = "work_test_kind";
+    const TEST_KINDS = ["支圧", "縦圧縮", "ブロックせん断", "含水率"];
+    let testKind = (() => { try { const value = localStorage.getItem(TEST_KIND_KEY) || ""; return TEST_KINDS.includes(value) ? value : ""; } catch (e) { return ""; } })();
+    // ホームや予定から工程つきで来たとき、その工程で種類が決まるものは合わせる。決まらない工程は「すべて」で開く
+    const TEST_OF_STAGE = { koguchi: "支圧", gauge: "縦圧縮", dry: "含水率" };
+    function fullProgressOf(condition) { return Core.conditionProgress(condition, pieces, latest, specimens, crackFaces, koguchiNames === null ? null : Core.koguchiShot(koguchiNames)); }
+    // 種類を選んでいるときは、パネルの工程とその種類の流れだけで見る（その種類がない条件は種類を外して見る）
+    function progressOf(condition) { const full = fullProgressOf(condition); return Core.viewProgress(full, testKind) || full; }
+    function hasKind(condition) { return !testKind || Boolean(fullProgressOf(condition).flows[testKind]); }
+    function chooseTestKind(kind) {
+      testKind = kind;
+      try { localStorage.setItem(TEST_KIND_KEY, kind); } catch (e) { /* 覚えられなくても、この画面では効く */ }
+      stageFilter = "";
+      currentCondition = "";
+      pinnedGroup = "";
+      renderConditions();
+    }
+    function testKindTabs() {
+      const wrap = document.createElement('div');
+      wrap.className = "grid grid-cols-5 gap-1.5";
+      [...TEST_KINDS, ""].forEach(kind => {
+        const active = testKind === kind;
+        const tab = document.createElement('button');
+        tab.type = "button";
+        tab.dataset.kind = kind || "all";
+        tab.className = "rounded-full border px-1 py-2 text-xs font-semibold " + (active ? "bg-[#3ba6f1] border-[#3398e1] text-white" : "bg-white border-stone-300 text-stone-700 hover:border-[#3398e1]");
+        tab.textContent = kind === "ブロックせん断" ? "せん断" : kind || "すべて";
+        tab.addEventListener('click', () => chooseTestKind(kind));
+        wrap.appendChild(tab);
+      });
+      return wrap;
+    }
     function panelsOf(condition) { return [...new Set(pieces.filter(piece => piece.condition === condition).map(piece => piece.panel))]; }
     function piecesOfPanel(panel) { return pieces.filter(piece => piece.panel === panel); }
 
@@ -480,6 +515,7 @@
       const list = document.getElementById('condition-list');
       list.innerHTML = "";
       document.getElementById('conditions-title').textContent = conditionFilter && requestedStage ? `${STAGE_LABELS[requestedStage]}：条件を選ぶ` : "条件を選ぶ";
+      list.appendChild(testKindTabs());
       // ホームの「やること」から来たとき（絞り込みは今までどおり）
       if (conditionFilter) {
         const all = document.createElement('button');
@@ -491,7 +527,7 @@
         conditionFilter.forEach(condition => list.appendChild(conditionCard(condition, progressOf(condition))));
         return;
       }
-      const rows = conditions().map(condition => ({ condition, progress: progressOf(condition) }));
+      const rows = conditions().filter(hasKind).map(condition => ({ condition, progress: progressOf(condition) }));
       list.appendChild(stageChips(rows));
       if (stageFilter) {
         // 開いている条件は、その工程を終えても一覧から消さない（入力の途中で見失わないように）

@@ -190,6 +190,20 @@
   // 工程ごとの done／total と、ready（前の工程が済んでいて、今できる数）。next は ready がある最初の工程。
   // 条件の中でパネルの進み具合が違っても、先に進んだパネルの作業が隠れないようにするため。
   // crackFaces・shot は、写真の一覧を読めていない間は null（未撮影と決めつけない）
+  // 作業の一覧で試験の種類を選んだとき（2026-12-18 矢野さん）：パネルの工程（回収・割れ撮影・ShopBot加工）と、
+  // その種類の流れだけで「次」「すべて済」を決め直す。ほかの種類の工程は 0/0 にする。その種類の試験片がない条件は null
+  function viewProgress(progress, test) {
+    if (!test) return progress;
+    const flow = progress.flows[test];
+    if (!flow) return null;
+    const empty = { done: 0, total: 0, ready: 0, unknown: false };
+    const view = { flows: { [test]: flow } };
+    STAGES.forEach(name => { view[name] = PANEL_STAGES.includes(name) ? progress[name] : flow[name] || empty; });
+    view.next = [...PANEL_STAGES, ...FLOWS[test]].find(name => view[name].ready > 0) || null;
+    view.complete = STAGES.every(name => view[name].done === view[name].total);
+    return view;
+  }
+
   function conditionProgress(condition, allPieces, latest, specimens, crackFaces = null, shot = null, today = new Date()) {
     const pieces = allPieces.filter(piece => piece.condition === condition);
     const panels = [...new Set(pieces.map(piece => piece.panel))];
@@ -336,5 +350,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, entryOrder, isPieceMade, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, PANEL_STAGES, FLOWS, DETAIL_OF_TEST, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, entryOrder, isPieceMade, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, PANEL_STAGES, FLOWS, DETAIL_OF_TEST, viewProgress, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });
