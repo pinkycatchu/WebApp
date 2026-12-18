@@ -698,13 +698,18 @@
       return ends.length && progress.recovery.done < progress.recovery.total ? `${ends[0].slice(5)} 回収予定` : "";
     }
 
+    // 工程の絞り込みを選んで条件を開いたときは、その工程だけを出す（「ほかの工程も表示」で全部。2026-12-18 矢野さん）
+    let onlyStage = "", showOtherStages = false;
+
     function openCondition(condition) {
       currentCondition = condition;
       collecting.clear();
+      onlyStage = stageFilter;
+      showOtherStages = false;
       // 工程で絞り込んで開いたときは、その工程から
       const focus = !requestedStage && stageFilter && progressOf(condition)[stageFilter].ready > 0 ? stageFilter : "";
-      openStage = requestedStage || focus ? openKeyFor(requestedStage || focus, progressOf(condition)) : defaultOpen(condition);
-      stageChosen = Boolean(requestedStage || focus);
+      openStage = requestedStage || focus || onlyStage ? openKeyFor(requestedStage || focus || onlyStage, progressOf(condition)) : defaultOpen(condition);
+      stageChosen = Boolean(requestedStage || focus || onlyStage);
       requestedStage = "";
       const progress = progressOf(condition);
       pinnedGroup = progress.next ? "ready" : progress.complete ? "done" : "waiting";
@@ -729,6 +734,8 @@
     // （工程の順で選ぶと、支圧の欄の「次」が重量なのに木口撮影が開くことがあった）
     function defaultOpen(condition) {
       const progress = progressOf(condition);
+      // その工程だけを出しているときは、その工程を開いたままにする
+      if (onlyStage && !showOtherStages) return openKeyFor(onlyStage, progress);
       if (Core.PANEL_STAGES.includes(progress.next)) return progress.next;
       const test = Object.keys(progress.flows).find(name => progress.flows[name].next);
       return test ? `${progress.flows[test].next}@${test}` : "";
@@ -766,6 +773,30 @@
 
     function fillStages(list) {
       const progress = progressOf(currentCondition);
+      if (onlyStage && !showOtherStages) {
+        if (Core.PANEL_STAGES.includes(onlyStage)) {
+          stageCard(list, onlyStage, "", Core.PANEL_STAGES.indexOf(onlyStage) + 1, progress[onlyStage], onlyStage === progress.next);
+        } else {
+          const tests = Object.entries(progress.flows).filter(([, flow]) => flow[onlyStage] && flow[onlyStage].total);
+          tests.forEach(([test, flow]) => {
+            if (tests.length > 1) {
+              const heading = document.createElement('p');
+              heading.className = "text-sm font-bold text-stone-700 pt-1";
+              heading.textContent = test;
+              list.appendChild(heading);
+            }
+            stageCard(list, onlyStage, test, Core.FLOWS[test].indexOf(onlyStage) + 1, flow[onlyStage], onlyStage === flow.next);
+          });
+          if (!tests.length) list.appendChild(note(`この条件には「${STAGE_LABELS[onlyStage]}」の工程がありません。`));
+        }
+        const more = document.createElement('button');
+        more.type = "button";
+        more.className = "w-full rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50";
+        more.textContent = "ほかの工程も表示";
+        more.addEventListener('click', () => { showOtherStages = true; renderStages(); });
+        list.appendChild(more);
+        return;
+      }
       const panelStages = Core.PANEL_STAGES.filter(stage => progress[stage].total);
       panelStages.forEach((stage, index) => stageCard(list, stage, "", index + 1, progress[stage], stage === progress.next));
       // 加工の後は、試験の種類ごとの流れ。前の工程が済んだ試験片だけが次の工程に出る
