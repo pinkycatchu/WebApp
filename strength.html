@@ -667,7 +667,7 @@
       collecting.clear();
       // 工程で絞り込んで開いたときは、その工程から
       const focus = !requestedStage && stageFilter && progressOf(condition)[stageFilter].ready > 0 ? stageFilter : "";
-      openStage = openKeyFor(requestedStage || focus || progressOf(condition).next, progressOf(condition));
+      openStage = requestedStage || focus ? openKeyFor(requestedStage || focus, progressOf(condition)) : defaultOpen(condition);
       stageChosen = Boolean(requestedStage || focus);
       requestedStage = "";
       const progress = progressOf(condition);
@@ -689,7 +689,14 @@
       const test = tests.find(name => progress.flows[name][stage].ready > 0) || tests[0];
       return test ? `${stage}@${test}` : "";
     }
-    function defaultOpen(condition) { const progress = progressOf(condition); return openKeyFor(progress.next, progress); }
+    // 最初に開くのは、パネルの工程が残っていればそれ、なければ種類の順（支圧→縦圧縮→…）で最初の欄の「次」
+    // （工程の順で選ぶと、支圧の欄の「次」が重量なのに木口撮影が開くことがあった）
+    function defaultOpen(condition) {
+      const progress = progressOf(condition);
+      if (Core.PANEL_STAGES.includes(progress.next)) return progress.next;
+      const test = Object.keys(progress.flows).find(name => progress.flows[name].next);
+      return test ? `${progress.flows[test].next}@${test}` : "";
+    }
 
     function stageCard(list, stage, test, number, part, isNext) {
       const key = test ? `${stage}@${test}` : stage;
