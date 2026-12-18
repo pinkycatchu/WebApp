@@ -368,7 +368,7 @@
     // 後から届いた写真の記録で、開いている工程が「次」でなくなることがある。自分で開いた工程は変えない
     function renderAfterBackground() {
       if (session || !document.getElementById('view-bulk').classList.contains('hidden')) return;
-      if (currentCondition && !stageChosen) openStage = progressOf(currentCondition).next || "";
+      if (currentCondition && !stageChosen) openStage = defaultOpen(currentCondition);
       render();
     }
 
@@ -667,7 +667,7 @@
       collecting.clear();
       // 工程で絞り込んで開いたときは、その工程から
       const focus = !requestedStage && stageFilter && progressOf(condition)[stageFilter].ready > 0 ? stageFilter : "";
-      openStage = requestedStage || focus || progressOf(condition).next || "";
+      openStage = openKeyFor(requestedStage || focus || progressOf(condition).next, progressOf(condition));
       stageChosen = Boolean(requestedStage || focus);
       requestedStage = "";
       const progress = progressOf(condition);
@@ -681,31 +681,60 @@
     // 工程の中で何か変わったら、一覧ごと描き直す（開いている条件の中身も描き直される）
     function renderStages() { render(); }
 
+    // 開く工程は「工程@試験の種類」で持つ（パネルの工程は工程名だけ）。加工の後は種類ごとに別の流れ（2026-12-18）
+    let currentTest = "";
+    function openKeyFor(stage, progress) {
+      if (!stage || Core.PANEL_STAGES.includes(stage)) return stage || "";
+      const tests = Object.keys(progress.flows).filter(test => progress.flows[test][stage]);
+      const test = tests.find(name => progress.flows[name][stage].ready > 0) || tests[0];
+      return test ? `${stage}@${test}` : "";
+    }
+    function defaultOpen(condition) { const progress = progressOf(condition); return openKeyFor(progress.next, progress); }
+
+    function stageCard(list, stage, test, number, part, isNext) {
+      const key = test ? `${stage}@${test}` : stage;
+      const { done, total } = part;
+      const unknown = Boolean(part.unknown) && done < total;
+      const finished = done === total;
+      const card = document.createElement('div');
+      card.className = "bg-white rounded-[10px] border shadow-[0_4px_16px_rgba(0,0,0,0.05)] " + (isNext ? "border-[#3398e1]" : "border-stone-200");
+      const head = document.createElement('button');
+      head.type = "button";
+      head.className = "w-full flex items-center gap-3 p-4 text-left";
+      head.dataset.stage = key;
+      const label = stage === "detail" && test ? `${STAGE_LABELS.detail}（${DETAIL_LABELS[Core.DETAIL_OF_TEST[test]]}）` : STAGE_LABELS[stage];
+      head.innerHTML = `
+        <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${finished ? "bg-emerald-100 text-emerald-700" : isNext ? "bg-[#3ba6f1] text-white" : "bg-stone-100 text-stone-500"}">${finished ? "✓" : number}</span>
+        <span class="flex-1 font-semibold text-stone-950">${label}</span>
+        <span class="text-sm text-stone-500">${unknown ? (backgroundFailed ? "確認できません" : "確認中…") : `${done}/${total}`}${unknown ? "" : ["koguchi", "weight", "size", "paint", "gauge", "dry", "test"].includes(stage) ? "体" : "枚"}</span>`;
+      head.setAttribute('aria-expanded', String(openStage === key));
+      head.addEventListener('click', () => { openStage = openStage === key ? "" : key; stageChosen = true; renderStages(); });
+      card.appendChild(head);
+      if (openStage === key) {
+        const body = document.createElement('div');
+        body.className = "px-4 pb-4";
+        currentTest = test;
+        ({ recovery: renderRecovery, crack: renderCrack, shopbot: renderShopbot, detail: renderDetail, koguchi: renderKoguchi, weight: renderMeasure, size: renderMeasure, paint: renderPaint, gauge: renderGauge, dry: renderDry, test: renderTest })[stage](body, stage);
+        currentTest = "";
+        card.appendChild(body);
+      }
+      list.appendChild(card);
+    }
+
     function fillStages(list) {
       const progress = progressOf(currentCondition);
-      STAGES.filter(stage => progress[stage].total).forEach(stage => {
-        const { done, total } = progress[stage];
-        const unknown = Boolean(progress[stage].unknown) && done < total;
-        const finished = done === total;
-        const card = document.createElement('div');
-        card.className = "bg-white rounded-[10px] border shadow-[0_4px_16px_rgba(0,0,0,0.05)] " + (stage === progress.next ? "border-[#3398e1]" : "border-stone-200");
-        const head = document.createElement('button');
-        head.type = "button";
-        head.className = "w-full flex items-center gap-3 p-4 text-left";
-        head.innerHTML = `
-          <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${finished ? "bg-emerald-100 text-emerald-700" : stage === progress.next ? "bg-[#3ba6f1] text-white" : "bg-stone-100 text-stone-500"}">${finished ? "✓" : STAGES.indexOf(stage) + 1}</span>
-          <span class="flex-1 font-semibold text-stone-950">${STAGE_LABELS[stage]}</span>
-          <span class="text-sm text-stone-500">${unknown ? (backgroundFailed ? "確認できません" : "確認中…") : `${done}/${total}`}${unknown ? "" : ["koguchi", "weight", "size", "paint", "gauge", "dry", "test"].includes(stage) ? "体" : stage === "detail" ? "" : "枚"}</span>`;
-        head.setAttribute('aria-expanded', String(openStage === stage));
-        head.addEventListener('click', () => { openStage = openStage === stage ? "" : stage; stageChosen = true; renderStages(); });
-        card.appendChild(head);
-        if (openStage === stage) {
-          const body = document.createElement('div');
-          body.className = "px-4 pb-4";
-          ({ recovery: renderRecovery, crack: renderCrack, shopbot: renderShopbot, detail: renderDetail, koguchi: renderKoguchi, weight: renderMeasure, size: renderMeasure, paint: renderPaint, gauge: renderGauge, dry: renderDry, test: renderTest })[stage](body, stage);
-          card.appendChild(body);
-        }
-        list.appendChild(card);
+      const panelStages = Core.PANEL_STAGES.filter(stage => progress[stage].total);
+      panelStages.forEach((stage, index) => stageCard(list, stage, "", index + 1, progress[stage], stage === progress.next));
+      // 加工の後は、試験の種類ごとの流れ。前の工程が済んだ試験片だけが次の工程に出る
+      Object.entries(progress.flows).forEach(([test, flow]) => {
+        const steps = Core.FLOWS[test].filter(stage => flow[stage].total);
+        if (!steps.length) return;
+        const heading = document.createElement('p');
+        heading.className = "text-sm font-bold text-stone-700 pt-3";
+        const all = steps.every(stage => flow[stage].done === flow[stage].total);
+        heading.textContent = `${test}${all ? "　✓ すべて済" : flow.next ? `　次：${STAGE_LABELS[flow.next]}` : ""}`;
+        list.appendChild(heading);
+        steps.forEach((stage, index) => stageCard(list, stage, test, index + 1, flow[stage], stage === flow.next));
       });
     }
 
@@ -992,14 +1021,14 @@
     }
 
     function renderDetail(body) {
-      panelsOf(currentCondition).forEach(panel => {
+      panelsOf(currentCondition).filter(panel => !currentTest || piecesOfPanel(panel).some(piece => piece.test === currentTest)).forEach(panel => {
         const heading = document.createElement('p');
         heading.className = "text-xs font-bold text-stone-700 mt-3 mb-1";
         heading.textContent = panel + (latest.has(Core.keyOf(panel, "shopbot")) ? "" : "（ShopBot加工がまだ）");
         body.appendChild(heading);
         const group = document.createElement('div');
         group.className = "space-y-2";
-        Core.detailItems(piecesOfPanel(panel)).forEach(item =>
+        Core.detailItems(piecesOfPanel(panel)).filter(item => !currentTest || item === Core.DETAIL_OF_TEST[currentTest]).forEach(item =>
           group.appendChild(actionButton(DETAIL_LABELS[item], doneText(latest.get(Core.keyOf(panel, "detail", item))), () => toggleProcess(panel, "detail", item, DETAIL_LABELS[item]))));
         body.appendChild(group);
       });
@@ -1022,7 +1051,7 @@
     // 試験ごとに、進み具合と入力ボタンを出す（パネルをまたいで、支圧なら支圧だけを続けて測れるように）
     function renderMeasure(body, stage) {
       body.className += " space-y-3";
-      const conditionPieces = pieces.filter(piece => piece.condition === currentCondition);
+      const conditionPieces = pieces.filter(piece => piece.condition === currentCondition && (!currentTest || piece.test === currentTest));
       Core.measureByTest(conditionPieces, stage, latest).forEach(({ test, done, total }) => {
         const left = targetsFor(stage, test).filter(piece => !isMeasured(piece, stage));
         const uncut = left.filter(piece => !isCut(piece)).length;
@@ -1132,7 +1161,7 @@
 
     function renderPaint(body) {
       body.className += " space-y-3";
-      const units = Core.paintUnits(pieces.filter(piece => piece.condition === currentCondition));
+      const units = Core.paintUnits(pieces.filter(piece => piece.condition === currentCondition && (!currentTest || piece.test === currentTest)));
       [...paintPick].forEach(id => { if (!units.some(unit => unit.id === id) || latest.has(Core.keyOf(id, "paint", "date"))) paintPick.delete(id); });
       const day = document.createElement('label');
       day.className = "flex items-center gap-3";
@@ -1320,7 +1349,7 @@
 
     function renderTest(body) {
       body.className += " space-y-3";
-      const conditionPieces = pieces.filter(piece => piece.condition === currentCondition);
+      const conditionPieces = pieces.filter(piece => piece.condition === currentCondition && (!currentTest || piece.test === currentTest));
       Core.measureByTest(conditionPieces, "test", latest).forEach(({ test, done, total }) => {
         const tested = targetsFor("test", test).filter(piece => Core.isTested(piece, latest)).length;
         const box = document.createElement('div');
@@ -1770,7 +1799,7 @@
       if (isPending(session.index)) { moveTo(session.index, firstMissingItem(currentPiece())); return; }
       const label = STAGE_LABELS[session.stage] + (session.test ? `（${session.test}）` : "");
       closeEntry();
-      openStage = progressOf(currentCondition).next || "";
+      openStage = defaultOpen(currentCondition);
       stageChosen = false;
       render();
       await window.showAlert(`✅ ${currentCondition} の${label}を入力し終えました。`);

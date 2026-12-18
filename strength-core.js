@@ -101,13 +101,15 @@
     }).map(item => item.piece);
   }
 
-  // 試験片ができているか。縦圧縮はShopBotで切らず、帯鋸・丸鋸などで後から仕上げる（v4）ので、
-  // パネルの「縦圧縮の切り出し」の記録か、その試験片の寸法の記録があるときだけ（2026-12-18 研究課の依頼票。
-  // ShopBot加工だけで数えると、未加工の縦圧縮がゲージ貼りに出ていた）。ほかの試験はShopBot加工が済めばできている
+  // 試験片ができているか（2026-12-18 研究課の依頼票、矢野さん了承）。ShopBot加工のあと、試験の種類ごとの仕上げ
+  // （支圧のタブ取り、縦圧縮・ブロックせん断・含水率の切り出し）を記録したらできている。縦圧縮はv4でShopBotで切らず
+  // 後から仕上げるので、ShopBot加工だけでは数えない（未加工の縦圧縮がゲージ貼りに出ていた）。
+  // 仕上げを記録する前に測った・試験したものは、できているとみなす（仕上げ済みの30本など）
   function isPieceMade(piece, latest) {
     if (!latest.has(keyOf(piece.panel, "shopbot"))) return false;
-    if (piece.test !== "縦圧縮") return true;
-    return latest.has(keyOf(piece.panel, "detail", DETAIL_OF_TEST["縦圧縮"])) || isMeasured(piece, "size", latest);
+    return latest.has(keyOf(piece.panel, "detail", DETAIL_OF_TEST[piece.test]))
+      || isMeasured(piece, "size", latest) || latest.has(keyOf(piece.id, "weight")) || latest.has(keyOf(weightTarget(piece), "weight"))
+      || isTested(piece, latest);
   }
 
   function detailItems(pieces) {
@@ -175,6 +177,15 @@
   }
 
   const STAGES = ["recovery", "crack", "shopbot", "detail", "koguchi", "weight", "size", "paint", "gauge", "dry", "test"];
+  // パネルの工程（回収・割れ撮影・ShopBot加工）の後は、試験の種類ごとに別の流れ（2026-12-18 研究課の依頼票、矢野さん了承）。
+  // 調湿は記録がないので工程にしない。木口撮影は重量・寸法の後（あとでよい）
+  const PANEL_STAGES = ["recovery", "crack", "shopbot"];
+  const FLOWS = {
+    "支圧": ["detail", "weight", "size", "koguchi", "paint", "test"],
+    "縦圧縮": ["detail", "weight", "size", "gauge", "test"],
+    "ブロックせん断": ["detail", "weight", "size", "paint", "test"],
+    "含水率": ["detail", "weight", "dry"],
+  };
 
   // 工程ごとの done／total と、ready（前の工程が済んでいて、今できる数）。next は ready がある最初の工程。
   // 条件の中でパネルの進み具合が違っても、先に進んだパネルの作業が隠れないようにするため。
@@ -187,32 +198,48 @@
     const isCut = panel => latest.has(keyOf(panel, "shopbot"));
     const isCollected = panel => !needsRecovery(condition) || isCut(panel) || (specimenOf(panel) || {}).status === "暴露終了";
     const isPhotographed = panel => !needsRecovery(condition) || isCut(panel) || Boolean(crackFaces && crackFaces[panel] >= crackFacesNeeded(panel));
-    const detailKeys = panel => detailItems(pieces.filter(piece => piece.panel === panel)).map(item => keyOf(panel, "detail", item));
-
     const stage = (list, isDone, isReady, unknown = false) => ({
       done: list.filter(isDone).length, total: list.length, unknown: unknown && list.length > 0,
       ready: unknown ? 0 : list.filter(item => !isDone(item) && isReady(item)).length,
     });
-    // 試験片ごとの工程（木口・重量・寸法・白塗り・ゲージ・試験）は、ShopBot加工の済んだパネルなら今できる。
-    // 以前は「詳細な加工」まで済んだパネルに限っていたが、縦圧縮・せん断の詳細な加工を記録しないまま測ることが多く、
-    // 支圧が終わると重量などの工程が一覧から消えて、全体が済んだように見えた（2026-12-17 矢野さん）
-    const onFinishedPanel = piece => isPieceMade(piece, latest);
     const progress = {
       recovery: stage(exposedPanels, isCollected, panel => Boolean(specimenOf(panel)) && isDue(specimenOf(panel), today)),
       crack: { ...stage(exposedPanels, isPhotographed, isCollected, crackFaces === null), unknown: crackFaces === null },
       shopbot: stage(panels, isCut, panel => isCollected(panel) && isPhotographed(panel)),
-      detail: stage(panels.flatMap(panel => detailKeys(panel).map(key => ({ panel, key }))), item => latest.has(item.key), item => isCut(item.panel)),
-      koguchi: { ...stage(pieces.filter(piece => piece.test === "支圧"), piece => Boolean(shot && shot.has(piece.id)), onFinishedPanel, shot === null), unknown: shot === null },
-      weight: stage(weightUnits(pieces).filter(piece => measureTargets("weight", piece.test)), piece => isMeasured(piece, "weight", latest), onFinishedPanel),
-      size: stage(pieces.filter(piece => measureTargets("size", piece.test)), piece => isMeasured(piece, "size", latest), onFinishedPanel),
-      paint: stage(paintUnits(pieces), unit => latest.has(keyOf(unit.id, "paint", "date")), onFinishedPanel),
-      gauge: stage(gaugeTargets(pieces), piece => gaugeRecorded(piece, latest), onFinishedPanel),
-      // 全乾：乾燥中の重量（dry）は何回でも記録でき、「全乾にする」（drydone）で済になる
-      dry: stage(pieces.filter(piece => piece.test === "含水率"), piece => latest.has(keyOf(piece.id, "drydone")),
-        piece => latest.has(keyOf(piece.id, "weight"))),
-      // 試験済みでも、破壊形態などがそろうまでは済にしない（残りとして出し続ける）
-      test: stage(pieces.filter(piece => measureTargets("test", piece.test)), piece => isMeasured(piece, "test", latest), onFinishedPanel),
     };
+    const made = piece => isPieceMade(piece, latest);
+    const measured = piece => isMeasured(piece, "weight", latest) && isMeasured(piece, "size", latest);
+    progress.flows = {};
+    Object.entries(FLOWS).forEach(([test, steps]) => {
+      const ofTest = pieces.filter(piece => piece.test === test);
+      if (!ofTest.length) return;
+      const item = DETAIL_OF_TEST[test];
+      const testPanels = [...new Set(ofTest.map(piece => piece.panel))];
+      const lists = {
+        detail: () => stage(testPanels, panel => latest.has(keyOf(panel, "detail", item)), isCut),
+        weight: () => stage(weightUnits(ofTest).filter(piece => measureTargets("weight", piece.test)), piece => isMeasured(piece, "weight", latest), made),
+        size: () => stage(ofTest.filter(piece => measureTargets("size", piece.test)), piece => isMeasured(piece, "size", latest), made),
+        koguchi: () => ({ ...stage(ofTest, piece => Boolean(shot && shot.has(piece.id)), piece => made(piece) && isMeasured(piece, "size", latest), shot === null), unknown: shot === null }),
+        paint: () => stage(paintUnits(ofTest), unit => latest.has(keyOf(unit.id, "paint", "date")), made),
+        gauge: () => stage(gaugeTargets(ofTest), piece => gaugeRecorded(piece, latest), made),
+        // 全乾：乾燥中の重量（dry）は何回でも記録でき、「全乾にする」（drydone）で済になる
+        dry: () => stage(ofTest, piece => latest.has(keyOf(piece.id, "drydone")), piece => latest.has(keyOf(piece.id, "weight"))),
+        // 試験済みでも、破壊形態などがそろうまでは済にしない（残りとして出し続ける）。試験は重量・寸法の後
+        test: () => stage(ofTest.filter(piece => measureTargets("test", piece.test)), piece => isMeasured(piece, "test", latest), piece => made(piece) && (measured(piece) || isTested(piece, latest))),
+      };
+      const flow = {};
+      steps.forEach(name => { flow[name] = lists[name](); });
+      flow.next = steps.find(name => flow[name].ready > 0) || null;
+      progress.flows[test] = flow;
+    });
+    // 工程ごとの合計（ホームの「やること」・条件の一覧の絞り込み・予定のリンクが使う）
+    STAGES.filter(name => !PANEL_STAGES.includes(name)).forEach(name => {
+      const parts = Object.values(progress.flows).map(flow => flow[name]).filter(Boolean);
+      progress[name] = {
+        done: parts.reduce((sum, part) => sum + part.done, 0), total: parts.reduce((sum, part) => sum + part.total, 0),
+        ready: parts.reduce((sum, part) => sum + part.ready, 0), unknown: parts.some(part => part.unknown),
+      };
+    });
     progress.next = STAGES.find(name => progress[name].ready > 0) || null;
     progress.complete = STAGES.every(name => progress[name].done === progress[name].total);
     return progress;
@@ -309,5 +336,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, entryOrder, isPieceMade, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, entryOrder, isPieceMade, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, PANEL_STAGES, FLOWS, DETAIL_OF_TEST, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });

@@ -35,22 +35,19 @@ test('割れ撮影が済んだパネルだけが、ShopBotで今できること�
   assert.deepEqual([progress.crack.ready, progress.shopbot.ready, progress.next], [1, 1, 'crack']);
 });
 
-test('木口は詳細な加工が済んだパネルの支圧試験片で、支圧面の写真で済', () => {
-  const log = cut('A');
-  const progress = at({ faces: { A: 5, B: 5 }, log, shot: ['A-S1'] });
+// 2026-12-18 種類ごとの流れ：支圧は タブ取り → 重量・寸法 → 木口撮影。木口は寸法を測った試験片から
+test('木口は寸法を測った支圧試験片から。支圧面の写真で済', () => {
+  const sized = id => ['width', 'thickness', 'length'].map(item => entry(id, 'size', item, '90'));
+  const log = [...cut('A'), ...cut('B')];
+  assert.equal(at({ log }).next, 'weight');
+  const progress = at({ log: [...log, ...sized('A-S1'), ...sized('A-S2')], shot: ['A-S1'] });
   assert.deepEqual([progress.koguchi.done, progress.koguchi.total, progress.koguchi.ready], [1, 3, 1]);
-  assert.equal(progress.next, 'shopbot');
-  const all = [...cut('A'), ...cut('B')];
-  assert.equal(at({ log: all }).next, 'koguchi');
-  assert.equal(at({ log: all, shot: ['A-S1', 'A-S2', 'B-S1'] }).next, 'weight');
+  assert.equal(progress.flows['支圧'].next, 'weight');
 });
 
-// 2026-12-17 矢野さん：詳細な加工の記録がなくても、加工済みのパネルの試験片は測れる（以前は測れないとしていた）
-test('詳細な加工が残っていても、加工済みのパネルの試験片は測れる。次の工程は詳細な加工のまま', () => {
+test('タブ取り（詳細な加工）が済むまで、支圧は測れない。ShopBot加工だけなら次は詳細な加工', () => {
   const progress = at({ log: [entry('A', 'shopbot'), entry('B', 'shopbot')] });
-  assert.equal(progress.detail.ready, 2);
-  assert.ok(progress.koguchi.ready > 0 && progress.weight.ready > 0);
-  assert.equal(progress.next, 'detail');
+  assert.deepEqual([progress.detail.ready, progress.weight.ready, progress.koguchi.ready, progress.next], [2, 0, 0, 'detail']);
 });
 
 test('木口の写真を読めていない間は、未撮影と決めつけず次へ進める', () => {
@@ -93,4 +90,16 @@ test('加工前の重量の確認：条件ごとのしきい値、相手がな�
   assert.equal(core.checkPanelWeight('500', null, 'OD-1').level, 'confirm');
   assert.equal(core.checkPanelWeight('5000', null, 'OD-1').level, 'ok');
   assert.equal(core.checkPanelWeight('', 5000, 'OD-1').level, 'invalid');
+});
+
+test('種類ごとの流れ：縦圧縮は切り出しまで測れず、支圧は先に進める。ゲージは仕上げた縦圧縮だけ', () => {
+  const pieces = [piece('A-S1', 'A'), { ...piece('A-C1-U', 'A', '縦圧縮'), gauge: true }];
+  const at2 = log => core.conditionProgress('OD-CLT-09', pieces, core.latestEntries(log), [collected('A')], { A: 5 }, new Set(), TODAY);
+  const base = [entry('A', 'shopbot'), entry('A', 'detail', 'tab')];
+  let progress = at2(base);
+  assert.deepEqual(Object.keys(progress.flows), ['支圧', '縦圧縮']);
+  assert.deepEqual([progress.flows['支圧'].next, progress.flows['縦圧縮'].next], ['weight', 'detail']);
+  assert.deepEqual([progress.gauge.total, progress.gauge.ready], [1, 0]);
+  progress = at2([...base, entry('A', 'detail', 'compression')]);
+  assert.deepEqual([progress.flows['縦圧縮'].next, progress.gauge.ready], ['weight', 1]);
 });

@@ -15,7 +15,8 @@ const progress = log => core.conditionProgress('OD-CLT-09', PIECES, core.latestE
 
 test('試験は最後の工程で、含水率は試験しない', () => {
   assert.equal(core.STAGES.at(-1), 'test');
-  assert.deepEqual([progress([]).test.total, progress([]).test.ready], [3, 3]);
+  // 試験は重量・寸法の後（2026-12-18 種類ごとの流れ）。測る前は今できる数に入れない
+  assert.deepEqual([progress([]).test.total, progress([]).test.ready], [3, 0]);
 });
 
 test('試験の項目：ブロックせん断だけ木部破断率がある', () => {
