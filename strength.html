@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261217b"></script>
-  <script src="photo-queue.js?v=20261217b"></script>
-  <script src="dimension-guide.js?v=20261217b"></script>
+  <script src="strength-core.js?v=20261218a"></script>
+  <script src="photo-queue.js?v=20261218a"></script>
+  <script src="dimension-guide.js?v=20261218a"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261217b"></script>
+  <script src="header.js?v=20261218a"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -1016,7 +1016,8 @@
     function isMeasured(piece, stage) { return Core.isMeasured(piece, stage, latest); }
 
     // 加工が済んでいない試験片はまだ手元にない。順番が前後しても測れるよう、止めずに後ろへ回す
-    function isCut(piece) { return latest.has(Core.keyOf(piece.panel, "shopbot")); }
+    // 縦圧縮は「縦圧縮の切り出し」か寸法の記録があるときだけ（ShopBotでは切らないため）
+    function isCut(piece) { return Core.isPieceMade(piece, latest); }
 
     // 試験ごとに、進み具合と入力ボタンを出す（パネルをまたいで、支圧なら支圧だけを続けて測れるように）
     function renderMeasure(body, stage) {
@@ -1207,7 +1208,8 @@
     function renderGauge(body) {
       body.className += " space-y-3";
       const all = pieces.filter(piece => piece.condition === currentCondition && piece.test === "縦圧縮");
-      const shown = gaugeShowAll ? all : Core.gaugeTargets(all);
+      // まだ仕上げていない縦圧縮は出さない（チェックを入れると全部出す）
+      const shown = gaugeShowAll ? all : Core.gaugeTargets(all).filter(isCut);
       [...gaugePick].forEach(id => { if (!shown.some(piece => piece.id === id) || latest.has(Core.keyOf(id, "gauge", "faces"))) gaugePick.delete(id); });
       const top = document.createElement('div');
       top.className = "space-y-2";
@@ -1239,13 +1241,13 @@
       body.appendChild(hint);
       const toggle = document.createElement('label');
       toggle.className = "flex items-center gap-2 text-xs text-stone-600";
-      toggle.innerHTML = `<input type="checkbox" class="w-4 h-4 accent-[#3ba6f1]" ${gaugeShowAll ? "checked" : ""}> ゲージ○でない縦圧縮も出す`;
+      toggle.innerHTML = `<input type="checkbox" class="w-4 h-4 accent-[#3ba6f1]" ${gaugeShowAll ? "checked" : ""}> ゲージ○でない・まだ仕上げていない縦圧縮も出す`;
       toggle.querySelector('input').addEventListener('change', event => { gaugeShowAll = event.target.checked; render(); });
       body.appendChild(toggle);
       if (!shown.length) {
         const none = document.createElement('p');
         none.className = "text-sm text-stone-500";
-        none.textContent = "この条件には、ゲージを貼る縦圧縮がありません。";
+        none.textContent = "この条件には、今ゲージを貼れる縦圧縮がありません（仕上げたら「詳細な加工」で「縦圧縮の切り出し」を記録してください）。";
         body.appendChild(none);
       }
       [...new Set(shown.map(piece => piece.panel))].forEach(panel => {

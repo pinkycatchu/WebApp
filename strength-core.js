@@ -101,6 +101,15 @@
     }).map(item => item.piece);
   }
 
+  // 試験片ができているか。縦圧縮はShopBotで切らず、帯鋸・丸鋸などで後から仕上げる（v4）ので、
+  // パネルの「縦圧縮の切り出し」の記録か、その試験片の寸法の記録があるときだけ（2026-12-18 研究課の依頼票。
+  // ShopBot加工だけで数えると、未加工の縦圧縮がゲージ貼りに出ていた）。ほかの試験はShopBot加工が済めばできている
+  function isPieceMade(piece, latest) {
+    if (!latest.has(keyOf(piece.panel, "shopbot"))) return false;
+    if (piece.test !== "縦圧縮") return true;
+    return latest.has(keyOf(piece.panel, "detail", DETAIL_OF_TEST["縦圧縮"])) || isMeasured(piece, "size", latest);
+  }
+
   function detailItems(pieces) {
     return ["支圧", "縦圧縮", "ブロックせん断", "含水率"]
       .filter(test => pieces.some(piece => piece.test === test)).map(test => DETAIL_OF_TEST[test]);
@@ -187,7 +196,7 @@
     // 試験片ごとの工程（木口・重量・寸法・白塗り・ゲージ・試験）は、ShopBot加工の済んだパネルなら今できる。
     // 以前は「詳細な加工」まで済んだパネルに限っていたが、縦圧縮・せん断の詳細な加工を記録しないまま測ることが多く、
     // 支圧が終わると重量などの工程が一覧から消えて、全体が済んだように見えた（2026-12-17 矢野さん）
-    const onFinishedPanel = piece => isCut(piece.panel);
+    const onFinishedPanel = piece => isPieceMade(piece, latest);
     const progress = {
       recovery: stage(exposedPanels, isCollected, panel => Boolean(specimenOf(panel)) && isDue(specimenOf(panel), today)),
       crack: { ...stage(exposedPanels, isPhotographed, isCollected, crackFaces === null), unknown: crackFaces === null },
@@ -300,5 +309,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, entryOrder, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, entryOrder, isPieceMade, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });

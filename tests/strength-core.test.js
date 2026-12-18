@@ -182,3 +182,15 @@ test('詳細な加工の記録がなくても、加工済みのパネルの重�
   assert.ok(weightOfA02 > 0);
   assert.ok(progress.weight.ready >= weightOfA02);
 });
+
+test('縦圧縮は、ShopBot加工だけではできていない。切り出しの記録か寸法の記録でできたとみなす（ゲージ貼りに未加工が出ないように）', () => {
+  const compression = { id: 'P-C1-U', panel: 'P', test: '縦圧縮', label: 'C1-U', gauge: true };
+  const bearing = { id: 'P-S1', panel: 'P', test: '支圧', label: 'S1', group: 'S' };
+  const cutOnly = core.latestEntries([entry('P', 'shopbot', '', '1')]);
+  assert.equal(core.isPieceMade(bearing, cutOnly), true);
+  assert.equal(core.isPieceMade(compression, cutOnly), false);
+  assert.equal(core.isPieceMade(compression, core.latestEntries([entry('P', 'shopbot', '', '1'), entry('P', 'detail', 'compression', '1')])), true);
+  const sized = core.sizeItems('縦圧縮').map(item => entry('P-C1-U', 'size', item, '20'));
+  assert.equal(core.isPieceMade(compression, core.latestEntries([entry('P', 'shopbot', '', '1'), ...sized])), true);
+  assert.equal(core.isPieceMade(bearing, new Map()), false);
+});
