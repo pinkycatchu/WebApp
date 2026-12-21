@@ -2022,16 +2022,6 @@
    "number": 1
   },
   {
-   "id": "OD-GLT-09-01-W2",
-   "panel": "OD-GLT-09-01",
-   "condition": "OD-GLT-09",
-   "direction": "W",
-   "position": "D中央",
-   "dic": true,
-   "note": "",
-   "number": 2
-  },
-  {
    "id": "OD-GLT-09-01-W3",
    "panel": "OD-GLT-09-01",
    "condition": "OD-GLT-09",

@@ -2250,17 +2250,6 @@
 "gauge": false
 },
 {
-"id": "OD-GLT-09-01-W2",
-"panel": "OD-GLT-09-01",
-"condition": "OD-GLT-09",
-"test": "支圧",
-"group": "W",
-"label": "W2",
-"position": "D中央",
-"dic": true,
-"gauge": false
-},
-{
 "id": "OD-GLT-09-01-W3",
 "panel": "OD-GLT-09-01",
 "condition": "OD-GLT-09",
