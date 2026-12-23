@@ -24,6 +24,8 @@ EXCLUDED_CONDITIONS = {
 # 試験しない試験片（紛失・加工中の破損など）。研究課がxlsxのメモの先頭に付ける目印（2026-12-02〜）
 DROPPED_MARK = "【なし】"
 SHEETS = ["支圧", "縦圧縮", "ブロックせん断", "含水率"]
+# φ16で試験した支圧の片の隣の面に、φ12の半孔をあけて試し直す片（2026-12-23 研究課_GLT強軸割裂）。IDは「元の試験片ID-D12」
+RETEST_SUFFIX = "-D12"
 
 
 def is_dropped(note: str) -> bool:
@@ -58,6 +60,16 @@ def main() -> None:
             })
             if row.get("重量_g", ""):
                 processed_panels.add(panel)
+
+    # 試し直す片は元の片と結び付ける。元の片は試験後に乾かさない（φ12の試験の後に、試し直す片のほうで乾かす）
+    by_id = {piece["id"]: piece for piece in pieces}
+    for piece in pieces:
+        if piece["id"].endswith(RETEST_SUFFIX):
+            origin = piece["id"].removesuffix(RETEST_SUFFIX)
+            if origin not in by_id:
+                sys.exit(f"{piece['id']} の元の試験片 {origin} が一覧にありません")
+            piece["retest_of"] = origin
+            by_id[origin]["retested"] = True
 
     ids = [piece["id"] for piece in pieces]
     duplicated = sorted({piece_id for piece_id in ids if ids.count(piece_id) > 1})

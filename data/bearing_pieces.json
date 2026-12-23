@@ -538,7 +538,7 @@
    "direction": "S",
    "position": "C中央",
    "dic": true,
-   "note": "",
+   "note": "節あり（ピンの溝にかかる。木口写真で確認、矢野さん了承、2026-12-23）",
    "number": 4
   },
   {
@@ -2760,6 +2760,146 @@
    "dic": false,
    "note": "",
    "number": 9
+  },
+  {
+   "id": "NE-GLT-00-04-S11",
+   "panel": "NE-GLT-00-04",
+   "condition": "NE-GLT（端距離）",
+   "direction": "S",
+   "position": "C側・B寄り",
+   "dic": false,
+   "note": "【端距離検証】余りのパネル（暴露なし）。長さ90（5.6d）、S14と対。帯鋸とボール盤で加工（2026-12-23）",
+   "number": 11
+  },
+  {
+   "id": "NE-GLT-00-04-S12",
+   "panel": "NE-GLT-00-04",
+   "condition": "NE-GLT（端距離）",
+   "direction": "S",
+   "position": "中央・B寄り",
+   "dic": false,
+   "note": "【端距離検証】余りのパネル（暴露なし）。長さ90（5.6d）、S15と対。帯鋸とボール盤で加工（2026-12-23）",
+   "number": 12
+  },
+  {
+   "id": "NE-GLT-00-04-S13",
+   "panel": "NE-GLT-00-04",
+   "condition": "NE-GLT（端距離）",
+   "direction": "S",
+   "position": "A側・B寄り",
+   "dic": false,
+   "note": "【端距離検証】余りのパネル（暴露なし）。長さ90（5.6d）、S16と対。帯鋸とボール盤で加工（2026-12-23）",
+   "number": 13
+  },
+  {
+   "id": "NE-GLT-00-04-S14",
+   "panel": "NE-GLT-00-04",
+   "condition": "NE-GLT（端距離）",
+   "direction": "S",
+   "position": "C側・D寄り",
+   "dic": false,
+   "note": "【端距離検証】余りのパネル（暴露なし）。長さ115（7.2d）、S11と対。帯鋸とボール盤で加工（2026-12-23）",
+   "number": 14
+  },
+  {
+   "id": "NE-GLT-00-04-S15",
+   "panel": "NE-GLT-00-04",
+   "condition": "NE-GLT（端距離）",
+   "direction": "S",
+   "position": "中央・D寄り",
+   "dic": false,
+   "note": "【端距離検証】余りのパネル（暴露なし）。長さ115（7.2d）、S12と対。帯鋸とボール盤で加工（2026-12-23）",
+   "number": 15
+  },
+  {
+   "id": "NE-GLT-00-04-S16",
+   "panel": "NE-GLT-00-04",
+   "condition": "NE-GLT（端距離）",
+   "direction": "S",
+   "position": "A側・D寄り",
+   "dic": false,
+   "note": "【端距離検証】余りのパネル（暴露なし）。長さ115（7.2d）、S13と対。帯鋸とボール盤で加工（2026-12-23）",
+   "number": 16
+  },
+  {
+   "id": "NE-CLT-00-04-S11",
+   "panel": "NE-CLT-00-04",
+   "condition": "φ12",
+   "direction": "S",
+   "position": "",
+   "dic": false,
+   "note": "【φ12】余りのパネル（暴露なし）の新品。1 mm/min（2026-12-23）",
+   "number": 11
+  },
+  {
+   "id": "NE-CLT-00-04-S12",
+   "panel": "NE-CLT-00-04",
+   "condition": "φ12",
+   "direction": "S",
+   "position": "",
+   "dic": false,
+   "note": "【φ12】余りのパネル（暴露なし）の新品。1 mm/min（2026-12-23）",
+   "number": 12
+  },
+  {
+   "id": "NE-CLT-00-04-S13",
+   "panel": "NE-CLT-00-04",
+   "condition": "φ12",
+   "direction": "S",
+   "position": "",
+   "dic": false,
+   "note": "【φ12】余りのパネル（暴露なし）の新品。1 mm/min（2026-12-23）",
+   "number": 13
+  },
+  {
+   "id": "NE-CLT-00-04-S14",
+   "panel": "NE-CLT-00-04",
+   "condition": "φ12",
+   "direction": "S",
+   "position": "",
+   "dic": false,
+   "note": "【φ12】余りのパネル（暴露なし）の新品。1 mm/min（2026-12-23）",
+   "number": 14
+  },
+  {
+   "id": "NE-CLT-00-04-W11",
+   "panel": "NE-CLT-00-04",
+   "condition": "φ12",
+   "direction": "W",
+   "position": "",
+   "dic": false,
+   "note": "【φ12】余りのパネル（暴露なし）の新品。1 mm/min（2026-12-23）",
+   "number": 11
+  },
+  {
+   "id": "NE-CLT-00-04-W12",
+   "panel": "NE-CLT-00-04",
+   "condition": "φ12",
+   "direction": "W",
+   "position": "",
+   "dic": false,
+   "note": "【φ12】余りのパネル（暴露なし）の新品。1 mm/min（2026-12-23）",
+   "number": 12
+  },
+  {
+   "id": "NE-CLT-00-04-W13",
+   "panel": "NE-CLT-00-04",
+   "condition": "φ12",
+   "direction": "W",
+   "position": "",
+   "dic": false,
+   "note": "【φ12】余りのパネル（暴露なし）の新品。1 mm/min（2026-12-23）",
+   "number": 13
+  },
+  {
+   "id": "NE-CLT-00-04-W14",
+   "panel": "NE-CLT-00-04",
+   "condition": "φ12",
+   "direction": "W",
+   "position": "",
+   "dic": false,
+   "note": "【φ12】余りのパネル（暴露なし）の新品。1 mm/min（2026-12-23）",
+   "number": 14
   }
  ]
 }

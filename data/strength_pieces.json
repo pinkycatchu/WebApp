@@ -36,7 +36,8 @@
 "label": "S1",
 "position": "A-B角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "NE-CLT-00-01-S2",
@@ -47,7 +48,8 @@
 "label": "S2",
 "position": "A中央",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "NE-CLT-00-01-S3",
@@ -80,7 +82,8 @@
 "label": "W1",
 "position": "A-D角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "NE-CLT-00-01-W2",
@@ -91,7 +94,8 @@
 "label": "W2",
 "position": "D中央",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "NE-CLT-00-01-W3",
@@ -124,7 +128,8 @@
 "label": "S5",
 "position": "A-B角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "NE-CLT-00-02-S6",
@@ -146,7 +151,8 @@
 "label": "S7",
 "position": "C-D角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "NE-CLT-00-02-S8",
@@ -179,7 +185,8 @@
 "label": "W6",
 "position": "D中央",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "NE-CLT-00-02-W7",
@@ -190,7 +197,8 @@
 "label": "W7",
 "position": "B-C角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "NE-CLT-00-02-W8",
@@ -1598,7 +1606,8 @@
 "label": "S1",
 "position": "A-B角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-03-01-S2",
@@ -1609,7 +1618,8 @@
 "label": "S2",
 "position": "A中央",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-03-01-S3",
@@ -1653,7 +1663,8 @@
 "label": "W2",
 "position": "D中央",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-03-01-W3",
@@ -1664,7 +1675,8 @@
 "label": "W3",
 "position": "B-C角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-03-01-W4",
@@ -1697,7 +1709,8 @@
 "label": "S5",
 "position": "A-B角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-03-03-S6",
@@ -1719,7 +1732,8 @@
 "label": "S7",
 "position": "C-D角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-03-03-S8",
@@ -1752,7 +1766,8 @@
 "label": "W6",
 "position": "D中央",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-03-03-W7",
@@ -1763,7 +1778,8 @@
 "label": "W7",
 "position": "B-C角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-03-03-W8",
@@ -1796,7 +1812,8 @@
 "label": "S2",
 "position": "A中央",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-06-01-S3",
@@ -1807,7 +1824,8 @@
 "label": "S3",
 "position": "C-D角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-06-01-S4",
@@ -1829,7 +1847,8 @@
 "label": "W1",
 "position": "A-D角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-06-01-W2",
@@ -1851,7 +1870,8 @@
 "label": "W3",
 "position": "B-C角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-06-01-W4",
@@ -1873,7 +1893,8 @@
 "label": "S5",
 "position": "A-B角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-06-02-S6",
@@ -1884,7 +1905,8 @@
 "label": "S6",
 "position": "A中央",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-06-02-S7",
@@ -1917,7 +1939,8 @@
 "label": "W5",
 "position": "A-D角",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-06-02-W6",
@@ -1928,7 +1951,8 @@
 "label": "W6",
 "position": "D中央",
 "dic": false,
-"gauge": false
+"gauge": false,
+"retested": true
 },
 {
 "id": "OD-CLT-06-02-W7",
@@ -3062,6 +3086,448 @@
 "position": "P2",
 "dic": false,
 "gauge": false
+},
+{
+"id": "NE-GLT-00-04-S11",
+"panel": "NE-GLT-00-04",
+"condition": "NE-GLT（端距離）",
+"test": "支圧",
+"group": "S",
+"label": "S11",
+"position": "C側・B寄り",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-GLT-00-04-S12",
+"panel": "NE-GLT-00-04",
+"condition": "NE-GLT（端距離）",
+"test": "支圧",
+"group": "S",
+"label": "S12",
+"position": "中央・B寄り",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-GLT-00-04-S13",
+"panel": "NE-GLT-00-04",
+"condition": "NE-GLT（端距離）",
+"test": "支圧",
+"group": "S",
+"label": "S13",
+"position": "A側・B寄り",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-GLT-00-04-S14",
+"panel": "NE-GLT-00-04",
+"condition": "NE-GLT（端距離）",
+"test": "支圧",
+"group": "S",
+"label": "S14",
+"position": "C側・D寄り",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-GLT-00-04-S15",
+"panel": "NE-GLT-00-04",
+"condition": "NE-GLT（端距離）",
+"test": "支圧",
+"group": "S",
+"label": "S15",
+"position": "中央・D寄り",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-GLT-00-04-S16",
+"panel": "NE-GLT-00-04",
+"condition": "NE-GLT（端距離）",
+"test": "支圧",
+"group": "S",
+"label": "S16",
+"position": "A側・D寄り",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-CLT-00-04-S11",
+"panel": "NE-CLT-00-04",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "S11",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-CLT-00-04-S12",
+"panel": "NE-CLT-00-04",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "S12",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-CLT-00-04-S13",
+"panel": "NE-CLT-00-04",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "S13",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-CLT-00-04-S14",
+"panel": "NE-CLT-00-04",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "S14",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-CLT-00-04-W11",
+"panel": "NE-CLT-00-04",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "W11",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-CLT-00-04-W12",
+"panel": "NE-CLT-00-04",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "W12",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-CLT-00-04-W13",
+"panel": "NE-CLT-00-04",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "W13",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-CLT-00-04-W14",
+"panel": "NE-CLT-00-04",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "W14",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "NE-CLT-00-01-S1-D12",
+"panel": "NE-CLT-00-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S1-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "NE-CLT-00-01-S1"
+},
+{
+"id": "NE-CLT-00-01-S2-D12",
+"panel": "NE-CLT-00-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S2-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "NE-CLT-00-01-S2"
+},
+{
+"id": "NE-CLT-00-01-W1-D12",
+"panel": "NE-CLT-00-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W1-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "NE-CLT-00-01-W1"
+},
+{
+"id": "NE-CLT-00-01-W2-D12",
+"panel": "NE-CLT-00-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W2-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "NE-CLT-00-01-W2"
+},
+{
+"id": "NE-CLT-00-02-S5-D12",
+"panel": "NE-CLT-00-02",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S5-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "NE-CLT-00-02-S5"
+},
+{
+"id": "NE-CLT-00-02-S7-D12",
+"panel": "NE-CLT-00-02",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S7-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "NE-CLT-00-02-S7"
+},
+{
+"id": "NE-CLT-00-02-W6-D12",
+"panel": "NE-CLT-00-02",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W6-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "NE-CLT-00-02-W6"
+},
+{
+"id": "NE-CLT-00-02-W7-D12",
+"panel": "NE-CLT-00-02",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W7-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "NE-CLT-00-02-W7"
+},
+{
+"id": "OD-CLT-03-01-S1-D12",
+"panel": "OD-CLT-03-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S1-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-03-01-S1"
+},
+{
+"id": "OD-CLT-03-01-S2-D12",
+"panel": "OD-CLT-03-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S2-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-03-01-S2"
+},
+{
+"id": "OD-CLT-03-01-W2-D12",
+"panel": "OD-CLT-03-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W2-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-03-01-W2"
+},
+{
+"id": "OD-CLT-03-01-W3-D12",
+"panel": "OD-CLT-03-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W3-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-03-01-W3"
+},
+{
+"id": "OD-CLT-03-03-S5-D12",
+"panel": "OD-CLT-03-03",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S5-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-03-03-S5"
+},
+{
+"id": "OD-CLT-03-03-S7-D12",
+"panel": "OD-CLT-03-03",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S7-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-03-03-S7"
+},
+{
+"id": "OD-CLT-03-03-W6-D12",
+"panel": "OD-CLT-03-03",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W6-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-03-03-W6"
+},
+{
+"id": "OD-CLT-03-03-W7-D12",
+"panel": "OD-CLT-03-03",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W7-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-03-03-W7"
+},
+{
+"id": "OD-CLT-06-01-S2-D12",
+"panel": "OD-CLT-06-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S2-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-06-01-S2"
+},
+{
+"id": "OD-CLT-06-01-S3-D12",
+"panel": "OD-CLT-06-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S3-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-06-01-S3"
+},
+{
+"id": "OD-CLT-06-01-W1-D12",
+"panel": "OD-CLT-06-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W1-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-06-01-W1"
+},
+{
+"id": "OD-CLT-06-01-W3-D12",
+"panel": "OD-CLT-06-01",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W3-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-06-01-W3"
+},
+{
+"id": "OD-CLT-06-02-S5-D12",
+"panel": "OD-CLT-06-02",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S5-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-06-02-S5"
+},
+{
+"id": "OD-CLT-06-02-S6-D12",
+"panel": "OD-CLT-06-02",
+"condition": "φ12",
+"test": "支圧",
+"group": "W",
+"label": "S6-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-06-02-S6"
+},
+{
+"id": "OD-CLT-06-02-W5-D12",
+"panel": "OD-CLT-06-02",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W5-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-06-02-W5"
+},
+{
+"id": "OD-CLT-06-02-W6-D12",
+"panel": "OD-CLT-06-02",
+"condition": "φ12",
+"test": "支圧",
+"group": "S",
+"label": "W6-D12",
+"position": "",
+"dic": false,
+"gauge": false,
+"retest_of": "OD-CLT-06-02-W6"
 },
 {
 "id": "NE-CLT-00-03-C1-U",

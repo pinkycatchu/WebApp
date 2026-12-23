@@ -90,3 +90,27 @@ test('前の日の残り：今日より前の予定で、済んでいない試�
   // 今日の分は「残り」に入れない。済んだ工程も出さない
   assert.deepStrictEqual(Schedule.overdue(schedule, new Date(2026, 11, 18), pieces, latest), []);
 });
+
+test('乾燥は数で数える：候補のうち、前の回より後の count 体ぶんがこの回の済。足りなければ前の日の残りに「あとN体」', () => {
+  const ids = ["A-S1", "A-S2", "A-S3", "A-S4"];
+  const dryPieces = ids.map(id => ({ id, panel: "A", test: "支圧", dic: false }));
+  const dry = { days: [{ date: "2026-12-24", note: "", tasks: [
+    { kind: "drystart", title: "1回目", ids: ids.slice(0, 2), count: 2, before: 0 },
+  ] }, { date: "2026-12-28", note: "", tasks: [
+    { kind: "drycheck", title: "1回目の確認", ids: ids.slice(0, 2), count: 2, before: 0 },
+    { kind: "drystart", title: "2回目", ids, count: 2, before: 2 },
+  ] }] };
+  const latest = Strength.latestEntries([entry("A-S1", "dry", ""), entry("A-S2", "dry", ""), entry("A-S3", "dry", ""), entry("A-S1", "drydone", "")]);
+  const second = Schedule.progress(dry.days[1].tasks[1], dryPieces, latest);
+  assert.deepStrictEqual([second.done.length, second.total, second.counted], [1, 2, true]);
+  assert.strictEqual(Schedule.progress(dry.days[1].tasks[0], dryPieces, latest).done.length, 1);
+  const left = Schedule.overdue(dry, new Date(2026, 11, 29), dryPieces, latest);
+  assert.deepStrictEqual(left.map(item => [item.title, item.short]), [["1回目の確認", 1], ["2回目", 1]]);
+});
+
+test('φ12で試し直す片の加工は、元のパネルの半孔あけの記録で見る', () => {
+  const piece = { id: "A-S1-D12", panel: "A", test: "支圧", retest_of: "A-S1", dic: false };
+  const task = { kind: "process", title: "半孔", ids: [piece.id] };
+  assert.strictEqual(Schedule.progress(task, [piece], Strength.latestEntries([entry("A", "detail", "tab")])).done.length, 0);
+  assert.strictEqual(Schedule.progress(task, [piece], Strength.latestEntries([entry("A", "detail", "hole12")])).done.length, 1);
+});

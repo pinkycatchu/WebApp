@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from export_strength_pieces import DROPPED_MARK, EXCLUDED_CONDITIONS, is_dropped
+from export_strength_pieces import DROPPED_MARK, EXCLUDED_CONDITIONS, RETEST_SUFFIX, is_dropped
 
 SOURCE = Path(r"L:\My Drive\Labo\Master_Thesis\data\Strength_Test\試験片一覧.xlsx")
 OUTPUT = Path(__file__).resolve().parents[1] / "data" / "bearing_pieces.json"
@@ -36,6 +36,8 @@ def main() -> None:
     dropped = table[table["note"].map(is_dropped)]["id"].tolist()
     table = table[~table["note"].map(is_dropped)]
     table["dic"] = table["dic"] == "○"
+    # 試し直す片（-D12）は元の片と同じ木なので、木口は元の片の写真を使う（撮る対象に出さない）
+    table = table[~table["id"].str.endswith(RETEST_SUFFIX)]
 
     def number_of(piece_id: str) -> int:
         return int(piece_id.rsplit("-", 1)[1][1:])

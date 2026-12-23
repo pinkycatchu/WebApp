@@ -54,6 +54,8 @@ LOG_COLUMNS = {"entry_id", "recorded_at", "target_id", "stage", "item", "value",
 SIZES = {("size", "width"): "幅_mm", ("size", "thickness"): "厚さ_mm", ("size", "length"): "長さ_mm"}
 # 試験（2026-12-02）：試験日・破壊形態。ブロックせん断は木部破断率も
 TESTED = {("test", "date"): "試験日", ("test", "mode"): "破壊形態"}
+RETEST_SUFFIX = "-D12"  # φ16で試験した片の隣の面に、φ12の半孔をあけて試し直す片（export_strength_pieces.py と同じ）
+RETEST_DETAIL_ITEM = "hole12"
 SHEETS: dict[str, tuple[dict[tuple[str, str], str], str]] = {
     "支圧": ({("weight", ""): "重量_g", **SIZES, **TESTED, ("paint", "date"): "白塗り日"}, "tab"),
     "縦圧縮": ({("weight", ""): "重量_g", **SIZES, **TESTED, ("gauge", "date"): "ゲージ貼り日", ("gauge", "faces"): "ゲージ枚数"}, "compression"),
@@ -260,10 +262,12 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
             # （OD-GLT-09-03のW11〜W14。2026-12-23 研究課_GLT強軸割裂）
             if MEMO_COLUMN in columns[name] and str(sheet.cell(row, columns[name][MEMO_COLUMN]).value or "").startswith(DROPPED_MARK):
                 continue
+            # φ12で試し直す片（-D12）の加工日は、元のパネルのタブ取りではなく、φ12の半孔をあけた日（2026-12-23）
+            row_item = RETEST_DETAIL_ITEM if str(piece).endswith(RETEST_SUFFIX) else detail_item
             dates = [None if entry["value"] == "" or entry["note"] == DATE_UNKNOWN_NOTE else parse_time(entry["recorded_at"]).astimezone(JAPAN).date()
-                     for entry in history.get((panel, "detail", detail_item), [])]
+                     for entry in history.get((panel, "detail", row_item), [])]
             # 「加工日不明」は日付が分からないだけなので、取り消しのようには扱わない
-            if any(dates) or not history.get((panel, "detail", detail_item)):
+            if any(dates) or not history.get((panel, "detail", row_item)):
                 add_change(plan, name, row, piece, "加工日", sheet.cell(row, columns[name]["加工日"]).value, dates)
 
     for (target, stage, item), entries in history.items():

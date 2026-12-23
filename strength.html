@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261223a"></script>
-  <script src="photo-queue.js?v=20261223a"></script>
-  <script src="dimension-guide.js?v=20261223a"></script>
+  <script src="strength-core.js?v=20261223b"></script>
+  <script src="photo-queue.js?v=20261223b"></script>
+  <script src="dimension-guide.js?v=20261223b"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261223a"></script>
+  <script src="header.js?v=20261223b"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -183,7 +183,7 @@
     const STAGE_LABELS = { recovery: "回収", crack: "割れ撮影", shopbot: "ShopBot加工", detail: "詳細な加工", koguchi: "木口撮影", weight: "重量", size: "寸法", paint: "白塗り（DIC）", gauge: "ゲージ貼り（縦圧縮）", dry: "全乾（含水率）", test: "試験", cutweight: "加工前の重量" };
     // 条件の一覧は1行に並べるので短くする
     const SHORT_LABELS = { recovery: "回収", crack: "割れ", shopbot: "加工", detail: "詳細", koguchi: "木口", weight: "重量", size: "寸法", paint: "白塗り", gauge: "ゲージ", dry: "全乾", test: "試験" };
-    const DETAIL_LABELS = { tab: "タブ取り", compression: "縦圧縮の切り出し", shear: "ブロックせん断の切り出し", moisture: "含水率の切り出し" };
+    const DETAIL_LABELS = { tab: "タブ取り", compression: "縦圧縮の切り出し", shear: "ブロックせん断の切り出し", moisture: "含水率の切り出し", hole12: "φ12の半孔あけ（試し直す片）" };
     const ITEM_LABELS = { width: "幅", thickness: "厚さ", length: "長さ" };
     const PENDING_KEY = 'pending_submissions';   // 移動・重量（form.html と共通の送信待ち）
     const TASK_KEY = 'work_task';                // 撮影ページに渡す、撮る対象
@@ -255,6 +255,8 @@
         requestedStage = params.get('stage');
         if (!Core.PANEL_STAGES.includes(requestedStage)) testKind = TEST_OF_STAGE[requestedStage] || "";
       }
+      // 予定の「試験後の乾燥」から来たとき（?test=支圧）
+      if (TEST_KINDS.includes(params.get('test'))) testKind = params.get('test');
       const wanted = (params.get('conditions') || "").split(',').filter(name => conditions().includes(name));
       if (wanted.length === 1) { openCondition(wanted[0]); return; }
       if (wanted.length) { conditionFilter = wanted; render(); return; }
@@ -756,7 +758,8 @@
       head.type = "button";
       head.className = "w-full flex items-center gap-3 p-4 text-left";
       head.dataset.stage = key;
-      const label = stage === "detail" && test ? `${STAGE_LABELS.detail}（${DETAIL_LABELS[Core.DETAIL_OF_TEST[test]]}）` : stageLabel(stage, test);
+      const detailNames = stage === "detail" && test ? Core.detailItems(pieces.filter(piece => piece.condition === currentCondition && piece.test === test)).map(item => DETAIL_LABELS[item]) : [];
+      const label = detailNames.length ? `${STAGE_LABELS.detail}（${detailNames.join("・")}）` : stageLabel(stage, test);
       head.innerHTML = `
         <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${finished ? "bg-emerald-100 text-emerald-700" : isNext ? "bg-[#3ba6f1] text-white" : "bg-stone-100 text-stone-500"}">${finished ? "✓" : number}</span>
         <span class="flex-1 font-semibold text-stone-950">${label}</span>
@@ -970,7 +973,7 @@
         return;
       }
       const shot = Core.koguchiShot(koguchiNames);
-      const targets = pieces.filter(piece => piece.condition === currentCondition && piece.test === "支圧");
+      const targets = pieces.filter(piece => piece.condition === currentCondition && piece.test === "支圧" && !Core.isRetest(piece));  // 試し直す片は元の片の写真を使う
       const left = targets.filter(piece => !shot.has(piece.id) && isCut(piece));
       const uncut = targets.filter(piece => !shot.has(piece.id) && !isCut(piece)).length;
       const start = document.createElement('button');
@@ -1084,7 +1087,7 @@
 
     // 割れ写真と、加工前の重量（調湿後。CCは調湿せずに撮るので、撮影を始めた日以降の重量でもよい）
     function warningsBeforeCutting(panel) {
-      if (!Core.needsRecovery(currentCondition)) return [];
+      if (!Core.panelNeedsRecovery(currentCondition, panel)) return [];
       const warnings = [];
       const unsent = unsentPhotos.filter(name => name.startsWith(`${panel}_crack_`)).length;
       if (unsent) warnings.push(`割れ写真 ${unsent}枚がまだ送信されていません（この端末にだけあります）`);
@@ -1102,14 +1105,16 @@
     }
 
     function renderDetail(body) {
-      panelsOf(currentCondition).filter(panel => !currentTest || piecesOfPanel(panel).some(piece => piece.test === currentTest)).forEach(panel => {
+      // 同じパネルでも条件ごとに項目が違う（φ12で試し直す片は、元のパネルの「φ12の半孔あけ」）
+      const piecesHere = panel => piecesOfPanel(panel).filter(piece => piece.condition === currentCondition && (!currentTest || piece.test === currentTest));
+      panelsOf(currentCondition).filter(panel => piecesHere(panel).length).forEach(panel => {
         const heading = document.createElement('p');
         heading.className = "text-xs font-bold text-stone-700 mt-3 mb-1";
         heading.textContent = panel + (latest.has(Core.keyOf(panel, "shopbot")) ? "" : "（ShopBot加工がまだ）");
         body.appendChild(heading);
         const group = document.createElement('div');
         group.className = "space-y-2";
-        Core.detailItems(piecesOfPanel(panel)).filter(item => !currentTest || item === Core.DETAIL_OF_TEST[currentTest]).forEach(item =>
+        Core.detailItems(piecesHere(panel)).forEach(item =>
           group.appendChild(actionButton(DETAIL_LABELS[item], doneText(latest.get(Core.keyOf(panel, "detail", item))), () => toggleProcess(panel, "detail", item, DETAIL_LABELS[item]))));
         body.appendChild(group);
       });
@@ -1179,7 +1184,7 @@
     function dryTargets(test) {
       const postTest = test && test !== "含水率";
       return pieces.filter(piece => piece.condition === currentCondition &&
-        (postTest ? piece.test === test && Core.isTested(piece, latest) : piece.test === "含水率"));
+        (postTest ? piece.test === test && Core.isTested(piece, latest) && !piece.retested : piece.test === "含水率"));
     }
 
     function renderDry(body) {
@@ -1451,7 +1456,8 @@
     function todayText() { const date = new Date(); return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`; }
     function testValue(piece, item) { return latest.get(Core.keyOf(piece.id, "test", item)) || null; }
     // 支圧の木口は試験の前に撮る。写真の一覧を読めていないときは言わない
-    function koguchiMissing(piece) { return piece.test === "支圧" && koguchiNames !== null && !Core.koguchiShot(koguchiNames).has(piece.id); }
+    // φ12で試し直す片は、元の片の木口の写真を使う
+    function koguchiMissing(piece) { return piece.test === "支圧" && koguchiNames !== null && !Core.koguchiShot(koguchiNames).has(piece.retest_of || piece.id); }
     function slashDate(text) { return String(text).replace(/-/g, "/"); }
 
     function renderTest(body) {

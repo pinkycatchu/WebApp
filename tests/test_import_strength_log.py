@@ -31,7 +31,7 @@ def make_workbook(path: Path, values: dict[tuple[str, str], object] | None = Non
     }
     if not shear_weight:
         columns["ブロックせん断"].remove("重量_g")
-    rows = {"支圧": ["A-S1", "A-S2", "B-S1"], "縦圧縮": ["A-C1-U"], "ブロックせん断": ["A-B1-U", "A-B1-L"], "含水率": ["A-MC"]}
+    rows = {"支圧": ["A-S1", "A-S2", "B-S1", "A-S1-D12"], "縦圧縮": ["A-C1-U"], "ブロックせん断": ["A-B1-U", "A-B1-L"], "含水率": ["A-MC"]}
     book = Workbook()
     book.remove(book.active)
     for name, header in columns.items():
@@ -139,6 +139,11 @@ class ImportTest(unittest.TestCase):
         again = entry("A", "detail", "tab", "1", "2026-12-24T03:00:00.000Z")
         plan = self.plan([wrong, cancel, again], {("A-S2", "メモ"): "【なし】ShopBot加工の失敗"})
         self.assertEqual({(c.piece, c.column): c.value for c in plan.fill}, {("A-S1", "加工日"): dt.date(2026, 12, 24)})
+
+    def test_φ12で試し直す片の加工日は半孔をあけた日でタブ取りの日ではない(self) -> None:
+        log = [entry("A", "detail", "tab", "1", "2026-12-08T03:00:00.000Z"), entry("A", "detail", "hole12", "1", "2026-12-26T03:00:00.000Z")]
+        self.assertEqual({(c.piece, c.column): c.value for c in self.plan(log).fill}, {
+            ("A-S1", "加工日"): dt.date(2026, 12, 8), ("A-S2", "加工日"): dt.date(2026, 12, 8), ("A-S1-D12", "加工日"): dt.date(2026, 12, 26)})
 
     def test_新しい記録が正で同時刻は後の行(self) -> None:
         log = [entry("A-S1", "weight", "", "301", "2026-12-02T00:00:00.000Z"), entry("A-S1", "weight", "", "300", "2026-12-01T00:00:00.000Z"),

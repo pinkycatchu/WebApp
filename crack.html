@@ -10,8 +10,8 @@
   <!-- 撮影した写真のレンズ（超広角かどうか）を確かめるためにEXIFを読む -->
   <script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/lite.umd.js"></script>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-  <script src="photo-queue.js?v=20261223a"></script>
-  <script src="koguchi-grid.js?v=20261223a"></script>
+  <script src="photo-queue.js?v=20261223b"></script>
+  <script src="koguchi-grid.js?v=20261223b"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 「作業」から来たとき：対象は渡されているので、選ぶ欄やメニューを隠して撮ることだけに絞る */
@@ -23,7 +23,7 @@
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen pb-12">
 
-  <script src="header.js?v=20261223a"></script>
+  <script src="header.js?v=20261223b"></script>
 
   <main class="container mx-auto px-4 max-w-3xl">
 
@@ -890,7 +890,12 @@
     function pieceDone(pieceId) { return pieceFaceCount(pieceId, "bearing") > 0; }
     function panelPieces(panel) { return allPieces.filter(piece => piece.panel === panel); }
     // 暴露条件はパネルIDではなく試験片一覧の「条件」列から取る（CC-CLT-12-0x は CC の中止分で、暴露なし「NE-CLT（追加）」扱い）
-    function panelCondition(panel) { const piece = allPieces.find(item => item.panel === panel); return conditionOf(piece ? piece.condition : panel); }
+    // 「φ12」「NE-GLT（端距離）」など暴露条件でない名前の条件は、パネルIDから取る（余りの NE-CLT-00-04 は暴露なし。2026-12-23）
+    function panelCondition(panel) {
+      const piece = allPieces.find(item => item.panel === panel);
+      const code = conditionOf(piece ? piece.condition : panel);
+      return CONDITION_LABELS[code] ? code : conditionOf(panel);
+    }
 
     function renderPiecePicker() {
       const showDone = document.getElementById('piece-show-done').checked;

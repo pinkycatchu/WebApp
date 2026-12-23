@@ -23,9 +23,11 @@
   };
   // 再加工したかは記録がないので、その後の測定で見る
   DONE.rework = DONE.measure;
-  // 加工（12/24のNEの縦圧縮など）：そのパネルの「詳細な加工」の記録で見る
-  const DETAIL_OF_TEST = { "支圧": "tab", "縦圧縮": "compression", "ブロックせん断": "shear", "含水率": "moisture" };
-  DONE.process = (piece, latest) => has(latest, piece.panel, "detail", DETAIL_OF_TEST[piece.test]);
+  // 加工（12/24のNEの縦圧縮など）：そのパネルの「詳細な加工」の記録で見る（φ12で試し直す片は半孔あけ）
+  DONE.process = (piece, latest) => has(latest, piece.panel, "detail", Strength.detailItemOf(piece));
+  // 試験後の乾燥（2026-12-23）：炉に入れるときに1回量ったら開始、「全乾にする」で確認済み
+  DONE.drystart = (piece, latest) => has(latest, piece.id, "dry") || has(latest, piece.id, "drydone");
+  DONE.drycheck = (piece, latest) => has(latest, piece.id, "drydone");
 
   // 工程1つの済。一覧にない試験片（書き出しの前など）は済にせず unknown に入れる
   function progress(task, pieces, latest) {
@@ -37,6 +39,11 @@
       if (!piece) unknown.push(id);
       else if (isDone(piece, latest)) done.push(id);
     });
+    // 数で決める工程（乾燥）：ids は候補で、どの片かは決めない。前の回（before）より後の count 体ぶんを、この回の済とする
+    if (task.count !== undefined) {
+      const before = task.before || 0;
+      return { total: task.count, done: done.slice(before, before + task.count), unknown, counted: true };
+    }
     return { total: task.ids.length, done, unknown };
   }
 
@@ -45,9 +52,10 @@
     const today = ymd(now);
     return ((schedule && schedule.days) || []).filter(day => day.date < today).flatMap(day => day.tasks.map(task => {
       const result = progress(task, pieces, latest);
+      if (result.counted) return { date: day.date, kind: task.kind, title: task.title, ids: [], short: result.total - result.done.length };
       const done = new Set(result.done);
-      return { date: day.date, kind: task.kind, title: task.title, ids: task.ids.filter(id => !done.has(id)) };
-    })).filter(item => item.ids.length);
+      return { date: day.date, kind: task.kind, title: task.title, ids: task.ids.filter(id => !done.has(id)), short: 0 };
+    })).filter(item => item.ids.length || item.short > 0);
   }
 
   // パネルごとにまとめる（並びは予定のまま）
