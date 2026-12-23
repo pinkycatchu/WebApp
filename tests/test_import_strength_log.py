@@ -133,6 +133,13 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(plan.problems, [])
         self.assertEqual({(c.piece, c.column): c.value for c in plan.fill}, {("A-S1", "全乾重量_g"): 198.0, ("A-S1", "全乾日"): dt.date(2026, 12, 12)})
 
+    def test_加工の記録を取り消して記録し直すと加工日は新しい日になり試験しない片には書かない(self) -> None:
+        wrong = entry("A", "detail", "tab", "1", "2026-12-15T03:00:00.000Z")
+        cancel = entry("A", "detail", "tab", "", "2026-12-24T01:00:00.000Z")
+        again = entry("A", "detail", "tab", "1", "2026-12-24T03:00:00.000Z")
+        plan = self.plan([wrong, cancel, again], {("A-S2", "メモ"): "【なし】ShopBot加工の失敗"})
+        self.assertEqual({(c.piece, c.column): c.value for c in plan.fill}, {("A-S1", "加工日"): dt.date(2026, 12, 24)})
+
     def test_新しい記録が正で同時刻は後の行(self) -> None:
         log = [entry("A-S1", "weight", "", "301", "2026-12-02T00:00:00.000Z"), entry("A-S1", "weight", "", "300", "2026-12-01T00:00:00.000Z"),
                entry("A-S2", "weight", "", "1.5"), entry("A-S2", "weight", "", "2.5")]

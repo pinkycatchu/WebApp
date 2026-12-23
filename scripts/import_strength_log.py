@@ -64,6 +64,7 @@ SHEETS: dict[str, tuple[dict[tuple[str, str], str], str]] = {
 # ブロックせん断の重量は2026-12-02に測ることにした。xlsxに列が足されるまでは、取り込まずに知らせる
 OPTIONAL_COLUMNS = {("ブロックせん断", "重量_g")}
 MEMO_COLUMN = "メモ"
+DROPPED_MARK = "【なし】"  # 試験しない片（書き出しのスクリプトと同じ目印）
 # メモ列に足す記録（工程, 項目, 見出し, 値と備考のどちらを使うか）。2026-12-02
 MEMO_PARTS = [("test", "memo", "試験時", "value"), ("gauge", "faces", "ゲージ", "note")]
 PANEL_STAGES = {"shopbot", "detail"}
@@ -254,6 +255,10 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
                         add_change(plan, name, row, piece, DRY_DATE_COLUMN, sheet.cell(row, columns[name][DRY_DATE_COLUMN]).value, days)
             add_memo(plan, name, row, piece, columns[name], sheet, history, no_column)
             if sheet.cell(row, columns[name]["条件"]).value in CUT_BEFORE_APP:
+                continue
+            # 試験しない片（メモの先頭が【なし】）には加工日を書かない。パネルの加工の記録はほかの片のためのもの
+            # （OD-GLT-09-03のW11〜W14。2026-12-23 研究課_GLT強軸割裂）
+            if MEMO_COLUMN in columns[name] and str(sheet.cell(row, columns[name][MEMO_COLUMN]).value or "").startswith(DROPPED_MARK):
                 continue
             dates = [None if entry["value"] == "" or entry["note"] == DATE_UNKNOWN_NOTE else parse_time(entry["recorded_at"]).astimezone(JAPAN).date()
                      for entry in history.get((panel, "detail", detail_item), [])]
