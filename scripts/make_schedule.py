@@ -70,6 +70,16 @@ def either(*selectors: Selector) -> Selector:
     return lambda piece: any(selector(piece) for selector in selectors)
 
 
+# OD-GLT-09-03 は強軸の端距離の検証に使う（長さ90の S11〜S13 と長さ115の S14〜S16、対は S11-S14・S12-S15・S13-S16。2026-12-23 研究課）。
+# 12/24に帯鋸とボール盤で加工して測り、調湿が12/31までかかるので白塗りは1/5、試験は1/8に6体まとめて
+EDGE_PANEL = "OD-GLT-09-03"
+EDGE_PAIR_ORDER = ("S11", "S14", "S12", "S15", "S13", "S16")  # 対の2体を続けて試験する
+
+
+def is_edge(piece: Piece) -> bool:
+    return piece["panel"] == EDGE_PANEL and tested(piece)
+
+
 @dataclass
 class Task:
     kind: str           # measure・gauge・test・paint・rework（済の決め方は schedule-core.js）
@@ -113,11 +123,12 @@ DAYS = [
         Task("test", "縦圧縮", is_1218),
     ]),
     Day("2026-12-22", "DIC用の白塗り（撮る面だけ。試験の2日以上前に）", [
-        Task("paint", "白塗り（DIC）", lambda piece: piece["panel"] in DIC_PANELS and piece["dic"] and piece["test"] in ("支圧", "ブロックせん断")),
+        Task("paint", "白塗り（DIC）", lambda piece: piece["panel"] in DIC_PANELS and piece["panel"] != EDGE_PANEL and piece["dic"] and piece["test"] in ("支圧", "ブロックせん断")),
     ]),
-    Day("2026-12-24", "NEの縦圧縮を帯のこ・パネルソーで加工。再加工（帯のこ・ベルトサンダー）とその分の測定・撮影", [
+    Day("2026-12-24", "NEの縦圧縮を帯のこ・パネルソーで加工。再加工（帯のこ・ベルトサンダー）とその分の測定・撮影。OD-GLT-09-03を帯鋸・ボール盤で加工（端距離の検証）", [
         Task("process", "NEの縦圧縮を加工", is_ne_compression),
         Task("rework", "再加工の後：寸法・重量（支圧は木口撮影も）", lambda piece: piece["panel"] in REWORK_PANELS and tested(piece)),
+        Task("rework", "OD-GLT-09-03の加工の後：寸法・重量・木口撮影", is_edge),
     ]),
     Day("2026-12-25", "残りの縦圧縮のゲージ貼り（NEの8本は1/5の朝に貼る）", [
         Task("gauge", "ゲージ貼り", lambda piece: piece["test"] == "縦圧縮" and piece["gauge"] and not is_1218(piece) and not is_ne_compression(piece)
@@ -127,22 +138,25 @@ DAYS = [
     test_day("2026-12-27", "B'（CC-GLT-09）", no_dic(in_panels("CC-GLT-09-01", "CC-GLT-09-02", "CC-GLT-09-03"))),
     test_day("2026-12-28", "A群の縦圧縮の残り、追加の支圧、Bの一部", DAY_1228),
     test_day("2026-12-29", "NE-GLTの支圧・せん断、Bの一部", DAY_1229),
-    test_day("2026-12-30", "12/7分（OD-CLT-09-03・OD-GLT-09-02・03）", no_dic(in_panels("OD-CLT-09-03", "OD-GLT-09-02", "OD-GLT-09-03"))),
+    test_day("2026-12-30", "12/7分（OD-CLT-09-03・OD-GLT-09-02。09-03は調湿が足りないので1/8へ）", no_dic(in_panels("OD-CLT-09-03", "OD-GLT-09-02"))),
     test_day("2027-01-04", "B", no_dic(in_panels("CS-CLT-09-02", "CS-GLT-09-02"))),
     Day("2027-01-05", "B（再加工したOD-GLT-09-04）とNEの縦圧縮", [
         Task("measure", "朝：寸法・重量（支圧は木口撮影も）", either(no_dic(in_panels("OD-GLT-09-04")), is_ne_compression)),
         Task("gauge", "朝：NEの縦圧縮のゲージ貼り", lambda piece: is_ne_compression(piece) and piece["gauge"]),
         Task("test", "試験", either(no_dic(in_panels("OD-GLT-09-04")), is_ne_compression)),
+        Task("paint", "白塗り（DIC）：OD-GLT-09-03", lambda piece: is_edge(piece) and piece["dic"]),
     ]),
     test_day("2027-01-06", "B（夜。再加工したOD-GLT-09-01を含む）", no_dic(in_panels("OD-CLT-09-02", "OD-GLT-09-01"))),
     test_day("2027-01-07", "DIC用（CC・CS）", lambda piece: is_dic_test(piece) and piece["panel"].startswith(DIC_FIRST)),
-    test_day("2027-01-08", "DIC用（NE・OD）と、再加工後に調湿したCS-CLT-03-01の支圧",
-             either(lambda piece: is_dic_test(piece) and not piece["panel"].startswith(DIC_FIRST), no_dic(only(in_panels("CS-CLT-03-01"), "支圧")))),
+    test_day("2027-01-08", "DIC用（NE・OD）と、再加工後に調湿したCS-CLT-03-01の支圧、OD-GLT-09-03の端距離の検証6体（対の2体を続けて）",
+             either(lambda piece: is_dic_test(piece) and not piece["panel"].startswith(DIC_FIRST), no_dic(only(in_panels("CS-CLT-03-01"), "支圧")), is_edge)),
 ]
 
 
 def piece_order(piece: Piece) -> tuple:
-    return (piece["panel"], TEST_ORDER.get(piece["test"], 9), piece["id"])
+    label = piece["id"].rsplit("-", 1)[-1]
+    pair = EDGE_PAIR_ORDER.index(label) if piece["panel"] == EDGE_PANEL and label in EDGE_PAIR_ORDER else 0
+    return (piece["panel"], TEST_ORDER.get(piece["test"], 9), pair, piece["id"])
 
 
 def build(pieces: list[Piece]) -> dict:
