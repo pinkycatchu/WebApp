@@ -45,6 +45,8 @@ DATE_UNKNOWN_NOTE = "加工日不明"
 MEASURED_UNKNOWN_NOTE = "測定日不明"
 MEASURED_DATE_COLUMN = "測定日"
 DRY_WEIGHT_COLUMN, DRY_DATE_COLUMN = "全乾重量_g", "全乾日"
+# 全乾（drydone）を取り込むシート。支圧は試験後に乾かした片（2026-12-23 研究課_GLT強軸割裂の依頼票。任意で、全部の片ではない）
+DRY_SHEETS = ("含水率", "支圧")
 # アプリの工程の記録（2026-11-30）より前に加工した条件（まとまりA）。後から登録した日を加工日にしない
 CUT_BEFORE_APP = {"NE-CLT", "NE-CLT（追加）", "NE-GLT", "CS-CLT-03", "CS-CLT-06", "CC-CLT-03", "OD-CLT-03", "OD-CLT-06"}
 LOG_COLUMNS = {"entry_id", "recorded_at", "target_id", "stage", "item", "value", "note"}
@@ -235,10 +237,14 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
                             for entry, value in zip(entries, values)]
                     if days[-1] is not None:
                         add_change(plan, name, row, piece, MEASURED_DATE_COLUMN, sheet.cell(row, columns[name][MEASURED_DATE_COLUMN]).value, days)
-            if name == "含水率":
-                finished = history.get((piece, "drydone", ""), [])
+            finished = history.get((piece, "drydone", ""), []) if name in DRY_SHEETS else []
+            if finished and any(column not in columns[name] for column in (DRY_WEIGHT_COLUMN, DRY_DATE_COLUMN)):
+                for column in (DRY_WEIGHT_COLUMN, DRY_DATE_COLUMN):
+                    if column not in columns[name]:
+                        no_column[(name, column)] = no_column.get((name, column), 0) + 1
+            elif finished:
                 weights = [to_number(entry["value"]) for entry in finished]
-                if finished and finished[-1]["value"] != "" and weights[-1] is None:
+                if finished[-1]["value"] != "" and weights[-1] is None:
                     plan.problems.append(f"{piece} の {DRY_WEIGHT_COLUMN}：数値として読めない値「{finished[-1]['value']}」")
                 else:
                     conflicts = len(plan.conflict)
@@ -267,7 +273,7 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
             plan.problems.append(f"{target}：xlsxにない試験片の記録（{stage} {item} = {entries[-1]['value']}）")
         elif pieces[target] == "ブロックせん断" and stage in STEP_STAGES:
             plan.problems.append(f"{target}：ブロックせん断の{stage}が接着層ごとに記録されている（階段1個で記録する。取り込まない）")
-        elif (stage, item) not in SHEETS[pieces[target]][0] and not (pieces[target] == "含水率" and (stage, item) in {("dry", ""), ("drydone", "")}):
+        elif (stage, item) not in SHEETS[pieces[target]][0] and not (pieces[target] in DRY_SHEETS and (stage, item) in {("dry", ""), ("drydone", "")}):
             plan.problems.append(f"{target}：取り込み先の列がない記録（{stage} {item} = {entries[-1]['value']}）")
     for (sheet_name, column), count in no_column.items():
         plan.problems.append(f"シート「{sheet_name}」に「{column}」の列がないので、{count}体分を取り込みません（列を足せば取り込みます）")

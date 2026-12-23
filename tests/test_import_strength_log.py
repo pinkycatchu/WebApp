@@ -115,8 +115,23 @@ class ImportTest(unittest.TestCase):
         plan = self.plan([entry("A-MC", "drydone", "", "198", note="2026-12-12T00:00:00.000Z")], {("A-MC", "全乾重量_g"): 190})
         self.assertEqual((plan.fill, [c.column for c in plan.conflict]), ([], ["全乾重量_g"]))
 
-    def test_含水率でない試験片の全乾は知らせる(self) -> None:
-        self.assertEqual(len(self.plan([entry("A-S1", "drydone", "", "198")]).problems), 1)
+    def test_縦圧縮の全乾は知らせる(self) -> None:
+        self.assertEqual(len(self.plan([entry("A-C1-U", "drydone", "", "198")]).problems), 1)
+
+    def test_支圧の試験後の全乾は列がなければ列を足すよう知らせる(self) -> None:
+        log = [entry("A-S1", "dry", "", "200", "2026-12-11T00:00:00.000Z"), entry("A-S1", "drydone", "", "198", note="2026-12-12T00:00:00.000Z")]
+        plan = self.plan(log)
+        self.assertEqual(plan.fill, [])
+        self.assertEqual(sorted(plan.problems), sorted([f"シート「支圧」に「{column}」の列がないので、1体分を取り込みません（列を足せば取り込みます）" for column in ("全乾日", "全乾重量_g")]))
+
+    def test_支圧の試験後の全乾は列があれば取り込む(self) -> None:
+        make_workbook(self.path)
+        book = load_workbook(self.path)
+        book["支圧"].cell(1, 13).value, book["支圧"].cell(1, 14).value = "全乾日", "全乾重量_g"
+        log = [entry("A-S1", "dry", "", "198", "2026-12-12T00:00:00.000Z"), entry("A-S1", "drydone", "", "198", "2026-12-14T00:00:00.000Z", note="2026-12-12T00:00:00.000Z")]
+        plan = importer.make_plan(log, book)
+        self.assertEqual(plan.problems, [])
+        self.assertEqual({(c.piece, c.column): c.value for c in plan.fill}, {("A-S1", "全乾重量_g"): 198.0, ("A-S1", "全乾日"): dt.date(2026, 12, 12)})
 
     def test_新しい記録が正で同時刻は後の行(self) -> None:
         log = [entry("A-S1", "weight", "", "301", "2026-12-02T00:00:00.000Z"), entry("A-S1", "weight", "", "300", "2026-12-01T00:00:00.000Z"),
