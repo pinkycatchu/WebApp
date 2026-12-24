@@ -115,8 +115,27 @@ class ImportTest(unittest.TestCase):
         plan = self.plan([entry("A-MC", "drydone", "", "198", note="2026-12-12T00:00:00.000Z")], {("A-MC", "全乾重量_g"): 190})
         self.assertEqual((plan.fill, [c.column for c in plan.conflict]), ([], ["全乾重量_g"]))
 
-    def test_縦圧縮の全乾は知らせる(self) -> None:
-        self.assertEqual(len(self.plan([entry("A-C1-U", "drydone", "", "198")]).problems), 1)
+    def test_縦圧縮の試験後の全乾は列がなければ知らせる(self) -> None:
+        plan = self.plan([entry("A-C1-U", "drydone", "", "198", note="2026-12-12T00:00:00.000Z")])
+        self.assertEqual(sorted(plan.problems), sorted([f"シート「縦圧縮」に「{column}」の列がないので、1体分を取り込みません（列を足せば取り込みます）" for column in ("全乾日", "全乾重量_g")]))
+
+    def test_縦圧縮とブロックせん断の試験後の全乾を取り込む_せん断は階段の値を上下の両方に(self) -> None:
+        make_workbook(self.path)
+        book = load_workbook(self.path)
+        for name in ("縦圧縮", "ブロックせん断"):
+            column = book[name].max_column
+            book[name].cell(1, column + 1).value, book[name].cell(1, column + 2).value = "全乾日", "全乾重量_g"
+        log = [entry("A-C1-U", "dry", "", "20.1", "2026-12-24T00:00:00.000Z"), entry("A-C1-U", "drydone", "", "20.1", "2026-12-28T00:00:00.000Z", note="2026-12-27T00:00:00.000Z"),
+               entry("A-B1", "dry", "", "150.5", "2026-12-24T00:00:00.000Z"), entry("A-B1", "drydone", "", "150.5", "2026-12-28T00:00:00.000Z", note="2026-12-27T00:00:00.000Z")]
+        plan = importer.make_plan(log, book)
+        self.assertEqual(plan.problems, [])
+        expected = {}
+        for piece, value in (("A-C1-U", 20.1), ("A-B1-U", 150.5), ("A-B1-L", 150.5)):
+            expected[(piece, "全乾重量_g")], expected[(piece, "全乾日")] = value, dt.date(2026, 12, 27)
+        self.assertEqual({(c.piece, c.column): c.value for c in plan.fill}, expected)
+
+    def test_ブロックせん断の全乾を接着層ごとに記録していたら知らせる(self) -> None:
+        self.assertEqual(len(self.plan([entry("A-B1-U", "drydone", "", "75")]).problems), 1)
 
     def test_支圧の試験後の全乾は列がなければ列を足すよう知らせる(self) -> None:
         log = [entry("A-S1", "dry", "", "200", "2026-12-11T00:00:00.000Z"), entry("A-S1", "drydone", "", "198", note="2026-12-12T00:00:00.000Z")]

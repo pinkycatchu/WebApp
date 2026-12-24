@@ -35,7 +35,8 @@
     const isDone = DONE[task.kind] || (() => false);
     const done = [], unknown = [];
     task.ids.forEach(id => {
-      const piece = byId.get(id);
+      // 乾燥のブロックせん断は階段1個（試験片の一覧にないID）で数える
+      const piece = byId.get(id) || (task.count !== undefined ? { id } : null);
       if (!piece) unknown.push(id);
       else if (isDone(piece, latest)) done.push(id);
     });

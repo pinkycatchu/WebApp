@@ -114,3 +114,10 @@ test('φ12で試し直す片の加工は、元のパネルの半孔あけの記�
   assert.strictEqual(Schedule.progress(task, [piece], Strength.latestEntries([entry("A", "detail", "tab")])).done.length, 0);
   assert.strictEqual(Schedule.progress(task, [piece], Strength.latestEntries([entry("A", "detail", "hole12")])).done.length, 1);
 });
+
+test('乾燥のブロックせん断は階段のID（試験片の一覧にない）で数える', () => {
+  const pieces = [{ id: 'A-B1-U', panel: 'A', test: 'ブロックせん断' }, { id: 'A-B1-L', panel: 'A', test: 'ブロックせん断' }];
+  const latest = Strength.latestEntries([{ entry_id: 'x', recorded_at: '2026-12-24T01:00:00.000Z', target_id: 'A-B1', stage: 'dry', item: '', value: '150', note: '' }]);
+  const result = Schedule.progress({ kind: 'drystart', title: '1回目', ids: ['A-B1', 'A-B2'], count: 1, before: 0 }, pieces, latest);
+  assert.deepStrictEqual([result.done, result.total, result.unknown], [['A-B1'], 1, []]);
+});

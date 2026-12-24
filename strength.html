@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261223b"></script>
-  <script src="photo-queue.js?v=20261223b"></script>
-  <script src="dimension-guide.js?v=20261223b"></script>
+  <script src="strength-core.js?v=20261224a"></script>
+  <script src="photo-queue.js?v=20261224a"></script>
+  <script src="dimension-guide.js?v=20261224a"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261223b"></script>
+  <script src="header.js?v=20261224a"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -500,8 +500,10 @@
     }
 
     // 試験後の全乾を、条件をまたいで1つの画面で入れる（2026-12-24 矢野さん。乾燥機に入れる40体は条件をまたぐため）
+    // 種類のタブが「すべて」なら支圧・縦圧縮・ブロックせん断を並べ、種類を選んでいればその種類だけ
+    const POST_DRY_TESTS = ["支圧", "縦圧縮", "ブロックせん断"];
     let allDry = false;
-    function openAllDry() { allDry = true; testKind = "支圧"; currentCondition = ""; pinnedGroup = ""; stageFilter = ""; showView('view-conditions'); render(); }
+    function openAllDry() { allDry = true; if (!POST_DRY_TESTS.includes(testKind)) testKind = ""; currentCondition = ""; pinnedGroup = ""; stageFilter = ""; showView('view-conditions'); render(); }
 
     function showConditions() { allDry = false; testView = ""; testBulk = null; currentCondition = ""; pinnedGroup = ""; conditionFilter = null; requestedStage = ""; showView('view-conditions'); render(); }
 
@@ -525,7 +527,7 @@
       document.getElementById('conditions-title').textContent = conditionFilter && requestedStage ? `${STAGE_LABELS[requestedStage]}：条件を選ぶ` : "条件を選ぶ";
       list.appendChild(testKindTabs());
       if (allDry) { renderAllDry(list); return; }
-      if (testKind === "支圧") list.appendChild(allDryButton());
+      if (!testKind || POST_DRY_TESTS.includes(testKind)) list.appendChild(allDryButton());
       // ホームの「やること」から来たとき（絞り込みは今までどおり）
       if (conditionFilter) {
         const all = document.createElement('button');
@@ -753,21 +755,21 @@
 
     // 支圧の試験後の全乾は、含水率の片の全乾と同じ記録で、見出しだけ分ける
     const isPostTestDry = (stage, test) => stage === "dry" && Boolean(test) && test !== "含水率";
-    function allDryCounts() {
-      const tested = pieces.filter(piece => piece.test === "支圧" && Core.isTested(piece, latest) && !piece.retested);
-      const done = tested.filter(piece => latest.has(Core.keyOf(piece.id, "drydone"))).length;
+    function allDryTests() { return POST_DRY_TESTS.includes(testKind) ? [testKind] : POST_DRY_TESTS; }
+    function allDryCounts(tests) {
       const log = fullLog();
-      const drying = tested.filter(piece => !latest.has(Core.keyOf(piece.id, "drydone")) && Core.dryHistory(log, piece.id).length).length;
-      return { tested: tested.length, drying, done };
+      const units = tests.flatMap(test => Core.postTestDryUnits(pieces, test, latest));
+      const done = units.filter(piece => latest.has(Core.keyOf(piece.id, "drydone"))).length;
+      const drying = units.filter(piece => !latest.has(Core.keyOf(piece.id, "drydone")) && Core.dryHistory(log, piece.id).length).length;
+      return `試験済み${units.length}・乾燥中${drying}・全乾${done}`;
     }
     function allDryButton() {
-      const { tested, drying, done } = allDryCounts();
       const button = document.createElement('button');
       button.type = "button";
       button.dataset.view = "alldry";
       button.className = "w-full flex justify-between items-center gap-3 rounded-[10px] border border-stone-300 bg-white px-4 py-3 text-left hover:border-[#3398e1]";
       button.innerHTML = `<span class="font-semibold text-stone-950">試験後の全乾（すべての条件）</span>
-        <span class="text-xs text-stone-500">試験済み${tested}・乾燥中${drying}・全乾${done}体</span>`;
+        <span class="text-xs text-stone-500">${allDryCounts(allDryTests())}</span>`;
       button.addEventListener('click', openAllDry);
       return button;
     }
@@ -778,14 +780,20 @@
       back.textContent = "← 条件の一覧";
       back.addEventListener('click', showConditions);
       list.appendChild(back);
-      const { tested, drying, done } = allDryCounts();
-      list.appendChild(sectionTitle(`試験後の全乾（支圧・すべての条件）　試験済み${tested}・乾燥中${drying}・全乾${done}体`));
-      const body = document.createElement('div');
-      body.className = "bg-white rounded-[10px] border border-stone-200 shadow-[0_4px_16px_rgba(0,0,0,0.05)] p-4";
-      currentTest = "支圧";
-      renderDry(body);
-      currentTest = "";
-      list.appendChild(body);
+      list.appendChild(sectionTitle("試験後の全乾（すべての条件）"));
+      allDryTests().forEach(test => {
+        const body = document.createElement('div');
+        body.className = "bg-white rounded-[10px] border border-stone-200 shadow-[0_4px_16px_rgba(0,0,0,0.05)] p-4";
+        body.dataset.test = test;
+        const heading = document.createElement('p');
+        heading.className = "font-semibold text-stone-950";
+        heading.textContent = `${test}${test === "ブロックせん断" ? "（階段1個ずつ）" : ""}　${allDryCounts([test])}${test === "ブロックせん断" ? "個" : "体"}`;
+        body.appendChild(heading);
+        currentTest = test;
+        renderDry(body);
+        currentTest = "";
+        list.appendChild(body);
+      });
     }
     function stageLabel(stage, test) { return isPostTestDry(stage, test) ? "全乾（試験後・任意）" : STAGE_LABELS[stage]; }
 
@@ -1225,8 +1233,8 @@
     // 含水率の片（MC・MC0）か、試験後に乾かす片（試験した支圧の片。2026-12-23 研究課_GLT強軸割裂の依頼票）
     function dryTargets(test) {
       const postTest = test && test !== "含水率";
-      return pieces.filter(piece => (postTest && allDry || piece.condition === currentCondition) &&
-        (postTest ? piece.test === test && Core.isTested(piece, latest) && !piece.retested : piece.test === "含水率"));
+      if (postTest) return Core.postTestDryUnits(pieces.filter(piece => allDry || piece.condition === currentCondition), test, latest);
+      return pieces.filter(piece => piece.condition === currentCondition && piece.test === "含水率");
     }
 
     function renderDry(body) {
@@ -1239,25 +1247,27 @@
       // 試験後に乾かす片は全部とは限らないので、「乾燥中」は一度でも量った片だけ
       const started = piece => !postTest || Core.dryHistory(log, piece.id).length > 0 || latest.has(Core.keyOf(piece.id, "drydone"));
       const drying = targets.filter(piece => weightOf(piece) && started(piece) && !latest.has(Core.keyOf(piece.id, "drydone")));
+      const unit = test === "ブロックせん断" ? "個" : "体";
       if (postTest) {
-        body.appendChild(note("乾かす片だけ記録します（全部でなくてよい）。炉に入れるときに1回量ってください（そこから3日を数えます）。試験時の含水率＝（試験前の重量 − 全乾重量）÷ 全乾重量。"));
+        // すべての条件の画面では、種類ごとに同じ説明を繰り返さない
+        if (!allDry || test === allDryTests()[0]) body.appendChild(note("乾かす片だけ記録します（全部でなくてよい）。炉に入れるときに1回量ってください（そこから3日を数えます）。試験時の含水率＝（試験前の重量 − 全乾重量）÷ 全乾重量。"));
         const fresh = targets.filter(piece => !started(piece));
         if (fresh.length) {
           const begin = document.createElement('button');
           begin.type = "button";
           begin.className = "w-full rounded-full border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-stone-50";
-          begin.textContent = `乾かし始める片を量る（試験済み ${fresh.length}体から）`;
+          begin.textContent = `乾かし始める片を量る（試験済み ${fresh.length}${unit}から）`;
           begin.addEventListener('click', () => startEntry("dry", true, test, new Set(fresh.map(piece => piece.id))));
           body.appendChild(begin);
           const byCondition = [...new Set(fresh.map(piece => piece.condition))].map(condition => `${condition} ${fresh.filter(piece => piece.condition === condition).length}`);
-          body.appendChild(note(allDry ? `まだ量っていない：${byCondition.join("・")}体（量る画面の「番号を選ぶ」でパネルごとに選べます）` : `まだ量っていない：${fresh.map(piece => piece.label).join("・")}`));
+          body.appendChild(note(allDry ? `まだ量っていない：${byCondition.join("・")}${unit}（量る画面の「番号を選ぶ」でパネルごとに選べます）` : `まだ量っていない：${fresh.map(piece => piece.label).join("・")}`));
         }
       }
       if (drying.length) {
         const start = document.createElement('button');
         start.type = "button";
         start.className = "w-full rounded-full bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-3 font-semibold hover:bg-[#3398e1]";
-        start.textContent = `乾燥中の${drying.length}体を続けて量る`;
+        start.textContent = `乾燥中の${drying.length}${unit}を続けて量る`;
         start.addEventListener('click', () => startEntry("dry", true, test, new Set(drying.map(piece => piece.id))));
         body.appendChild(start);
       }
@@ -1839,7 +1849,7 @@
         : session.order.filter(target => !isMeasured(target, session.stage)).length;
       document.getElementById('entry-count').textContent = isPanelWeight() ? STAGE_LABELS.cutweight : `${isPostTestDry(session.stage, session.test) ? `${stageLabel("dry", session.test)}（${session.test}）` : `${STAGE_LABELS[session.stage]}${session.test ? `（${session.test}）` : ""}`}　残り${left}体`;
       document.getElementById('entry-label').textContent = piece.label;
-      const setAside = isPanelWeight() ? "" : piece.dic ? "DIC：白塗り用に取り分ける" : piece.gauge ? "ゲージ：取り分ける" : "";
+      const setAside = isPanelWeight() || session.stage === "dry" ? "" : piece.dic ? "DIC：白塗り用に取り分ける" : piece.gauge ? "ゲージ：取り分ける" : "";
       document.getElementById('entry-dic').textContent = setAside;
       document.getElementById('entry-dic').classList.toggle('hidden', !setAside);
       document.getElementById('entry-panel').textContent = isPanelWeight() ? "" : piece.panel;

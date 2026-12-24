@@ -8,14 +8,14 @@
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="strength-core.js?v=20261223b"></script>
-  <script src="dashboard-core.js?v=20261223b"></script>
-  <script src="schedule-core.js?v=20261223b"></script>
-  <script src="photo-queue.js?v=20261223b"></script>
+  <script src="strength-core.js?v=20261224a"></script>
+  <script src="dashboard-core.js?v=20261224a"></script>
+  <script src="schedule-core.js?v=20261224a"></script>
+  <script src="photo-queue.js?v=20261224a"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261223b"></script>
+  <script src="header.js?v=20261224a"></script>
 
   <main class="container mx-auto px-4 py-6">
 
@@ -361,7 +361,7 @@
     // 「作業」の工程を、この予定の条件だけに絞って開く
     function scheduleLink(task) {
       // 乾燥は試験した支圧の片で、条件をまたぐので、すべての条件をまとめた全乾の画面で開く
-      if (task.kind === "drystart" || task.kind === "drycheck") return "strength.html?view=alldry";
+      if (task.kind === "drystart" || task.kind === "drycheck") return "strength.html?view=alldry" + (task.test ? "&test=" + encodeURIComponent(task.test) : "");
       const conditions = [...new Set(task.ids.map(id => (sources.pieces || []).find(piece => piece.id === id)).filter(Boolean).map(piece => piece.condition))];
       const stage = SCHEDULE_LINKS[task.kind] || "test";
       return conditions.length ? `strength.html?stage=${stage}&conditions=${encodeURIComponent(conditions.join(','))}` : `strength.html?stage=${stage}`;

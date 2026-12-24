@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -92,19 +93,27 @@ class Task:
     select: Selector
 
 
-# 試験した支圧の片を全部乾かす（2026-12-23 矢野さん。乾燥機は1回に約40体）。どの片を入れるかは決めず、
-# 「この日までに試験した片」の中から何体を始めた／全乾にしたかで済を数える（count・before は回ごとの数と、それより前の回の合計）。
+# 試験した片を全部乾かす（2026-12-23 矢野さん。乾燥機は支圧が1回に約40体。縦圧縮・ブロックせん断は2026-12-24に足した）。
+# どの片を入れるかは決めず、その種類の候補の中から何体を始めた／全乾にしたかで済を数える（count・before は回ごとの数と、それより前の回の合計）。
 # φ12で試し直す片の元（retested）は乾かさない。φ12・端距離の検証（NE-GLT-00-04）の分は日が決まったら足す
 DRY_EXCLUDED_CONDITIONS = ("φ12", "NE-GLT（端距離）")
+# 回ごとの開始日・その回に入れる片の試験日の上限・種類ごとの数（研究課_GLT強軸割裂の依頼票。ブロックせん断は階段1個で数える）。
+# 縦圧縮の1回目の30本は、12/18の12本と、12/28の予定を12/22に早めて試験した18本
+DRY_ROUND_DAYS = ["2026-12-24", "2026-12-28", "2027-01-04", "2027-01-08", "2027-01-12"]
+DRY_LAST_CHECK = "2027-01-16"
+DRY_TESTED_UNTIL = ["2026-12-23", "2026-12-27", "2026-12-30", "2027-01-06", "2027-01-08"]
+DRY_COUNTS = {"支圧": [40, 40, 40, 41, 37], "縦圧縮": [30, 12, 6, 30, 0], "ブロックせん断": [15, 4, 6, 6, 8]}
+DRY_UNIT_WORD = {"ブロックせん断": "個", "縦圧縮": "本"}
 
 
 @dataclass
 class DryTask:
     kind: str           # drystart（炉に入れるときに1回量った片）・drycheck（全乾にした片）
     title: str
-    tested_until: str   # この日までに試験する予定の片（"" は予定より前に試験した片だけ）
+    tested_until: str   # この回の目安：この日までに試験する予定の片
     count: int
     before: int
+    test: str = "支圧"
 
 
 @dataclass
@@ -135,21 +144,6 @@ DAY_1229 = either(
 DIC_FIRST = ("CC-", "CS-")  # 1/7はCC・CS、1/8はNE・OD
 is_dic_test = lambda piece: piece["panel"] in DIC_PANELS and piece["dic"] and tested(piece)
 
-DRY_ROUNDS: dict[int, DryTask] = {}
-
-
-def with_dry(day: Day, round_number: int, tested_until: str, count: int, before: int) -> Day:
-    """前の回の全乾の確認と、次の回の開始を足す。"""
-    previous = DRY_ROUNDS.get(round_number - 1) or DryTask("drystart", "", "", 40, 0)
-    day.tasks.append(DryTask("drycheck", f"乾燥{round_number - 1}回目の全乾の確認", previous.tested_until, previous.count, previous.before))
-    start = DryTask("drystart", f"乾燥{round_number}回目を開始（炉に入れるときに1回量る）", tested_until, count, before)
-    DRY_ROUNDS[round_number] = start
-    day.tasks.append(start)
-    return day
-
-
-DRY_ROUNDS[1] = DryTask("drystart", "", "", 40, 0)
-
 DAYS = [
     Day("2026-12-17", "測定はなし（アルバイト）。寸法・重量は試験日の朝に、その日の分だけ測る"),
     Day("2026-12-18", "16:30まで。朝に測ってゲージを貼り、縦圧縮", [
@@ -164,7 +158,6 @@ DAYS = [
         Task("process", "NEの縦圧縮を加工", is_ne_compression),
         Task("rework", "再加工の後：寸法・重量（支圧は木口撮影も）", lambda piece: piece["panel"] in REWORK_PANELS and tested(piece)),
         Task("rework", "OD-GLT-09-03の加工の後：寸法・重量・木口撮影", is_edge),
-        DryTask("drystart", "乾燥1回目を開始（炉に入れるときに1回量る）", "", 40, 0),
     ]),
     Day("2026-12-25", "残りの縦圧縮のゲージ貼り（NEの8本は1/5の朝に貼る）", [
         Task("gauge", "ゲージ貼り", lambda piece: piece["test"] == "縦圧縮" and piece["gauge"] and not is_1218(piece) and not is_ne_compression(piece)
@@ -172,10 +165,10 @@ DAYS = [
     ]),
     test_day("2026-12-26", "B'（CC-CLT-06）", no_dic(in_panels("CC-CLT-06-01", "CC-CLT-06-02", "CC-CLT-06-03"))),
     test_day("2026-12-27", "B'（CC-GLT-09）", no_dic(in_panels("CC-GLT-09-01", "CC-GLT-09-02", "CC-GLT-09-03"))),
-    with_dry(test_day("2026-12-28", "A群の縦圧縮の残り、追加の支圧、Bの一部", DAY_1228), 2, "2026-12-27", 40, 40),
+    test_day("2026-12-28", "A群の縦圧縮の残り、追加の支圧、Bの一部", DAY_1228),
     test_day("2026-12-29", "NE-GLTの支圧・せん断、Bの一部", DAY_1229),
     test_day("2026-12-30", "12/7分（OD-CLT-09-03・OD-GLT-09-02。09-03は調湿が足りないので1/8へ）", no_dic(in_panels("OD-CLT-09-03", "OD-GLT-09-02"))),
-    with_dry(test_day("2027-01-04", "B", no_dic(in_panels("CS-CLT-09-02", "CS-GLT-09-02"))), 3, "2026-12-30", 40, 80),
+    test_day("2027-01-04", "B", no_dic(in_panels("CS-CLT-09-02", "CS-GLT-09-02"))),
     Day("2027-01-05", "B（再加工したOD-GLT-09-04）とNEの縦圧縮", [
         Task("measure", "朝：寸法・重量（支圧は木口撮影も）", either(no_dic(in_panels("OD-GLT-09-04")), is_ne_compression)),
         Task("gauge", "朝：NEの縦圧縮のゲージ貼り", lambda piece: is_ne_compression(piece) and piece["gauge"]),
@@ -189,10 +182,31 @@ DAYS = [
     Day("2027-01-12", "乾燥4回目の確認と5回目の開始", []),
     Day("2027-01-16", "乾燥5回目の確認", []),
 ]
-# 1/8 は4回目を始める（1/4〜1/6の試験分まで）。1/12・1/16 は確認と最後の回
-with_dry(DAYS[-3], 4, "2027-01-06", 41, 120)
-with_dry(DAYS[-2], 5, "2027-01-08", 37, 161)
-DAYS[-1].tasks.append(DryTask("drycheck", "乾燥5回目の全乾の確認", "2027-01-08", 37, 161))
+
+
+def add_dry_tasks(days: list[Day]) -> None:
+    """乾燥の回ごとに、開始日に前の回の確認とこの回の開始を足す（数が0の種類は出さない）。"""
+    by_date = {day.date: day for day in days}
+    starts: list[list[DryTask]] = []
+    for round_index, date in enumerate(DRY_ROUND_DAYS):
+        round_tasks = []
+        for test, counts in DRY_COUNTS.items():
+            if counts[round_index]:
+                round_tasks.append(DryTask("drystart", f"乾燥{round_index + 1}回目を開始：{test}", DRY_TESTED_UNTIL[round_index],
+                                           counts[round_index], sum(counts[:round_index]), test))
+        starts.append(round_tasks)
+    check_dates = DRY_ROUND_DAYS[1:] + [DRY_LAST_CHECK]
+    for round_index, round_tasks in enumerate(starts):
+        by_date[DRY_ROUND_DAYS[round_index]].tasks.extend(round_tasks)
+        by_date[check_dates[round_index]].tasks.extend(
+            DryTask("drycheck", f"乾燥{round_index + 1}回目の全乾の確認：{task.test}", task.tested_until, task.count, task.before, task.test)
+            for task in round_tasks)
+    # 確認を開始より前に出す（炉から出してから入れるため）
+    for day in days:
+        day.tasks.sort(key=lambda task: 0 if not isinstance(task, DryTask) else 1 if task.kind == "drycheck" else 2)
+
+
+add_dry_tasks(DAYS)
 
 
 def piece_order(piece: Piece) -> tuple:
@@ -201,18 +215,25 @@ def piece_order(piece: Piece) -> tuple:
     return (piece["panel"], TEST_ORDER.get(piece["test"], 9), pair, piece["id"])
 
 
-def dry_pool(ordered: list[Piece], test_dates: dict[str, str], tested_until: str) -> list[str]:
-    """乾かす候補：予定より前に試験した支圧の片（加工済みのパネルで予定にない片）と、tested_until までに試験する予定の支圧の片。"""
-    return [piece["id"] for piece in ordered
-            if piece["test"] == "支圧" and not piece.get("retested") and piece["condition"] not in DRY_EXCLUDED_CONDITIONS
-            and (test_dates[piece["id"]] <= tested_until if piece["id"] in test_dates else is_cut_panel(piece))]
+def dry_unit(piece: Piece) -> str:
+    """乾かす単位のID。ブロックせん断は試験前の重量と同じ階段1個（strength-core.js の weightTarget と同じ）。"""
+    return re.sub(r"-[UL]$", "", piece["id"]) if piece["test"] == "ブロックせん断" else piece["id"]
+
+
+def dry_pool(ordered: list[Piece], test: str) -> list[str]:
+    """乾かす候補：その種類の全部の単位。試験した日で絞らないのは、予定より早く試験した片（12/22の縦圧縮）を乾かしても
+    数えられるように。乾かせるのは試験した片だけなので、数は前の回までの合計（before）より後で数えれば足りる。"""
+    return list(dict.fromkeys(dry_unit(piece) for piece in ordered
+                              if piece["test"] == test and not piece.get("retested") and piece["condition"] not in DRY_EXCLUDED_CONDITIONS))
 
 
 def task_json(task: Task | DryTask, ordered: list[Piece], test_dates: dict[str, str]) -> dict:
     if isinstance(task, DryTask):
-        ids = dry_pool(ordered, test_dates, task.tested_until)
-        return {"kind": task.kind, "title": task.title, "ids": ids, "count": task.count, "before": task.before,
-                "note": f"この回は{task.count}体。候補は試験した支圧{len(ids)}体（φ12で試し直す片の元は除く）で、前の回までに{task.before}体"}
+        ids = dry_pool(ordered, task.test)
+        unit = DRY_UNIT_WORD.get(task.test, "体")
+        start_note = "炉に入れるときに1回量る。" if task.kind == "drystart" else ""
+        return {"kind": task.kind, "title": task.title, "test": task.test, "ids": ids, "count": task.count, "before": task.before,
+                "note": f"{start_note}この回は{task.count}{unit}（{task.test}は全部で{len(ids)}{unit}、前の回までに{task.before}{unit}）"}
     return {"kind": task.kind, "title": task.title, "ids": [piece["id"] for piece in ordered if task.select(piece)]}
 
 

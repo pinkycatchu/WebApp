@@ -195,7 +195,15 @@
   // 流れの後の任意の工程（済んでいなくても「次」・残り・工程の合計に入れない）。全部の片を乾かすとは限らないため。
   // 支圧の試験後の全乾（2026-12-23 研究課_GLT強軸割裂の依頼票、矢野さん「試験後の含水率の測定も作業に含めて」）：
   // 記録は含水率の片と同じ dry・drydone を、試験した支圧の片のIDに付ける
-  const OPTIONAL_FLOWS = { "支圧": ["dry"] };
+  // 縦圧縮・ブロックせん断も試験後に乾かす（2026-12-24 矢野さん、研究課_GLT強軸割裂の依頼票）
+  const OPTIONAL_FLOWS = { "支圧": ["dry"], "縦圧縮": ["dry"], "ブロックせん断": ["dry"] };
+  // 試験後に乾かす単位。ブロックせん断は試験前の重量と同じ階段1個で、上下（-U・-L）の両方を試験してから。
+  // φ12で試し直す片の元（retested）は乾かさない（試し直す片のほうで乾かす）
+  function postTestDryUnits(pieces, test, latest) {
+    const ofTest = pieces.filter(piece => piece.test === test && !piece.retested);
+    if (test !== "ブロックせん断") return ofTest.filter(piece => isTested(piece, latest));
+    return weightUnits(ofTest).filter(unit => ofTest.filter(piece => weightTarget(piece) === unit.id).every(piece => isTested(piece, latest)));
+  }
 
   // 乾燥を始めた時刻。炉に入れた時刻の記録はないので、含水率の片は乾燥前の重量を測った時刻から数える。
   // 試験後に乾かす片は、試験後に初めて量った時刻から（炉に入れるときに1回量ってもらう）。
@@ -272,8 +280,7 @@
       flow.next = steps.find(name => flow[name].ready > 0) || null;
       const optional = {
         dry: () => {
-          const done = ofTest.filter(piece => isTested(piece, latest) && !piece.retested);
-          return stage(done, piece => latest.has(keyOf(piece.id, "drydone")), piece => latest.has(keyOf(piece.id, "weight")));
+          return stage(postTestDryUnits(ofTest, test, latest), piece => latest.has(keyOf(piece.id, "drydone")), piece => latest.has(keyOf(piece.id, "weight")));
         },
       };
       flow.optional = {};
@@ -384,5 +391,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, entryOrder, isPieceMade, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, PANEL_STAGES, FLOWS, OPTIONAL_FLOWS, dryStartedAt, dryBeforeWeight, moisturePercent, DETAIL_OF_TEST, isRetest, detailItemOf, panelNeedsRecovery, viewProgress, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, entryOrder, isPieceMade, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, PANEL_STAGES, FLOWS, OPTIONAL_FLOWS, postTestDryUnits, dryStartedAt, dryBeforeWeight, moisturePercent, DETAIL_OF_TEST, isRetest, detailItemOf, panelNeedsRecovery, viewProgress, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });

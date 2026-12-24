@@ -51,3 +51,25 @@ test('含水率の計算に使う乾燥前の重量は、支圧では試験の�
   assert.equal(core.dryBeforeWeight(PIECES[1], latest), null);
   assert.equal(core.moisturePercent(300, 260).toFixed(2), '15.38');
 });
+
+// 縦圧縮・ブロックせん断も試験後に乾かす（2026-12-24 研究課_GLT強軸割裂の依頼票、矢野さん）
+test('試験後に乾かす単位：縦圧縮は1本ずつ、ブロックせん断は階段1個で上下の両方を試験してから。φ12の元の片は除く', () => {
+  const pieces = [
+    { id: 'A-C1', panel: 'A', test: '縦圧縮' }, { id: 'A-C2', panel: 'A', test: '縦圧縮' },
+    { id: 'A-B1-U', panel: 'A', test: 'ブロックせん断' }, { id: 'A-B1-L', panel: 'A', test: 'ブロックせん断' },
+    { id: 'A-B2-U', panel: 'A', test: 'ブロックせん断' }, { id: 'A-B2-L', panel: 'A', test: 'ブロックせん断' },
+    { id: 'A-S1', panel: 'A', test: '支圧', retested: true },
+  ];
+  const date = id => entry(id, 'test', 'date', '2026-12-22', '22T05:00');
+  const latest = core.latestEntries(['A-C1', 'A-B1-U', 'A-B1-L', 'A-B2-U', 'A-S1'].map(date));
+  assert.deepEqual(core.postTestDryUnits(pieces, '縦圧縮', latest).map(piece => piece.id), ['A-C1']);
+  assert.deepEqual(core.postTestDryUnits(pieces, 'ブロックせん断', latest).map(piece => piece.id), ['A-B1']);
+  assert.deepEqual(core.postTestDryUnits(pieces, '支圧', latest), []);
+  ['縦圧縮', 'ブロックせん断'].forEach(name => assert.deepEqual(core.OPTIONAL_FLOWS[name], ['dry']));
+});
+
+test('ブロックせん断の全乾は、階段の試験前の重量と比べる', () => {
+  const unit = { id: 'A-B1', test: 'ブロックせん断' };
+  const latest = core.latestEntries([entry('A-B1', 'weight', '', '160', '20T01:00')]);
+  assert.equal(core.dryBeforeWeight(unit, latest), 160);
+});

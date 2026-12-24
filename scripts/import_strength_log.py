@@ -46,7 +46,7 @@ MEASURED_UNKNOWN_NOTE = "測定日不明"
 MEASURED_DATE_COLUMN = "測定日"
 DRY_WEIGHT_COLUMN, DRY_DATE_COLUMN = "全乾重量_g", "全乾日"
 # 全乾（drydone）を取り込むシート。支圧は試験後に乾かした片（2026-12-23 研究課_GLT強軸割裂の依頼票。任意で、全部の片ではない）
-DRY_SHEETS = ("含水率", "支圧")
+DRY_SHEETS = ("含水率", "支圧", "縦圧縮", "ブロックせん断")  # 縦圧縮・ブロックせん断は2026-12-24〜
 # アプリの工程の記録（2026-11-30）より前に加工した条件（まとまりA）。後から登録した日を加工日にしない
 CUT_BEFORE_APP = {"NE-CLT", "NE-CLT（追加）", "NE-GLT", "CS-CLT-03", "CS-CLT-06", "CC-CLT-03", "OD-CLT-03", "OD-CLT-06"}
 LOG_COLUMNS = {"entry_id", "recorded_at", "target_id", "stage", "item", "value", "note"}
@@ -70,8 +70,8 @@ DROPPED_MARK = "【なし】"  # 試験しない片（書き出しのスクリ�
 # メモ列に足す記録（工程, 項目, 見出し, 値と備考のどちらを使うか）。2026-12-02
 MEMO_PARTS = [("test", "memo", "試験時", "value"), ("gauge", "faces", "ゲージ", "note")]
 PANEL_STAGES = {"shopbot", "detail"}
-# ブロックせん断を階段1個で記録する工程（重量・白塗り。2026-12-02）
-STEP_STAGES = {"weight", "paint"}
+# ブロックせん断を階段1個で記録する工程（重量・白塗り。2026-12-02。全乾は2026-12-24）
+STEP_STAGES = {"weight", "paint", "dry", "drydone"}  # 試験後の全乾も、試験前の重量と同じ階段1個（2026-12-24）
 IGNORED_STAGES = {"test"}
 
 
@@ -240,7 +240,7 @@ def make_plan(log: list[dict], book: Workbook) -> Plan:
                             for entry, value in zip(entries, values)]
                     if days[-1] is not None:
                         add_change(plan, name, row, piece, MEASURED_DATE_COLUMN, sheet.cell(row, columns[name][MEASURED_DATE_COLUMN]).value, days)
-            finished = history.get((piece, "drydone", ""), []) if name in DRY_SHEETS else []
+            finished = history.get((log_target(name, piece, "drydone"), "drydone", ""), []) if name in DRY_SHEETS else []
             if finished and any(column not in columns[name] for column in (DRY_WEIGHT_COLUMN, DRY_DATE_COLUMN)):
                 for column in (DRY_WEIGHT_COLUMN, DRY_DATE_COLUMN):
                     if column not in columns[name]:
