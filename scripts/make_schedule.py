@@ -61,8 +61,17 @@ def only(selector: Selector, *tests: str) -> Selector:
     return lambda piece: selector(piece) and piece["test"] in tests
 
 
+# 12/21の帯鋸加工の残りから追加で取った縦圧縮のC4・C5（16体。2026-12-24 研究課の依頼票）。ゲージは貼らない。
+# 16体とも12/28に試験する（同日 矢野さん。CS-CLT-03-02の分を、もう過ぎた12/18に入れないため）
+EXTRA_COMPRESSION_LABELS = ("-C4-", "-C5-")
+
+
+def is_extra_compression(piece: Piece) -> bool:
+    return piece["test"] == "縦圧縮" and any(label in piece["id"] for label in EXTRA_COMPRESSION_LABELS)
+
+
 def is_1218(piece: Piece) -> bool:
-    return piece["test"] == "縦圧縮" and piece["panel"] in DAY1218_PANELS
+    return piece["test"] == "縦圧縮" and piece["panel"] in DAY1218_PANELS and not is_extra_compression(piece)
 
 
 NE_COMPRESSION = ("NE-CLT-00-03", "NE-GLT-00-03")  # 縦圧縮はまだ未加工。12/24に加工し、1/5に試験する
@@ -98,11 +107,12 @@ class Task:
 # φ12で試し直す片の元（retested）は乾かさない。φ12・端距離の検証（NE-GLT-00-04）の分は日が決まったら足す
 DRY_EXCLUDED_CONDITIONS = ("φ12", "NE-GLT（端距離）")
 # 回ごとの開始日・その回に入れる片の試験日の上限・種類ごとの数（研究課_GLT強軸割裂の依頼票。ブロックせん断は階段1個で数える）。
-# 縦圧縮の1回目の30本は、12/18の12本と、12/28の予定を12/22に早めて試験した18本
+# 縦圧縮の1回目の30本は、12/18の12本と、12/28の予定を12/22に早めて試験した18本。
+# 2回目は12本に、12/28に試験するC4・C5の16本を足した（2026-12-24 矢野さん）
 DRY_ROUND_DAYS = ["2026-12-24", "2026-12-28", "2027-01-04", "2027-01-08", "2027-01-12"]
 DRY_LAST_CHECK = "2027-01-16"
 DRY_TESTED_UNTIL = ["2026-12-23", "2026-12-27", "2026-12-30", "2027-01-06", "2027-01-08"]
-DRY_COUNTS = {"支圧": [40, 40, 40, 41, 37], "縦圧縮": [30, 12, 6, 30, 0], "ブロックせん断": [15, 4, 6, 6, 8]}
+DRY_COUNTS = {"支圧": [40, 40, 40, 41, 37], "縦圧縮": [30, 28, 6, 30, 0], "ブロックせん断": [15, 4, 6, 6, 8]}
 DRY_UNIT_WORD = {"ブロックせん断": "個", "縦圧縮": "本"}
 
 
@@ -131,6 +141,7 @@ def test_day(date: str, note: str, select: Selector) -> Day:
 # 2026-12-17 の2回目の組み直し（研究課経由、矢野さん了承）。日ごとのパネルは研究課の割り振りのまま
 DAY_1228 = either(
     only(in_panels("CC-CLT-03-03", "OD-CLT-06-03", "OD-CLT-03-02"), "縦圧縮"),
+    is_extra_compression,
     lambda piece: piece["id"] == "OD-CLT-03-02-S9",  # ビスを取れたので試験する（W9は作れていない）
     # S9・W9 は組み直しで漏れていたので、同じパネルの S10・W10 と一緒に（2026-12-17 矢野さん）
     lambda piece: piece["id"] in ("NE-CLT-00-03-S9", "NE-CLT-00-03-W9", "NE-CLT-00-03-S10", "NE-CLT-00-03-W10"),
