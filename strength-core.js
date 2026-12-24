@@ -208,10 +208,13 @@
   // 乾燥を始めた時刻。炉に入れた時刻の記録はないので、含水率の片は乾燥前の重量を測った時刻から数える。
   // 試験後に乾かす片は、試験後に初めて量った時刻から（炉に入れるときに1回量ってもらう）。
   // 試験の前の重量は何日も前のことがあり、試験の記録は試験日を直すと時刻が後になるので使わない
+  // 含水率の片でも、乾燥前の重量から1日以上あけて炉に入れたとき（2026-12-28の24体など）は、炉に入れるときに量った時刻から
   function dryStartedAt(piece, latest, history = []) {
     if (piece.test !== "含水率") return history.length ? history[0].recorded_at : null;
     const entry = latest.get(keyOf(piece.id, "weight"));
-    return entry ? entry.recorded_at : null;
+    if (!entry) return null;
+    const firstDry = history.length ? history[0].recorded_at : null;
+    return firstDry && Date.parse(firstDry) - Date.parse(entry.recorded_at) >= 24 * 3600000 ? firstDry : entry.recorded_at;
   }
   // 含水率の計算に使う乾燥前の重量。試験後に乾かす片は、試験の前に測った重量。
   // φ12で試し直す片（-D12）は、半孔をあけた後に量った自分の重量を使う（元の片は乾かさない）

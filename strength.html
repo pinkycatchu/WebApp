@@ -7,9 +7,9 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261224a"></script>
-  <script src="photo-queue.js?v=20261224a"></script>
-  <script src="dimension-guide.js?v=20261224a"></script>
+  <script src="strength-core.js?v=20261224b"></script>
+  <script src="photo-queue.js?v=20261224b"></script>
+  <script src="dimension-guide.js?v=20261224b"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -46,7 +46,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261224a"></script>
+  <script src="header.js?v=20261224b"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -501,9 +501,11 @@
 
     // 試験後の全乾を、条件をまたいで1つの画面で入れる（2026-12-24 矢野さん。乾燥機に入れる40体は条件をまたぐため）
     // 種類のタブが「すべて」なら支圧・縦圧縮・ブロックせん断を並べ、種類を選んでいればその種類だけ
+    // 含水率の片（MC・MC0）も、乾燥機に条件をまたいで入れるので同じ画面に並べる（2026-12-24 研究課_GLT強軸割裂の依頼票）
     const POST_DRY_TESTS = ["支圧", "縦圧縮", "ブロックせん断"];
+    const ALL_DRY_TESTS = [...POST_DRY_TESTS, "含水率"];
     let allDry = false;
-    function openAllDry() { allDry = true; if (!POST_DRY_TESTS.includes(testKind)) testKind = ""; currentCondition = ""; pinnedGroup = ""; stageFilter = ""; showView('view-conditions'); render(); }
+    function openAllDry() { allDry = true; if (!ALL_DRY_TESTS.includes(testKind)) testKind = ""; currentCondition = ""; pinnedGroup = ""; stageFilter = ""; showView('view-conditions'); render(); }
 
     function showConditions() { allDry = false; testView = ""; testBulk = null; currentCondition = ""; pinnedGroup = ""; conditionFilter = null; requestedStage = ""; showView('view-conditions'); render(); }
 
@@ -527,7 +529,7 @@
       document.getElementById('conditions-title').textContent = conditionFilter && requestedStage ? `${STAGE_LABELS[requestedStage]}：条件を選ぶ` : "条件を選ぶ";
       list.appendChild(testKindTabs());
       if (allDry) { renderAllDry(list); return; }
-      if (!testKind || POST_DRY_TESTS.includes(testKind)) list.appendChild(allDryButton());
+      if (!testKind || ALL_DRY_TESTS.includes(testKind)) list.appendChild(allDryButton());
       // ホームの「やること」から来たとき（絞り込みは今までどおり）
       if (conditionFilter) {
         const all = document.createElement('button');
@@ -755,10 +757,22 @@
 
     // 支圧の試験後の全乾は、含水率の片の全乾と同じ記録で、見出しだけ分ける
     const isPostTestDry = (stage, test) => stage === "dry" && Boolean(test) && test !== "含水率";
-    function allDryTests() { return POST_DRY_TESTS.includes(testKind) ? [testKind] : POST_DRY_TESTS; }
+    function allDryTests() { return ALL_DRY_TESTS.includes(testKind) ? [testKind] : ALL_DRY_TESTS; }
+    const allDryTitle = () => testKind === "含水率" ? "含水率の片の全乾（すべての条件）" : testKind ? "試験後の全乾（すべての条件）" : "試験後・含水率の片の全乾（すべての条件）";
+    // 含水率の片は、乾燥前の重量を量った片が対象
+    const moistureDryUnits = () => pieces.filter(piece => piece.test === "含水率" && weightOf(piece));
     function allDryCounts(tests) {
       const log = fullLog();
-      const units = tests.flatMap(test => Core.postTestDryUnits(pieces, test, latest));
+      // 含水率の片は試験しないので、試験後の片と分けて数える
+      const moisture = moistureDryUnits();
+      const moistureText = `重量あり${moisture.length}・全乾${moisture.filter(piece => latest.has(Core.keyOf(piece.id, "drydone"))).length}`;
+      if (tests.length === 1 && tests[0] === "含水率") return moistureText;
+      const units = tests.filter(test => test !== "含水率").flatMap(test => Core.postTestDryUnits(pieces, test, latest));
+      if (tests.includes("含水率")) {
+        const done = units.filter(piece => latest.has(Core.keyOf(piece.id, "drydone"))).length;
+        const drying = units.filter(piece => !latest.has(Core.keyOf(piece.id, "drydone")) && Core.dryHistory(log, piece.id).length).length;
+        return `試験済み${units.length}・乾燥中${drying}・全乾${done}／含水率の片 ${moistureText}`;
+      }
       const done = units.filter(piece => latest.has(Core.keyOf(piece.id, "drydone"))).length;
       const drying = units.filter(piece => !latest.has(Core.keyOf(piece.id, "drydone")) && Core.dryHistory(log, piece.id).length).length;
       return `試験済み${units.length}・乾燥中${drying}・全乾${done}`;
@@ -768,7 +782,7 @@
       button.type = "button";
       button.dataset.view = "alldry";
       button.className = "w-full flex justify-between items-center gap-3 rounded-[10px] border border-stone-300 bg-white px-4 py-3 text-left hover:border-[#3398e1]";
-      button.innerHTML = `<span class="font-semibold text-stone-950">試験後の全乾（すべての条件）</span>
+      button.innerHTML = `<span class="font-semibold text-stone-950">${allDryTitle()}</span>
         <span class="text-xs text-stone-500">${allDryCounts(allDryTests())}</span>`;
       button.addEventListener('click', openAllDry);
       return button;
@@ -780,7 +794,7 @@
       back.textContent = "← 条件の一覧";
       back.addEventListener('click', showConditions);
       list.appendChild(back);
-      list.appendChild(sectionTitle("試験後の全乾（すべての条件）"));
+      list.appendChild(sectionTitle(allDryTitle()));
       allDryTests().forEach(test => {
         const body = document.createElement('div');
         body.className = "bg-white rounded-[10px] border border-stone-200 shadow-[0_4px_16px_rgba(0,0,0,0.05)] p-4";
@@ -1234,6 +1248,7 @@
     function dryTargets(test) {
       const postTest = test && test !== "含水率";
       if (postTest) return Core.postTestDryUnits(pieces.filter(piece => allDry || piece.condition === currentCondition), test, latest);
+      if (allDry) return moistureDryUnits();
       return pieces.filter(piece => piece.condition === currentCondition && piece.test === "含水率");
     }
 
@@ -1266,6 +1281,8 @@
           body.appendChild(note(allDry ? `まだ量っていない：${byCondition.join("・")}${unit}（量る画面の「番号を選ぶ」でパネルごとに選べます）` : `まだ量っていない：${fresh.map(piece => piece.label).join("・")}`));
         }
       }
+      // 含水率の片は乾燥前の重量を前に量ってあるので、炉に入れたときにもう1回量ってもらう（そこから3日を数える）
+      if (!postTest && allDry) body.appendChild(note("炉に入れるときに1回量ってください（乾燥前の重量から1日以上たっていれば、そこから3日を数えます）。含水率＝（乾燥前の重量 − 全乾重量）÷ 全乾重量。"));
       if (drying.length) {
         const start = document.createElement('button');
         start.type = "button";

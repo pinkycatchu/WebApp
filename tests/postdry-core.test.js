@@ -73,3 +73,12 @@ test('ブロックせん断の全乾は、階段の試験前の重量と比べ�
   const latest = core.latestEntries([entry('A-B1', 'weight', '', '160', '20T01:00')]);
   assert.equal(core.dryBeforeWeight(unit, latest), 160);
 });
+
+test('含水率の片を乾燥前の重量から1日以上あけて炉に入れたときは、炉に入れるときに量った時刻から数える', () => {
+  const log = [...base, entry('A-MC', 'weight', '', '220', '09T02:00'), entry('A-MC', 'dry', '', '210', '28T01:00')];
+  const latest = core.latestEntries(log);
+  assert.equal(core.dryStartedAt(PIECES[2], latest, core.dryHistory(log, 'A-MC')), '2026-12-28T01:00:00.000Z');
+  // 量ってすぐ炉に入れ、後で量ったときは今までどおり乾燥前の重量の時刻
+  const soon = [...base, entry('A-MC', 'weight', '', '220', '09T02:00'), entry('A-MC', 'dry', '', '205', '09T20:00')];
+  assert.equal(core.dryStartedAt(PIECES[2], core.latestEntries(soon), core.dryHistory(soon, 'A-MC')), '2026-12-09T02:00:00.000Z');
+});

@@ -113,7 +113,12 @@ DRY_ROUND_DAYS = ["2026-12-24", "2026-12-28", "2027-01-04", "2027-01-08", "2027-
 DRY_LAST_CHECK = "2027-01-16"
 DRY_TESTED_UNTIL = ["2026-12-23", "2026-12-27", "2026-12-30", "2027-01-06", "2027-01-08"]
 # 支圧は1回目に試験済みの56体がすべて入ったので、2回目以降を減らした（合計198体は同じ。2026-12-24 研究課_GLT強軸割裂の依頼票）
-DRY_COUNTS = {"支圧": [56, 32, 49, 24, 37], "縦圧縮": [30, 28, 6, 30, 0], "ブロックせん断": [15, 4, 6, 6, 8]}
+DRY_COUNTS = {"支圧": [56, 32, 49, 24, 37], "縦圧縮": [30, 28, 6, 30, 0], "ブロックせん断": [15, 4, 6, 6, 8],
+              # 含水率用の片（MC・MC0）は、重量を量ってあって全乾がまだの24体を2回目に（2026-12-24 研究課_GLT強軸割裂の依頼票、矢野さん了承）
+              "含水率": [0, 24, 0, 0, 0]}
+# 予定を作る前に全乾まで済んでいた数。開始・確認の済は候補の中で量った片を数えるので、その分を前の回までの数に足す
+# （含水率は OD-CLT-03-02-MC と、12/16に量って全乾にした13体）
+DRY_DONE_BEFORE = {"含水率": 14}
 DRY_UNIT_WORD = {"ブロックせん断": "個", "縦圧縮": "本"}
 
 
@@ -205,7 +210,7 @@ def add_dry_tasks(days: list[Day]) -> None:
         for test, counts in DRY_COUNTS.items():
             if counts[round_index]:
                 round_tasks.append(DryTask("drystart", f"乾燥{round_index + 1}回目を開始：{test}", DRY_TESTED_UNTIL[round_index],
-                                           counts[round_index], sum(counts[:round_index]), test))
+                                           counts[round_index], DRY_DONE_BEFORE.get(test, 0) + sum(counts[:round_index]), test))
         starts.append(round_tasks)
     check_dates = DRY_ROUND_DAYS[1:] + [DRY_LAST_CHECK]
     for round_index, round_tasks in enumerate(starts):
