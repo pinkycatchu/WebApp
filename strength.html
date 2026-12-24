@@ -95,7 +95,10 @@
     <div class="flex items-center justify-between px-4 pt-3 pb-1">
       <button type="button" onclick="closeEntry()" class="text-sm font-semibold text-stone-600 py-2 pr-4">閉じる</button>
       <p id="entry-count" class="text-sm font-semibold text-stone-500"></p>
-      <button type="button" onclick="toggleHand()" id="entry-hand" class="text-sm font-semibold text-[#3398e1] py-2 pl-4"></button>
+      <div class="flex items-center">
+        <button type="button" onclick="toggleSound()" id="entry-sound" class="text-sm font-semibold text-[#3398e1] py-2 px-3"></button>
+        <button type="button" onclick="toggleHand()" id="entry-hand" class="text-sm font-semibold text-[#3398e1] py-2 pl-3"></button>
+      </div>
     </div>
     <div class="flex-1 min-h-0 overflow-y-auto px-4 text-center flex flex-col justify-center">
       <button type="button" onclick="openChooser()" class="mx-auto">
@@ -179,6 +182,7 @@
     const QUEUE_KEY = 'strength_queue';
     const CACHE_KEY = 'strength_log_cache';
     const HAND_KEY = 'strength_hand';
+    const SOUND_KEY = 'keypad_sound';
     const STAGES = Core.STAGES;
     const STAGE_LABELS = { recovery: "回収", crack: "割れ撮影", shopbot: "ShopBot加工", detail: "詳細な加工", koguchi: "木口撮影", weight: "重量", size: "寸法", paint: "白塗り（DIC）", gauge: "ゲージ貼り（縦圧縮）", dry: "全乾（含水率）", test: "試験", cutweight: "加工前の重量" };
     // 条件の一覧は1行に並べるので短くする
@@ -222,6 +226,7 @@
       if (!window.requireLogin()) return;
       buildKeypad();
       applyHand();
+      applySound();
       window.addEventListener('online', flushQueue);
       document.addEventListener('keydown', handleKeyboard);
       document.getElementById('tf-photo-input').addEventListener('change', event => { addTestPhoto(event.target.files[0]); event.target.value = ""; });
@@ -1119,11 +1124,12 @@
     async function commitCutWeight(panel) {
       const text = typed.replace(/\.$/, "").replace(/^0+(?=\d)/, "");
       const check = Core.checkPanelWeight(text, lastExposureWeight(panel), panel);
-      if (check.level === "invalid") { await window.showAlert(check.message); return; }
+      if (check.level === "invalid") { playSound("reject"); await window.showAlert(check.message); return; }
       if (check.level === "confirm" && !(await window.showConfirm(`⚠️ ${panel}：${text} g\n\n${check.message}\n\n正しければ「OK」で記録します。`))) return;
       const result = await submitOrQueue({ action: "measurement", specimen_id: panel, measured_at: new Date().toISOString(), password: window.appPassword,
         weight: text, note: panel.startsWith("CC-") ? "" : window.CONDITIONED_NOTE_TAG });
-      if (result.state === "failed") { await window.showAlert(`記録できていません：${result.message}`); return; }
+      if (result.state === "failed") { playSound("reject"); await window.showAlert(`記録できていません：${result.message}`); return; }
+      playSound("next");
       closeEntry();
       if (result.state === "queued") await window.showAlert("通信できないため送信待ちに入れました。オンラインに戻ると自動で送信します。");
     }
@@ -1918,10 +1924,11 @@
 
     function pressKey(key) {
       if (!session || committing) return;
-      if (pristine) { typed = ""; pristine = false; if (key === "⌫") { renderEntry(); return; } }
+      if (pristine) { typed = ""; pristine = false; if (key === "⌫") { playSound("⌫"); renderEntry(); return; } }
       if (key === "⌫") typed = typed.slice(0, -1);
-      else if (key === "." && typed.includes(".")) return;
-      else if (typed.length < 8) typed += key === "." && !typed ? "0." : key;
+      else if ((key === "." && typed.includes(".")) || typed.length >= 8) { playSound("reject"); return; }
+      else typed += key === "." && !typed ? "0." : key;
+      playSound(key);
       if (navigator.vibrate) navigator.vibrate(10);
       renderEntry();
     }
@@ -1954,7 +1961,7 @@
           const history = session.stage === "dry" ? Core.dryHistory(fullLog(), piece.id) : [];
           const check = session.stage === "dry" ? Core.checkDryWeight(text, weightOf(piece), history.length ? history[history.length - 1].value : null)
             : Core.checkValue(text, session.stage, peersOf(piece, item));
-          if (check.level === "invalid") { await window.showAlert(check.message); return; }
+          if (check.level === "invalid") { playSound("reject"); await window.showAlert(check.message); return; }
           // 乾燥を始めた後に「重量」へ入れると、乾燥前の重量が乾燥後の値に変わってしまう
           if (session.stage === "weight" && piece.test === "含水率" && Core.dryHistory(fullLog(), piece.id).length &&
               !(await window.showConfirm(`⚠️ ${piece.id} はもう乾燥中の重量があります。\n\nここは「乾燥前の重量」です。乾燥後の重量は「全乾」で入れてください。\n\n乾燥前の重量を ${text} g に変えますか？`))) return;
@@ -1962,6 +1969,7 @@
               !(await window.showConfirm(`⚠️ ${piece.id} ${ITEM_LABELS[item] || "重量"}：${text}\n\n${check.message}\n\n正しければ「OK」で記録します。`))) return;
           if (!(await record([makeEntry(piece.id, session.stage, item, text)]))) return;
         }
+        playSound("next");
         if (session.item < itemsOf(piece).length - 1) { moveTo(session.index, session.item + 1); return; }
         session.done.add(piece.id);
         await advance();
@@ -1997,16 +2005,19 @@
     async function skipTarget() {
       if (!session || committing) return;
       if (!session.order.some((piece, index) => index !== session.index && isPending(index))) {
+        playSound("reject");
         await window.showAlert("ほかに残っている試験片はありません。");
         return;
       }
+      playSound("skip");
       await advance();
     }
 
     function moveBack() {
       if (!session || committing) return;
-      if (session.item > 0) moveTo(session.index, session.item - 1);
-      else if (session.index > 0) moveTo(session.index - 1, itemsOf(session.order[session.index - 1]).length - 1);
+      if (session.item > 0) { playSound("back"); moveTo(session.index, session.item - 1); }
+      else if (session.index > 0) { playSound("back"); moveTo(session.index - 1, itemsOf(session.order[session.index - 1]).length - 1); }
+      else playSound("reject");
     }
 
     async function eraseValue() {
@@ -2060,6 +2071,62 @@
     function toggleHand() {
       try { localStorage.setItem(HAND_KEY, localStorage.getItem(HAND_KEY) === "left" ? "right" : "left"); } catch (e) {}
       applyHand();
+    }
+
+    // ---------- キーの音（画面を見ずに、押したキーを耳で確かめられるように） ----------
+    // 0〜9はドレミの音階で0が一番低い。隣の数字との違いが分かりやすいように、和音（電話のプッシュ音）ではなく単音にした
+    const DIGIT_TONES = [523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319];
+    const SOUNDS = {
+      ".": [{ frequency: 1760, duration: 0.04 }, { frequency: 1760, duration: 0.04, at: 0.07 }],
+      "⌫": [{ frequency: 160, duration: 0.12, wave: "square" }],
+      next: [{ frequency: 784, duration: 0.07 }, { frequency: 1175, duration: 0.1, at: 0.08 }],
+      back: [{ frequency: 1175, duration: 0.07 }, { frequency: 784, duration: 0.1, at: 0.08 }],
+      skip: [{ frequency: 659, duration: 0.22 }],
+      reject: [{ frequency: 120, duration: 0.06, wave: "square" }, { frequency: 120, duration: 0.06, wave: "square", at: 0.1 }],
+    };
+    let audioContext = null;
+
+    function soundEnabled() {
+      try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch (e) { return true; }
+    }
+
+    function playSound(name) {
+      if (!soundEnabled()) return;
+      const notes = /^[0-9]$/.test(name) ? [{ frequency: DIGIT_TONES[Number(name)], duration: 0.06 }] : SOUNDS[name];
+      if (!notes) return;
+      try {
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (!Context) return;
+        audioContext = audioContext || new Context();
+        if (audioContext.state === "suspended") audioContext.resume();
+        const start = audioContext.currentTime + 0.005;
+        notes.forEach(note => {
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          const time = start + (note.at || 0);
+          const volume = note.wave === "square" ? 0.08 : 0.25;  // 矩形波は同じ振幅でもずっと大きく聞こえる
+          oscillator.type = note.wave || "sine";
+          oscillator.frequency.value = note.frequency;
+          // 立ち上がりと消え方をなだらかにして、プツッという雑音を出さない
+          gain.gain.setValueAtTime(0, time);
+          gain.gain.linearRampToValueAtTime(volume, time + 0.005);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + note.duration);
+          oscillator.connect(gain);
+          gain.connect(audioContext.destination);
+          oscillator.start(time);
+          oscillator.stop(time + note.duration + 0.02);
+        });
+      } catch (e) {}  // 音が出なくても入力は止めない
+    }
+
+    function applySound() {
+      document.getElementById('entry-sound').textContent = soundEnabled() ? "🔊 音" : "🔇 音なし";
+    }
+
+    function toggleSound() {
+      try { localStorage.setItem(SOUND_KEY, soundEnabled() ? "off" : "on"); } catch (e) {}
+      applySound();
+      playSound("next");  // 入れたときに鳴るのを確かめられるように
     }
   </script>
 </body>
