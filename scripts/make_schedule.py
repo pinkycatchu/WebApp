@@ -79,6 +79,8 @@ def either(*selectors: Selector) -> Selector:
 # OD-GLT-09-03 は強軸の端距離の検証に使う（長さ90の S11〜S13 と長さ115の S14〜S16、対は S11-S14・S12-S15・S13-S16。2026-12-23 研究課）。
 # 12/24に帯鋸とボール盤で加工して測り、調湿が12/31までかかるので白塗りは1/5、試験は1/8に6体まとめて
 EDGE_PANEL = "OD-GLT-09-03"
+# 12/22の白塗りの後にDICの○を付け替えた片（OD-GLT-09-01-W2が【なし】になったため。2026-12-24 研究課）。過ぎた12/22ではなく、1/5に09-03と一緒に塗る
+LATE_DIC = ("OD-GLT-09-01-W1",)
 EDGE_PAIR_ORDER = ("S11", "S14", "S12", "S15", "S13", "S16")  # 対の2体を続けて試験する
 
 
@@ -161,7 +163,7 @@ DAYS = [
         Task("test", "縦圧縮", is_1218),
     ]),
     Day("2026-12-22", "DIC用の白塗り（撮る面だけ。試験の2日以上前に）", [
-        Task("paint", "白塗り（DIC）", lambda piece: piece["panel"] in DIC_PANELS and piece["panel"] != EDGE_PANEL and piece["dic"] and piece["test"] in ("支圧", "ブロックせん断")),
+        Task("paint", "白塗り（DIC）", lambda piece: piece["panel"] in DIC_PANELS and piece["panel"] != EDGE_PANEL and piece["id"] not in LATE_DIC and piece["dic"] and piece["test"] in ("支圧", "ブロックせん断")),
     ]),
     Day("2026-12-24", "NEの縦圧縮を帯のこ・パネルソーで加工。再加工（帯のこ・ベルトサンダー）とその分の測定・撮影。OD-GLT-09-03を帯鋸・ボール盤で加工（端距離の検証）", [
         Task("process", "NEの縦圧縮を加工", is_ne_compression),
@@ -182,7 +184,7 @@ DAYS = [
         Task("measure", "朝：寸法・重量（支圧は木口撮影も）", either(no_dic(in_panels("OD-GLT-09-04")), is_ne_compression)),
         Task("gauge", "朝：NEの縦圧縮のゲージ貼り", lambda piece: is_ne_compression(piece) and piece["gauge"]),
         Task("test", "試験", either(no_dic(in_panels("OD-GLT-09-04")), is_ne_compression)),
-        Task("paint", "白塗り（DIC）：OD-GLT-09-03", lambda piece: is_edge(piece) and piece["dic"]),
+        Task("paint", "白塗り（DIC）：OD-GLT-09-03とOD-GLT-09-01-W1", lambda piece: (is_edge(piece) and piece["dic"]) or piece["id"] in LATE_DIC),
     ]),
     test_day("2027-01-06", "B（夜。再加工したOD-GLT-09-01を含む）", no_dic(in_panels("OD-CLT-09-02", "OD-GLT-09-01"))),
     test_day("2027-01-07", "DIC用（CC・CS）", lambda piece: is_dic_test(piece) and piece["panel"].startswith(DIC_FIRST)),

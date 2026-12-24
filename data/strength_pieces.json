@@ -2270,7 +2270,7 @@
 "group": "W",
 "label": "W1",
 "position": "A-D角",
-"dic": false,
+"dic": true,
 "gauge": false
 },
 {
@@ -2501,7 +2501,7 @@
 "group": "W",
 "label": "W12",
 "position": "09-03の余り",
-"dic": false,
+"dic": true,
 "gauge": false
 },
 {
