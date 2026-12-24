@@ -4630,9 +4630,9 @@
 "gauge": false
 },
 {
-"id": "CS-CLT-03-02-C4-U",
-"panel": "CS-CLT-03-02",
-"condition": "CS-CLT-03",
+"id": "NE-CLT-00-03-C4-U",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
 "test": "縦圧縮",
 "group": "上層",
 "label": "C4-U",
@@ -4641,9 +4641,9 @@
 "gauge": false
 },
 {
-"id": "CS-CLT-03-02-C4-M",
-"panel": "CS-CLT-03-02",
-"condition": "CS-CLT-03",
+"id": "NE-CLT-00-03-C4-M",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
 "test": "縦圧縮",
 "group": "中層",
 "label": "C4-M",
@@ -4652,9 +4652,9 @@
 "gauge": false
 },
 {
-"id": "CS-CLT-03-02-C5-U",
-"panel": "CS-CLT-03-02",
-"condition": "CS-CLT-03",
+"id": "NE-CLT-00-03-C5-U",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
 "test": "縦圧縮",
 "group": "上層",
 "label": "C5-U",
@@ -4663,9 +4663,9 @@
 "gauge": false
 },
 {
-"id": "CS-CLT-03-02-C5-M",
-"panel": "CS-CLT-03-02",
-"condition": "CS-CLT-03",
+"id": "NE-CLT-00-03-C5-M",
+"panel": "NE-CLT-00-03",
+"condition": "NE-CLT",
 "test": "縦圧縮",
 "group": "中層",
 "label": "C5-M",
@@ -4674,9 +4674,9 @@
 "gauge": false
 },
 {
-"id": "CC-CLT-03-03-C4-U",
-"panel": "CC-CLT-03-03",
-"condition": "CC-CLT-03",
+"id": "NE-GLT-00-03-C4-U",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
 "test": "縦圧縮",
 "group": "上層",
 "label": "C4-U",
@@ -4685,9 +4685,9 @@
 "gauge": false
 },
 {
-"id": "CC-CLT-03-03-C4-M",
-"panel": "CC-CLT-03-03",
-"condition": "CC-CLT-03",
+"id": "NE-GLT-00-03-C4-M",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
 "test": "縦圧縮",
 "group": "中層",
 "label": "C4-M",
@@ -4696,9 +4696,9 @@
 "gauge": false
 },
 {
-"id": "CC-CLT-03-03-C5-U",
-"panel": "CC-CLT-03-03",
-"condition": "CC-CLT-03",
+"id": "NE-GLT-00-03-C5-U",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
 "test": "縦圧縮",
 "group": "上層",
 "label": "C5-U",
@@ -4707,9 +4707,9 @@
 "gauge": false
 },
 {
-"id": "CC-CLT-03-03-C5-M",
-"panel": "CC-CLT-03-03",
-"condition": "CC-CLT-03",
+"id": "NE-GLT-00-03-C5-M",
+"panel": "NE-GLT-00-03",
+"condition": "NE-GLT",
 "test": "縦圧縮",
 "group": "中層",
 "label": "C5-M",
@@ -4718,9 +4718,9 @@
 "gauge": false
 },
 {
-"id": "OD-CLT-03-02-C4-U",
-"panel": "OD-CLT-03-02",
-"condition": "OD-CLT-03",
+"id": "CC-GLT-09-03-C4-U",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
 "test": "縦圧縮",
 "group": "上層",
 "label": "C4-U",
@@ -4729,9 +4729,9 @@
 "gauge": false
 },
 {
-"id": "OD-CLT-03-02-C4-M",
-"panel": "OD-CLT-03-02",
-"condition": "OD-CLT-03",
+"id": "CC-GLT-09-03-C4-M",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
 "test": "縦圧縮",
 "group": "中層",
 "label": "C4-M",
@@ -4740,9 +4740,9 @@
 "gauge": false
 },
 {
-"id": "OD-CLT-03-02-C5-U",
-"panel": "OD-CLT-03-02",
-"condition": "OD-CLT-03",
+"id": "CC-GLT-09-03-C5-U",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
 "test": "縦圧縮",
 "group": "上層",
 "label": "C5-U",
@@ -4751,9 +4751,9 @@
 "gauge": false
 },
 {
-"id": "OD-CLT-03-02-C5-M",
-"panel": "OD-CLT-03-02",
-"condition": "OD-CLT-03",
+"id": "CC-GLT-09-03-C5-M",
+"panel": "CC-GLT-09-03",
+"condition": "CC-GLT-06",
 "test": "縦圧縮",
 "group": "中層",
 "label": "C5-M",
@@ -4762,9 +4762,9 @@
 "gauge": false
 },
 {
-"id": "OD-CLT-06-03-C4-U",
-"panel": "OD-CLT-06-03",
-"condition": "OD-CLT-06",
+"id": "CC-CLT-06-03-C4-U",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
 "test": "縦圧縮",
 "group": "上層",
 "label": "C4-U",
@@ -4773,9 +4773,9 @@
 "gauge": false
 },
 {
-"id": "OD-CLT-06-03-C4-M",
-"panel": "OD-CLT-06-03",
-"condition": "OD-CLT-06",
+"id": "CC-CLT-06-03-C4-M",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
 "test": "縦圧縮",
 "group": "中層",
 "label": "C4-M",
@@ -4784,9 +4784,9 @@
 "gauge": false
 },
 {
-"id": "OD-CLT-06-03-C5-U",
-"panel": "OD-CLT-06-03",
-"condition": "OD-CLT-06",
+"id": "CC-CLT-06-03-C5-U",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
 "test": "縦圧縮",
 "group": "上層",
 "label": "C5-U",
@@ -4795,9 +4795,273 @@
 "gauge": false
 },
 {
-"id": "OD-CLT-06-03-C5-M",
-"panel": "OD-CLT-06-03",
-"condition": "OD-CLT-06",
+"id": "CC-CLT-06-03-C5-M",
+"panel": "CC-CLT-06-03",
+"condition": "CC-CLT-06",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C5-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CS-GLT-09-02-C4-U",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C4-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CS-GLT-09-02-C4-M",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C4-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CS-GLT-09-02-C5-U",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C5-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CS-GLT-09-02-C5-M",
+"panel": "CS-GLT-09-02",
+"condition": "CS-GLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C5-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-CLT-09-03-C4-U",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C4-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-CLT-09-03-C4-M",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C4-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-CLT-09-03-C5-U",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C5-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-CLT-09-03-C5-M",
+"panel": "OD-CLT-09-03",
+"condition": "OD-CLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C5-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-GLT-09-04-C4-U",
+"panel": "OD-GLT-09-04",
+"condition": "OD-GLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C4-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-GLT-09-04-C4-M",
+"panel": "OD-GLT-09-04",
+"condition": "OD-GLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C4-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-GLT-09-04-C5-U",
+"panel": "OD-GLT-09-04",
+"condition": "OD-GLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C5-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-GLT-09-04-C5-M",
+"panel": "OD-GLT-09-04",
+"condition": "OD-GLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C5-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CS-CLT-12-02-C4-U",
+"panel": "CS-CLT-12-02",
+"condition": "CS-CLT-12",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C4-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CS-CLT-12-02-C4-M",
+"panel": "CS-CLT-12-02",
+"condition": "CS-CLT-12",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C4-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CS-CLT-12-02-C5-U",
+"panel": "CS-CLT-12-02",
+"condition": "CS-CLT-12",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C5-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CS-CLT-12-02-C5-M",
+"panel": "CS-CLT-12-02",
+"condition": "CS-CLT-12",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C5-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-CLT-12-04-C4-U",
+"panel": "OD-CLT-12-04",
+"condition": "OD-CLT-12",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C4-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-CLT-12-04-C4-M",
+"panel": "OD-CLT-12-04",
+"condition": "OD-CLT-12",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C4-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-CLT-12-04-C5-U",
+"panel": "OD-CLT-12-04",
+"condition": "OD-CLT-12",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C5-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "OD-CLT-12-04-C5-M",
+"panel": "OD-CLT-12-04",
+"condition": "OD-CLT-12",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C5-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CC-CLT-09-03-C4-U",
+"panel": "CC-CLT-09-03",
+"condition": "CC-CLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C4-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CC-CLT-09-03-C4-M",
+"panel": "CC-CLT-09-03",
+"condition": "CC-CLT-09",
+"test": "縦圧縮",
+"group": "中層",
+"label": "C4-M",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CC-CLT-09-03-C5-U",
+"panel": "CC-CLT-09-03",
+"condition": "CC-CLT-09",
+"test": "縦圧縮",
+"group": "上層",
+"label": "C5-U",
+"position": "",
+"dic": false,
+"gauge": false
+},
+{
+"id": "CC-CLT-09-03-C5-M",
+"panel": "CC-CLT-09-03",
+"condition": "CC-CLT-09",
 "test": "縦圧縮",
 "group": "中層",
 "label": "C5-M",
