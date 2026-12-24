@@ -2082,16 +2082,6 @@
    "number": 8
   },
   {
-   "id": "OD-GLT-09-02-W5",
-   "panel": "OD-GLT-09-02",
-   "condition": "OD-GLT-09",
-   "direction": "W",
-   "position": "A-D角",
-   "dic": false,
-   "note": "",
-   "number": 5
-  },
-  {
    "id": "OD-GLT-09-02-W6",
    "panel": "OD-GLT-09-02",
    "condition": "OD-GLT-09",
@@ -2220,6 +2210,36 @@
    "dic": false,
    "note": "【端距離検証】長さ115（ピン中心から端まで7.2d）、S13と対。帯鋸とボール盤で加工（2026-12-23）",
    "number": 16
+  },
+  {
+   "id": "OD-GLT-09-03-W11",
+   "panel": "OD-GLT-09-03",
+   "condition": "OD-GLT-09",
+   "direction": "W",
+   "position": "09-03の余り",
+   "dic": false,
+   "note": "09-03の端距離検証（S11〜S16）の余りから取った。W5が取れなかった分の補い（2026-12-24 矢野さん）",
+   "number": 11
+  },
+  {
+   "id": "OD-GLT-09-03-W12",
+   "panel": "OD-GLT-09-03",
+   "condition": "OD-GLT-09",
+   "direction": "W",
+   "position": "09-03の余り",
+   "dic": false,
+   "note": "09-03の端距離検証（S11〜S16）の余りから取った。W5が取れなかった分の補い（2026-12-24 矢野さん）",
+   "number": 12
+  },
+  {
+   "id": "OD-GLT-09-03-W13",
+   "panel": "OD-GLT-09-03",
+   "condition": "OD-GLT-09",
+   "direction": "W",
+   "position": "09-03の余り",
+   "dic": false,
+   "note": "09-03の端距離検証（S11〜S16）の余りから取った。W5が取れなかった分の補い（2026-12-24 矢野さん）",
+   "number": 13
   },
   {
    "id": "UV-CLT-06-01-S1",
