@@ -6264,7 +6264,7 @@
 "test": "含水率",
 "group": "",
 "label": "MC0",
-"position": "",
+"position": "余り",
 "dic": false,
 "gauge": false
 },
@@ -6275,7 +6275,7 @@
 "test": "含水率",
 "group": "",
 "label": "MC0",
-"position": "",
+"position": "余り",
 "dic": false,
 "gauge": false
 },
