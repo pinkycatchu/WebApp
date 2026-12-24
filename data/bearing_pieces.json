@@ -2226,9 +2226,9 @@
    "panel": "UV-CLT-06-01",
    "condition": "UV-CLT-06",
    "direction": "S",
-   "position": "",
+   "position": "左上",
    "dic": false,
-   "note": "",
+   "note": "帯鋸とボール盤で90角×6から取る（けがき図 drawings/CNC加工データ/作成用/UV-CLT-06-01_けがき図.png、2026-12-24 矢野さん了承）",
    "number": 1
   },
   {
@@ -2236,9 +2236,9 @@
    "panel": "UV-CLT-06-01",
    "condition": "UV-CLT-06",
    "direction": "S",
-   "position": "",
+   "position": "右上",
    "dic": true,
-   "note": "",
+   "note": "帯鋸とボール盤で90角×6から取る（けがき図 drawings/CNC加工データ/作成用/UV-CLT-06-01_けがき図.png、2026-12-24 矢野さん了承）",
    "number": 2
   },
   {
@@ -2246,9 +2246,9 @@
    "panel": "UV-CLT-06-01",
    "condition": "UV-CLT-06",
    "direction": "W",
-   "position": "",
+   "position": "中上",
    "dic": false,
-   "note": "",
+   "note": "帯鋸とボール盤で90角×6から取る（けがき図 drawings/CNC加工データ/作成用/UV-CLT-06-01_けがき図.png、2026-12-24 矢野さん了承）",
    "number": 1
   },
   {
@@ -2256,9 +2256,9 @@
    "panel": "UV-CLT-06-01",
    "condition": "UV-CLT-06",
    "direction": "W",
-   "position": "",
+   "position": "中下",
    "dic": true,
-   "note": "",
+   "note": "帯鋸とボール盤で90角×6から取る（けがき図 drawings/CNC加工データ/作成用/UV-CLT-06-01_けがき図.png、2026-12-24 矢野さん了承）",
    "number": 2
   },
   {
@@ -2266,9 +2266,9 @@
    "panel": "UV-GLT-06-01",
    "condition": "UV-GLT-06",
    "direction": "S",
-   "position": "",
+   "position": "中上",
    "dic": false,
-   "note": "",
+   "note": "帯鋸とボール盤で90角×6から取る（けがき図 drawings/CNC加工データ/作成用/UV-GLT-06-01_けがき図.png、2026-12-24 矢野さん了承）",
    "number": 1
   },
   {
@@ -2276,9 +2276,9 @@
    "panel": "UV-GLT-06-01",
    "condition": "UV-GLT-06",
    "direction": "S",
-   "position": "",
+   "position": "中下",
    "dic": true,
-   "note": "",
+   "note": "帯鋸とボール盤で90角×6から取る（けがき図 drawings/CNC加工データ/作成用/UV-GLT-06-01_けがき図.png、2026-12-24 矢野さん了承）",
    "number": 2
   },
   {
@@ -2286,9 +2286,9 @@
    "panel": "UV-GLT-06-01",
    "condition": "UV-GLT-06",
    "direction": "W",
-   "position": "",
+   "position": "左上",
    "dic": true,
-   "note": "",
+   "note": "帯鋸とボール盤で90角×6から取る（けがき図 drawings/CNC加工データ/作成用/UV-GLT-06-01_けがき図.png、2026-12-24 矢野さん了承）",
    "number": 1
   },
   {
@@ -2296,9 +2296,9 @@
    "panel": "UV-GLT-06-01",
    "condition": "UV-GLT-06",
    "direction": "W",
-   "position": "",
+   "position": "右上",
    "dic": false,
-   "note": "",
+   "note": "帯鋸とボール盤で90角×6から取る（けがき図 drawings/CNC加工データ/作成用/UV-GLT-06-01_けがき図.png、2026-12-24 矢野さん了承）",
    "number": 2
   },
   {

@@ -2500,7 +2500,7 @@
 "test": "支圧",
 "group": "S",
 "label": "S1",
-"position": "",
+"position": "左上",
 "dic": false,
 "gauge": false
 },
@@ -2511,7 +2511,7 @@
 "test": "支圧",
 "group": "S",
 "label": "S2",
-"position": "",
+"position": "右上",
 "dic": true,
 "gauge": false
 },
@@ -2522,7 +2522,7 @@
 "test": "支圧",
 "group": "W",
 "label": "W1",
-"position": "",
+"position": "中上",
 "dic": false,
 "gauge": false
 },
@@ -2533,7 +2533,7 @@
 "test": "支圧",
 "group": "W",
 "label": "W2",
-"position": "",
+"position": "中下",
 "dic": true,
 "gauge": false
 },
@@ -2544,7 +2544,7 @@
 "test": "支圧",
 "group": "S",
 "label": "S1",
-"position": "",
+"position": "中上",
 "dic": false,
 "gauge": false
 },
@@ -2555,7 +2555,7 @@
 "test": "支圧",
 "group": "S",
 "label": "S2",
-"position": "",
+"position": "中下",
 "dic": true,
 "gauge": false
 },
@@ -2566,7 +2566,7 @@
 "test": "支圧",
 "group": "W",
 "label": "W1",
-"position": "",
+"position": "左上",
 "dic": true,
 "gauge": false
 },
@@ -2577,7 +2577,7 @@
 "test": "支圧",
 "group": "W",
 "label": "W2",
-"position": "",
+"position": "右上",
 "dic": false,
 "gauge": false
 },
@@ -6044,7 +6044,7 @@
 "test": "含水率",
 "group": "",
 "label": "MC0",
-"position": "中央の残材",
+"position": "左下の90角",
 "dic": false,
 "gauge": false
 },
@@ -6055,7 +6055,7 @@
 "test": "含水率",
 "group": "",
 "label": "MC0",
-"position": "中央の残材",
+"position": "左下の90角",
 "dic": false,
 "gauge": false
 },
