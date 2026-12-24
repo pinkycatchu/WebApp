@@ -9,181 +9,276 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FullCalendarのライブラリ読み込み -->
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+  <script src="strength-core.js?v=20261224b"></script>
+  <script src="schedule-core.js?v=20261224b"></script>
+  <script src="calendar-core.js?v=20261224b"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen pb-12">
   <script src="header.js?v=20261224b"></script>
   <main class="container mx-auto px-4 max-w-4xl">
 
-    <!-- 凡例（色の説明） -->
-    <div class="bg-white p-4 rounded-t-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-b-0 border-stone-200 flex gap-4 text-sm font-bold">
-      <div class="flex items-center gap-2">
-        <span class="w-4 h-4 bg-[#3ba6f1] rounded-sm inline-block"></span>
-        <span>重量測定日</span>
+    <!-- 凡例と、月・週の切り替え -->
+    <div class="bg-white p-4 rounded-t-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-b-0 border-stone-200 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold">
+        <span class="flex items-center gap-1"><span class="w-3 h-3 bg-stone-700 rounded-sm inline-block"></span>試験の予定（🪚加工 📏測定 🏷️ゲージ 🎨白塗り 🧪試験 🌡️全乾確認 🔥乾燥開始）</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 bg-[#3ba6f1] rounded-sm inline-block"></span>⚖️ 重量測定</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 bg-red-500 rounded-sm inline-block"></span>🏁 暴露終了</span>
       </div>
-      <div class="flex items-center gap-2">
-        <span class="w-4 h-4 bg-red-500 rounded-sm inline-block"></span>
-        <span>暴露終了予定日</span>
+      <div class="flex rounded-full border border-stone-300 overflow-hidden text-sm font-semibold">
+        <button type="button" id="view-month" onclick="setView('month')" class="px-4 py-1.5">月</button>
+        <button type="button" id="view-week" onclick="setView('week')" class="px-4 py-1.5">週</button>
       </div>
     </div>
 
-    <!-- カレンダー本体の表示エリア -->
     <div class="bg-white p-2 md:p-6 rounded-b-[10px] shadow-[0_4px_16px_rgba(0,0,0,0.05)] border border-t-0 border-stone-200 mb-6">
       <div id="loading" class="text-center py-12">
         <div class="animate-spin inline-block w-8 h-8 border-4 border-[#3ba6f1] border-t-transparent rounded-full" role="status"></div>
-        <p class="mt-2 text-stone-500">スプレッドシートから予定を取得中...</p>
+        <p class="mt-2 text-stone-500">予定を取得中...</p>
       </div>
-
+      <p id="log-status" class="hidden text-xs text-stone-500 px-2 pb-2"></p>
+      <p class="text-xs text-stone-500 px-2 pb-2" id="month-hint">日付か予定を押すと、その日の流れを試験片まで出します。</p>
       <div id="calendar" class="hidden"></div>
+      <div id="week" class="hidden">
+        <div class="flex items-center justify-between mb-2">
+          <button type="button" onclick="moveWeek(-7)" class="text-sm font-semibold rounded-full border border-stone-300 px-3 py-1.5">◀ 前の週</button>
+          <button type="button" onclick="moveWeek(0)" class="text-sm font-semibold text-[#3398e1] px-3 py-1.5">今週</button>
+          <button type="button" onclick="moveWeek(7)" class="text-sm font-semibold rounded-full border border-stone-300 px-3 py-1.5">次の週 ▶</button>
+        </div>
+        <div id="week-body"></div>
+      </div>
     </div>
   </main>
 
-  <!-- イベント詳細ダイアログ -->
-  <div id="event-dialog" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm flex items-center justify-center z-[60] hidden">
-    <div id="event-dialog-panel" class="bg-white rounded-[16px] shadow-[0_12px_45px_rgba(17,12,46,0.12)] border border-stone-200 max-w-md w-full mx-4 p-6">
-      <div class="flex justify-between items-start mb-4">
-        <h3 id="event-dialog-title" class="font-display text-lg text-stone-950">詳細</h3>
-        <button onclick="closeEventDialog()" class="text-stone-400 hover:text-stone-600 transition" aria-label="閉じる">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
+  <!-- 1日の詳細（下から開く） -->
+  <div id="event-dialog" class="fixed inset-0 bg-stone-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-[60] hidden">
+    <div id="event-dialog-panel" class="bg-white rounded-t-[16px] sm:rounded-[16px] shadow-[0_12px_45px_rgba(17,12,46,0.12)] border border-stone-200 max-w-lg w-full max-h-[85%] overflow-y-auto p-5">
+      <div class="flex justify-between items-start mb-2">
+        <h3 id="event-dialog-title" class="font-display text-xl text-stone-950">詳細</h3>
+        <button type="button" onclick="closeEventDialog()" class="text-sm font-semibold text-stone-600 px-3 py-1">閉じる</button>
       </div>
-      <div id="event-dialog-body" class="text-sm text-stone-700 whitespace-pre-line leading-6"></div>
-      <div class="mt-6 flex justify-end">
-        <button onclick="closeEventDialog()" class="bg-[#3ba6f1] border border-[#3398e1] text-white px-4 py-2 rounded-full hover:bg-[#3398e1] transition">
-          閉じる
-        </button>
-      </div>
+      <div id="event-dialog-body"></div>
     </div>
   </div>
 
   <script>
     // GASウェブアプリURLはheader.jsのwindow.GAS_API_URL_GLOBALを共通利用
     const GAS_API_URL = window.GAS_API_URL_GLOBAL;
+    const VIEW_KEY = 'calendar_view';
 
-    let calendar; // カレンダーオブジェクト
+    let calendar = null;
+    let specimens = [];
+    let schedule = null;   // data/schedule.json（試験の予定）
+    let pieces = null;     // data/strength_pieces.json
+    let latest = null;     // 強度試験の記録の今の状態。読めないうちは済を出さない
+    let logState = "loading";
+    let weekStart = CalendarCore.weekOf(ScheduleCore.ymd(new Date()))[0];
+    let openDate = null;
 
     window.addEventListener('DOMContentLoaded', () => {
       if (!window.requireLogin()) return;
-      fetchDataAndRenderCalendar();
+      loadAll();
     });
 
-    async function fetchDataAndRenderCalendar() {
-      document.getElementById('loading').classList.remove('hidden');
-      
-      try {
-        const response = await fetch(`${GAS_API_URL}?password=${encodeURIComponent(appPassword)}`);
-        const result = await response.json();
-
-        if (result.status === "success") {
-          // データの取得が成功したらカレンダーを描画
-          renderCalendar(result.data);
-        } else if (result.status === "auth_error") {
-          localStorage.removeItem('app_password');
-          await window.showAlert("パスワードが間違っています。再度ログインしてください。");
-          location.reload();
-        } else {
-          await window.showAlert("エラー: " + result.message);
-        }
-      } catch (error) {
-        console.error("エラー:", error);
-        await window.showAlert("通信エラーが発生しました。");
-      } finally {
-        document.getElementById('loading').classList.add('hidden');
+    async function loadAll() {
+      const local = name => fetch(`data/${name}.json`, { cache: 'no-cache' }).then(response => response.json()).catch(() => null);
+      const [specimenResult, scheduleData, pieceData] = await Promise.all([
+        fetch(`${GAS_API_URL}?password=${encodeURIComponent(appPassword)}`).then(response => response.json()).catch(error => ({ status: "network", message: String(error) })),
+        local("schedule"), local("strength_pieces"),
+      ]);
+      document.getElementById('loading').classList.add('hidden');
+      if (specimenResult.status === "auth_error") {
+        localStorage.removeItem('app_password');
+        await window.showAlert("パスワードが間違っています。再度ログインしてください。");
+        location.reload();
+        return;
       }
+      if (specimenResult.status === "success") specimens = specimenResult.data;
+      else await window.showAlert(`試験体の一覧を読み込めませんでした（重量測定・暴露終了は出ません）：${specimenResult.message || ""}`);
+      schedule = scheduleData && Array.isArray(scheduleData.days) ? scheduleData : null;
+      pieces = pieceData && Array.isArray(pieceData.pieces) ? pieceData.pieces : null;
+      if (!schedule) await window.showAlert("試験の予定（data/schedule.json）を読み込めませんでした。");
+      setView(localStorage.getItem(VIEW_KEY) === "week" ? "week" : "month");
+      loadLog();  // 済の数は記録を読んでから足す（カレンダーを待たせない）
     }
 
-    // カレンダーを描画する関数
-    function renderCalendar(data) {
-      const calendarEl = document.getElementById('calendar');
-      calendarEl.classList.remove('hidden');
+    async function loadLog() {
+      showLogStatus();
+      try {
+        const json = await (await fetch(`${GAS_API_URL}?password=${encodeURIComponent(appPassword)}&action=get_strength_log`)).json();
+        if (json.status !== "success" || !StrengthCore.isStrengthLog(json) || !pieces) throw new Error("log");
+        let queued = [];
+        try { queued = JSON.parse(localStorage.getItem('strength_queue')) || []; } catch (e) {}
+        latest = StrengthCore.latestEntries(StrengthCore.mergeLog(json.data, queued));
+        logState = "ok";
+      } catch (e) {
+        logState = "failed";
+      }
+      showLogStatus();
+      renderAll();
+    }
 
-      // 予定（イベント）の配列を作成
+    function showLogStatus() {
+      const line = document.getElementById('log-status');
+      line.textContent = logState === "loading" ? "強度試験の記録を読み込み中です。済の数はこのあと出ます。" : logState === "failed" ? "強度試験の記録を読めませんでした。済の数は出していません。" : "";
+      line.classList.toggle('hidden', logState === "ok");
+    }
+
+    // ---------- まとめ ----------
+    const specimenDays = () => CalendarCore.specimenDays(specimens);
+    const scheduleDay = date => schedule ? schedule.days.find(day => day.date === date) || null : null;
+    const progressOf = task => latest ? ScheduleCore.progress(task, pieces, latest) : null;
+
+    function buildEvents() {
       const events = [];
-
-      data.forEach(item => {
-        // ① 次回測定日の予定を作成 (青色)
-        if (item.next_measurements && item.next_measurements !== '-') {
-          // YYYY/MM/DD を YYYY-MM-DD に変換
-          const dateStr = item.next_measurements.replace(/\//g, '-');
-          events.push({
-            title: `⚖️ ${item.specimen_id}`,
-            start: dateStr,
-            allDay: true,
-            color: '#3ba6f1', // Cyan Signal
-            extendedProps: {
-              type: '測定日',
-              material: item.material,
-              location: item.current_location,
-              status: item.status
-            }
-          });
-        }
-
-        // ② 暴露終了予定日の予定を作成 (赤色)
-        if (item.expected_end && item.expected_end !== '-') {
-          const endDateStr = item.expected_end.replace(/\//g, '-');
-          events.push({
-            title: `🏁 ${item.specimen_id}`,
-            start: endDateStr,
-            allDay: true,
-            color: '#ef4444', // Tailwind red-500
-            extendedProps: {
-              type: '暴露終了',
-              material: item.material,
-              location: item.current_location,
-              status: item.status
-            }
-          });
-        }
+      if (schedule) schedule.days.forEach(day => {
+        const rows = CalendarCore.summarizeDay(day, latest ? progressOf : null);
+        rows.forEach((row, index) => events.push({
+          title: `${row.finished ? "✅" : row.icon} ${row.label} ${row.done !== null ? `${row.done}/${row.total}` : row.total}`,
+          start: day.date, allDay: true, order: index,
+          color: row.finished ? '#a8a29e' : '#44403c',
+        }));
+        if (!rows.length && day.note) events.push({ title: `📝 ${day.note}`, start: day.date, allDay: true, order: 0, color: '#e7e5e4', textColor: '#1c1917' });
       });
+      specimenDays().forEach((lists, date) => {
+        if (lists.weigh.length) events.push({ title: `⚖️ 重量 ${lists.weigh.length}`, start: date, allDay: true, order: 20, color: '#3ba6f1' });
+        if (lists.end.length) events.push({ title: `🏁 終了 ${lists.end.length}`, start: date, allDay: true, order: 21, color: '#ef4444' });
+      });
+      return events;
+    }
 
-      // FullCalendarの初期化と設定
-      calendar = new FullCalendar.Calendar(calendarEl, {
+    function renderAll() {
+      if (!document.getElementById('calendar').classList.contains('hidden')) renderMonth();
+      if (!document.getElementById('week').classList.contains('hidden')) renderWeek();
+      if (openDate) openDay(openDate);
+    }
+
+    function renderMonth() {
+      const events = buildEvents();
+      if (calendar) { calendar.removeAllEvents(); calendar.addEventSource(events); return; }
+      calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
         initialView: 'dayGridMonth',
-        locale: 'ja', // 日本語化
-        contentHeight: 'auto', // 画面サイズに合わせて高さを自動調整
-        events: events,
-        
-        // カレンダー上の予定をクリックした時の動作
-        eventClick: function(info) {
-          const props = info.event.extendedProps;
-          const msg = `【${props.type}】\n`
-                + `試験体ID: ${info.event.title.replace(/⚖️ |🏁 /g, '')}\n`
-                + `素材: ${props.material || '-'}\n`
-                + `現在地: ${props.location || '-'}\n`
-                + `状態: ${props.status || '-'}`;
-
-          showEventDialog('詳細', msg);
-        }
+        locale: 'ja',
+        contentHeight: 'auto',
+        dayMaxEvents: 4,   // 多い日は「+他n件」にたたむ（押すとその日の詳細）
+        eventOrder: 'order',
+        events,
+        eventClick: info => openDay(ScheduleCore.ymd(info.event.start)),
+        dateClick: info => openDay(info.dateStr),
+        moreLinkClick: info => { openDay(ScheduleCore.ymd(info.date)); return "none"; },
       });
-
       calendar.render();
     }
 
-    function showEventDialog(title, message) {
-      document.getElementById('event-dialog-title').textContent = title;
-      document.getElementById('event-dialog-body').textContent = message;
+    function setView(view) {
+      try { localStorage.setItem(VIEW_KEY, view); } catch (e) {}
+      document.getElementById('calendar').classList.toggle('hidden', view !== "month");
+      document.getElementById('month-hint').classList.toggle('hidden', view !== "month");
+      document.getElementById('week').classList.toggle('hidden', view !== "week");
+      [["month", "view-month"], ["week", "view-week"]].forEach(([name, id]) => {
+        const button = document.getElementById(id);
+        button.className = `px-4 py-1.5 ${name === view ? "bg-[#3ba6f1] text-white" : "bg-white text-stone-700"}`;
+      });
+      if (view === "month") renderMonth(); else renderWeek();
+    }
+
+    function moveWeek(days) {
+      if (days === 0) weekStart = CalendarCore.weekOf(ScheduleCore.ymd(new Date()))[0];
+      else {
+        const [year, month, date] = weekStart.split("-").map(Number);
+        weekStart = ScheduleCore.ymd(new Date(year, month - 1, date + days));
+      }
+      renderWeek();
+    }
+
+    function renderWeek() {
+      const today = ScheduleCore.ymd(new Date());
+      document.getElementById('week-body').innerHTML = CalendarCore.weekOf(weekStart).map(date => {
+        const content = dayHtml(date);
+        return `<section class="border-t border-stone-200 py-3 ${date === today ? "bg-[#c1e1f7]/30 -mx-2 px-2 rounded-[10px]" : ""}">
+          <h4 class="font-display text-lg text-stone-950 mb-1">${shortDay(date)}${date === today ? '<span class="ml-2 text-xs font-bold text-[#3398e1]">今日</span>' : ""}</h4>
+          ${content || '<p class="text-xs text-stone-400">予定なし</p>'}
+        </section>`;
+      }).join("");
+    }
+
+    // ---------- 1日の詳細 ----------
+    const escapeHtml = text => String(text).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    const labelOf = id => id.split("-").slice(4).join("-");
+    function shortDay(iso) {
+      const [year, month, date] = iso.split("-").map(Number);
+      const day = new Date(year, month - 1, date);
+      return `${month}/${date}（${"日月火水木金土"[day.getDay()]}）`;
+    }
+
+    // ホームの「今日の予定」と同じ行き先（作業の工程を、この予定の条件だけに絞って開く）
+    const SCHEDULE_LINKS = { process: "detail", measure: "weight", rework: "weight", gauge: "gauge", paint: "paint", test: "test" };
+    function scheduleLink(task) {
+      if (task.kind === "drystart" || task.kind === "drycheck") return "strength.html?view=alldry" + (task.test ? "&test=" + encodeURIComponent(task.test) : "");
+      const conditions = [...new Set(task.ids.map(id => (pieces || []).find(piece => piece.id === id)).filter(Boolean).map(piece => piece.condition))];
+      const stage = SCHEDULE_LINKS[task.kind] || "test";
+      return conditions.length ? `strength.html?stage=${stage}&conditions=${encodeURIComponent(conditions.join(','))}` : `strength.html?stage=${stage}`;
+    }
+
+    function taskHtml(task) {
+      const progress = progressOf(task);
+      const done = new Set(progress ? progress.done : []);
+      const total = task.count ?? task.ids.length;
+      const finished = progress && progress.done.length >= progress.total;
+      // 乾燥はどの片を入れるか決めていないので、数だけ出す
+      const panels = task.count !== undefined ? (task.note ? `<p class="text-xs text-stone-500 py-1">${escapeHtml(task.note)}</p>` : "")
+        : ScheduleCore.byPanel(task.ids).map(group => `
+          <div class="flex flex-wrap items-center gap-1 py-1">
+            <span class="text-xs font-semibold text-stone-700 w-28 shrink-0">${escapeHtml(group.panel)}</span>
+            ${group.ids.map(id => `<span class="text-[11px] rounded-full border px-2 py-0.5 ${done.has(id) ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-stone-300 text-stone-700"}">${done.has(id) ? "✓ " : ""}${escapeHtml(labelOf(id))}</span>`).join("")}
+          </div>`).join("");
+      return `<details class="border-t border-stone-100 py-2">
+        <summary class="flex items-center justify-between cursor-pointer gap-3">
+          <span class="text-sm font-semibold text-stone-900">${finished ? "✅ " : ""}${escapeHtml(task.title)}</span>
+          <span class="flex items-center gap-2 shrink-0"><span class="font-display text-base ${finished ? "text-emerald-700" : "text-stone-900"}">${progress ? `${progress.done.length}/${progress.total}` : total}</span>
+          <a href="${scheduleLink(task)}" class="text-xs rounded-full border border-stone-300 px-3 py-1 hover:bg-stone-50" onclick="event.stopPropagation()">作業へ</a></span>
+        </summary>
+        <div class="mt-1">${panels}</div>
+      </details>`;
+    }
+
+    function specimenListHtml(icon, title, ids, colorClass) {
+      if (!ids.length) return "";
+      return `<details class="border-t border-stone-100 py-2">
+        <summary class="flex items-center justify-between cursor-pointer gap-3">
+          <span class="text-sm font-semibold ${colorClass}">${icon} ${title}</span><span class="font-display text-base">${ids.length}</span>
+        </summary>
+        <p class="text-[11px] text-stone-700 mt-1 leading-5">${ids.map(escapeHtml).join("・")}</p>
+      </details>`;
+    }
+
+    // その日の中身（なければ空文字）。工程は名前だけ出し、押すと試験片まで開く
+    function dayHtml(date) {
+      const day = scheduleDay(date);
+      const lists = specimenDays().get(date) || { weigh: [], end: [] };
+      const parts = [];
+      if (day && day.note) parts.push(`<p class="text-xs text-stone-600 mb-1">${escapeHtml(day.note)}</p>`);
+      if (day) parts.push(...day.tasks.map(taskHtml));
+      parts.push(specimenListHtml("⚖️", "重量測定", lists.weigh, "text-[#3398e1]"));
+      parts.push(specimenListHtml("🏁", "暴露終了予定", lists.end, "text-red-600"));
+      return parts.join("");
+    }
+
+    function openDay(date) {
+      openDate = date;
+      document.getElementById('event-dialog-title').textContent = shortDay(date);
+      document.getElementById('event-dialog-body').innerHTML = (dayHtml(date) || '<p class="text-sm text-stone-500">予定はありません。</p>')
+        + (latest ? "" : '<p class="text-xs text-stone-500 mt-2">強度試験の記録を確認中か、読めませんでした。済の数は出していません。</p>');
       document.getElementById('event-dialog').classList.remove('hidden');
     }
 
     function closeEventDialog() {
+      openDate = null;
       document.getElementById('event-dialog').classList.add('hidden');
     }
 
-    document.addEventListener('click', function(event) {
-      const menu = document.getElementById('mobile-menu');
-      const button = event.target.closest('button[onclick="toggleMenu()"]');
-
-      if (!menu.classList.contains('hidden') && !button && !menu.contains(event.target)) {
-        menu.classList.add('hidden');
-      }
-
-      const dialog = document.getElementById('event-dialog');
-      if (!dialog.classList.contains('hidden') && event.target === dialog) {
-        closeEventDialog();
-      }
+    document.getElementById('event-dialog').addEventListener('click', event => {
+      if (event.target.id === 'event-dialog') closeEventDialog();
     });
   </script>
 </body>
