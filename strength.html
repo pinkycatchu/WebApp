@@ -10,6 +10,7 @@
   <script src="strength-core.js?v=20261224b"></script>
   <script src="photo-queue.js?v=20261224b"></script>
   <script src="dimension-guide.js?v=20261224b"></script>
+  <script src="voice-number.js?v=20261224b"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -96,6 +97,7 @@
       <button type="button" onclick="closeEntry()" class="text-sm font-semibold text-stone-600 py-2 pr-4">閉じる</button>
       <p id="entry-count" class="text-sm font-semibold text-stone-500"></p>
       <div class="flex items-center">
+        <button type="button" onclick="toggleVoice()" id="entry-voice-toggle" class="hidden text-sm font-semibold text-[#3398e1] py-2 px-3"></button>
         <button type="button" onclick="toggleSound()" id="entry-sound" class="text-sm font-semibold text-[#3398e1] py-2 px-3"></button>
         <button type="button" onclick="toggleHand()" id="entry-hand" class="text-sm font-semibold text-[#3398e1] py-2 pl-3"></button>
       </div>
@@ -116,6 +118,7 @@
       </div>
       <p id="entry-value-row" class="mt-3"><span id="entry-value" class="text-6xl font-medium text-stone-950"></span> <span id="entry-unit" class="text-xl text-stone-500"></span></p>
       <p id="entry-previous" class="text-xs text-stone-500 mt-1 h-4"></p>
+      <p id="entry-voice" class="hidden text-xs font-semibold text-[#3398e1] mt-1 h-4 truncate"></p>
     </div>
     <div id="keypad" class="w-[84%] max-w-md px-3 pb-3">
       <div class="grid grid-cols-3 gap-2" id="keypad-grid"></div>
@@ -227,6 +230,7 @@
       buildKeypad();
       applyHand();
       applySound();
+      applyVoice();
       window.addEventListener('online', flushQueue);
       document.addEventListener('keydown', handleKeyboard);
       document.getElementById('tf-photo-input').addEventListener('change', event => { addTestPhoto(event.target.files[0]); event.target.value = ""; });
@@ -1113,6 +1117,7 @@
       moveTo(0, 0);
       document.getElementById('entry').classList.remove('hidden');
       document.body.style.overflow = "hidden";
+      startVoice();
     }
 
     function lastExposureWeight(panel) {
@@ -1835,10 +1840,12 @@
       moveTo(0, everything ? 0 : firstMissingItem(order[0]));
       document.getElementById('entry').classList.remove('hidden');
       document.body.style.overflow = "hidden";
+      startVoice();
     }
 
     function closeEntry() {
       session = null;
+      stopVoice();
       document.getElementById('entry').classList.add('hidden');
       closeChooser();
       document.body.style.overflow = "";
@@ -2127,6 +2134,101 @@
       try { localStorage.setItem(SOUND_KEY, soundEnabled() ? "off" : "on"); } catch (e) {}
       applySound();
       playSound("next");  // 入れたときに鳴るのを確かめられるように
+    }
+
+    // ---------- 音声入力（手を使わずに値を入れて「OK」で確定、「NG」で消す。2026-12-24 矢野さん） ----------
+    // 聞き取りは Chrome の SpeechRecognition（声はGoogleに送られる）。読み上げはせず、値は画面に大きく出すだけ
+    const VOICE_KEY = 'voice_input';
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognizer = null;
+    let voiceListening = false;
+
+    function voiceEnabled() {
+      try { return localStorage.getItem(VOICE_KEY) === "on"; } catch (e) { return false; }
+    }
+
+    function setVoiceStatus(text) {
+      const line = document.getElementById('entry-voice');
+      line.textContent = text;
+      line.classList.toggle('hidden', !text);
+    }
+
+    function applyVoice() {
+      const button = document.getElementById('entry-voice-toggle');
+      button.classList.toggle('hidden', !Recognition);  // 音声認識のないブラウザでは出さない
+      button.textContent = voiceEnabled() ? "🎤 音声" : "🎤 切";
+    }
+
+    function toggleVoice() {
+      try { localStorage.setItem(VOICE_KEY, voiceEnabled() ? "off" : "on"); } catch (e) {}
+      applyVoice();
+      if (voiceEnabled()) startVoice(); else stopVoice();
+    }
+
+    function startVoice() {
+      if (!Recognition || !voiceEnabled() || !session || voiceListening) return;
+      if (!recognizer) {
+        recognizer = new Recognition();
+        recognizer.lang = "ja-JP";
+        recognizer.continuous = true;
+        recognizer.interimResults = true;
+        recognizer.onresult = onVoiceResult;
+        recognizer.onerror = event => {
+          if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+            try { localStorage.setItem(VOICE_KEY, "off"); } catch (e) {}
+            applyVoice();
+            stopVoice();
+            window.showAlert("マイクが使えないため、音声入力を切りました。ブラウザの設定でマイクを許可してから、もう一度「🎤」を押してください。");
+          } else if (event.error === "network") setVoiceStatus("🎤 通信できません（テンキーで入力してください）");
+        };
+        // Androidでは黙っていると数秒で聞き取りが終わるので、入力画面を開いている間は聞き直す
+        recognizer.onend = () => {
+          voiceListening = false;
+          if (session && voiceEnabled()) setTimeout(startVoice, 250);
+          else setVoiceStatus("");
+        };
+      }
+      try { recognizer.start(); voiceListening = true; setVoiceStatus("🎤 聞いています（数字 → 「OK」で確定、「NG」で消す）"); } catch (e) {}
+    }
+
+    function stopVoice() {
+      setVoiceStatus("");
+      if (recognizer && voiceListening) { try { recognizer.stop(); } catch (e) {} }
+    }
+
+    function isVisible(id) {
+      const element = document.getElementById(id);
+      return element && !element.classList.contains('hidden');
+    }
+
+    function onVoiceResult(event) {
+      for (let index = event.resultIndex; index < event.results.length; index++) {
+        const result = event.results[index];
+        const heard = result[0].transcript;
+        if (!result.isFinal) { setVoiceStatus(`🎤 「${heard}」`); continue; }
+        handleUtterance(heard);
+      }
+    }
+
+    function handleUtterance(heard) {
+      const { value, command } = VoiceNumber.parseUtterance(heard);
+      if (value === null && command === null) { setVoiceStatus(`🎤 「${heard}」は数字として読めませんでした`); return; }
+      setVoiceStatus(`🎤 「${heard}」`);
+      // 確認の画面が出ているときは、OKで記録、NGでやめる
+      if (isVisible('custom-dialog-overlay')) {
+        if (command === "ok") document.getElementById('custom-dialog-ok').click();
+        else if (command === "ng") document.getElementById(isVisible('custom-dialog-cancel') ? 'custom-dialog-cancel' : 'custom-dialog-ok').click();
+        return;
+      }
+      if (!session || committing || isVisible('chooser')) return;
+      if (value !== null) {
+        if (value.length > 8) { playSound("reject"); return; }
+        typed = value;
+        pristine = false;
+        renderEntry();
+      }
+      if (command === "ok") commitValue();
+      else if (command === "ng") { typed = ""; pristine = false; playSound("⌫"); renderEntry(); }
     }
   </script>
 </body>
