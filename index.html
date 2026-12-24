@@ -360,8 +360,8 @@
     const SCHEDULE_LINKS = { process: "detail", measure: "weight", rework: "weight", gauge: "gauge", paint: "paint", test: "test" };
     // 「作業」の工程を、この予定の条件だけに絞って開く
     function scheduleLink(task) {
-      // 乾燥は試験した支圧の片なので、支圧の欄で開く（条件をまたぐので絞らない）
-      if (task.kind === "drystart" || task.kind === "drycheck") return "strength.html?test=" + encodeURIComponent("支圧");
+      // 乾燥は試験した支圧の片で、条件をまたぐので、すべての条件をまとめた全乾の画面で開く
+      if (task.kind === "drystart" || task.kind === "drycheck") return "strength.html?view=alldry";
       const conditions = [...new Set(task.ids.map(id => (sources.pieces || []).find(piece => piece.id === id)).filter(Boolean).map(piece => piece.condition))];
       const stage = SCHEDULE_LINKS[task.kind] || "test";
       return conditions.length ? `strength.html?stage=${stage}&conditions=${encodeURIComponent(conditions.join(','))}` : `strength.html?stage=${stage}`;
