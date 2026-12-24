@@ -1251,6 +1251,9 @@
       if (postTest) {
         // すべての条件の画面では、種類ごとに同じ説明を繰り返さない
         if (!allDry || test === allDryTests()[0]) body.appendChild(note("乾かす片だけ記録します（全部でなくてよい）。炉に入れるときに1回量ってください（そこから3日を数えます）。試験時の含水率＝（試験前の重量 − 全乾重量）÷ 全乾重量。"));
+        // φ12で試し直す片の元は、ここに出さない理由を書く（2026-12-24 矢野さん。試験したのに出ないと迷うため）
+        const waitingRetest = pieces.filter(piece => piece.retested && piece.test === test && (allDry || piece.condition === currentCondition) && Core.isTested(piece, latest));
+        if (waitingRetest.length) body.appendChild(note(`φ12で試し直す元の片${waitingRetest.length}体は、ここに出しません（φ12の試験の後に、-D12の付いた片として乾かします）。`));
         const fresh = targets.filter(piece => !started(piece));
         if (fresh.length) {
           const begin = document.createElement('button');
