@@ -2544,7 +2544,7 @@
 "test": "支圧",
 "group": "S",
 "label": "S1",
-"position": "中上",
+"position": "左上",
 "dic": false,
 "gauge": false
 },
@@ -2555,7 +2555,7 @@
 "test": "支圧",
 "group": "S",
 "label": "S2",
-"position": "中下",
+"position": "右上",
 "dic": true,
 "gauge": false
 },
@@ -2566,7 +2566,7 @@
 "test": "支圧",
 "group": "W",
 "label": "W1",
-"position": "左上",
+"position": "中上",
 "dic": true,
 "gauge": false
 },
@@ -2577,7 +2577,7 @@
 "test": "支圧",
 "group": "W",
 "label": "W2",
-"position": "右上",
+"position": "中下",
 "dic": false,
 "gauge": false
 },
@@ -3528,6 +3528,50 @@
 "dic": false,
 "gauge": false,
 "retest_of": "OD-CLT-06-02-W6"
+},
+{
+"id": "UV-CLT-06-01-S3",
+"panel": "UV-CLT-06-01",
+"condition": "UV-CLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "右下",
+"dic": false,
+"gauge": false
+},
+{
+"id": "UV-CLT-06-01-W3",
+"panel": "UV-CLT-06-01",
+"condition": "UV-CLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "左下",
+"dic": false,
+"gauge": false
+},
+{
+"id": "UV-GLT-06-01-S3",
+"panel": "UV-GLT-06-01",
+"condition": "UV-GLT-06",
+"test": "支圧",
+"group": "S",
+"label": "S3",
+"position": "右下",
+"dic": false,
+"gauge": false
+},
+{
+"id": "UV-GLT-06-01-W3",
+"panel": "UV-GLT-06-01",
+"condition": "UV-GLT-06",
+"test": "支圧",
+"group": "W",
+"label": "W3",
+"position": "左下",
+"dic": false,
+"gauge": false
 },
 {
 "id": "NE-CLT-00-03-C1-U",
