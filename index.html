@@ -8,14 +8,15 @@
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="strength-core.js?v=20261224b"></script>
-  <script src="dashboard-core.js?v=20261224b"></script>
-  <script src="schedule-core.js?v=20261224b"></script>
-  <script src="photo-queue.js?v=20261224b"></script>
+  <script src="strength-core.js?v=20261225a"></script>
+  <script src="dashboard-core.js?v=20261225a"></script>
+  <script src="schedule-core.js?v=20261225a"></script>
+  <script src="reschedule.js?v=20261225a"></script>
+  <script src="photo-queue.js?v=20261225a"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261224b"></script>
+  <script src="header.js?v=20261225a"></script>
 
   <main class="container mx-auto px-4 py-6">
 
@@ -179,7 +180,7 @@
       window.LOCATIONS.forEach(location => document.getElementById('bulk-location').appendChild(new Option(location, location)));
       window.PhotoQueue.onChange(({ names }) => { unsentPhotos = names; renderTodos(); });
       renderTodos();
-      if (window.appPassword) fetchData();
+      if (window.appPassword) { fetchData(); Reschedule.flush().then(renderTodos); }
 
       const number = id => { const value = parseInt(document.getElementById(id).value, 10); return isNaN(value) ? null : value; };
       ['search-input', 'days-min', 'days-max'].forEach(id => document.getElementById(id).addEventListener('input', () => {
@@ -368,15 +369,17 @@
     }
     function renderSchedule() {
       const box = document.getElementById('schedule-body');
-      const schedule = sources.schedule;
-      if (schedule === undefined) { box.innerHTML = '<p class="text-sm text-stone-500">読み込み中...</p>'; return; }
-      if (!schedule || !Array.isArray(schedule.days)) { box.innerHTML = '<p class="text-sm text-red-600">予定（data/schedule.json）を読み込めませんでした。</p>'; return; }
-      const { today, next } = window.ScheduleCore.pick(schedule, new Date());
+      const baseSchedule = sources.schedule;
+      if (baseSchedule === undefined) { box.innerHTML = '<p class="text-sm text-stone-500">読み込み中...</p>'; return; }
+      if (!baseSchedule || !Array.isArray(baseSchedule.days)) { box.innerHTML = '<p class="text-sm text-red-600">予定（data/schedule.json）を読み込めませんでした。</p>'; return; }
       // 記録が読めないうちは済を付けない（終わっていないのに済、終わったのに未、と思わせない）
       const log = Array.isArray(sources.log) && Array.isArray(sources.pieces) ? sources.log : null;
-      let queued = [];
-      try { queued = JSON.parse(localStorage.getItem('strength_queue')) || []; } catch (e) {}
-      const latest = log ? window.StrengthCore.latestEntries(window.StrengthCore.mergeLog(log, queued)) : null;
+      const latest = log ? window.StrengthCore.latestEntries(window.StrengthCore.mergeLog(log, Reschedule.recent())) : null;
+      // アプリで動かした予定（stage "move"、2026-12-25）を重ねる。記録が読めないうちは動かせない
+      const schedule = latest ? window.ScheduleCore.applyMoves(baseSchedule, latest) : baseSchedule;
+      Reschedule.context = () => latest ? { schedule, pieces: sources.pieces, latest, onSaved: renderSchedule } : null;
+      const { today, next } = window.ScheduleCore.pick(schedule, new Date());
+      const todayIso = window.ScheduleCore.ymd(new Date());
       // 今日の工程が空（測定なしの日など）なら、今日の一言に続けて次の予定を出す
       const working = today && today.tasks.length;
       const day = working ? today : next;
@@ -390,9 +393,9 @@
           ${left.map(item => `<div class="py-1 border-t border-red-100">
             <p class="text-xs font-semibold text-red-800">${shortDay(item.date)} ${item.title}（${item.ids.length || `あと${item.short}体`}）
               <a href="${scheduleLink(item)}" class="ml-1 underline">作業へ</a></p>
-            ${window.ScheduleCore.byPanel(item.ids).map(group => `<p class="text-[11px] text-stone-700"><span class="font-semibold">${group.panel}</span> ${group.ids.map(labelOf).join("・")}</p>`).join("")}
+            ${window.ScheduleCore.byPanel(item.ids).map(group => `<p class="text-[11px] text-stone-700 flex flex-wrap items-center gap-1 py-0.5"><span class="font-semibold">${group.panel}</span> ${group.ids.map(labelOf).join("・")} ${Reschedule.buttonHtml(item.date, group.ids)}</p>`).join("")}
           </div>`).join("")}
-          <p class="text-[11px] text-stone-500 mt-1">予定を組み直すときは、クロコに「残りを後ろへ回して」と頼んでください。</p>
+          <p class="text-[11px] text-stone-500 mt-1">「別の日へ」で、その試験片のその日の工程をまとめて動かせます。</p>
         </div>` : "";
       if (!day) { box.innerHTML = `${leftHtml}${todayNote}<p class="text-sm text-stone-500">これからの予定はありません。</p>`; return; }
       const tasks = day.tasks.map(task => {
@@ -403,7 +406,8 @@
         const panels = task.count !== undefined ? `<p class="text-xs text-stone-500 py-1">${task.note || ""}</p>` : window.ScheduleCore.byPanel(task.ids).map(group => `
           <div class="flex flex-wrap items-center gap-1 py-1">
             <span class="text-xs font-semibold text-stone-700 w-28 shrink-0">${group.panel}</span>
-            ${group.ids.map(id => `<span class="text-[11px] rounded-full border px-2 py-0.5 ${done.has(id) ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-stone-300 text-stone-700"}">${done.has(id) ? "✓ " : ""}${labelOf(id)}</span>`).join("")}
+            ${group.ids.map(id => `<span class="text-[11px] rounded-full border px-2 py-0.5 ${done.has(id) ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-stone-300 text-stone-700"}">${done.has(id) ? "✓ " : ""}${labelOf(id)}${Reschedule.movedFrom(task, id)}</span>`).join("")}
+            ${latest && group.ids.some(id => !done.has(id)) ? Reschedule.buttonHtml(day.date, group.ids.filter(id => !done.has(id))) : ""}
           </div>`).join("");
         const finished = progress && progress.done.length === progress.total;
         return `<details class="border-t border-stone-200 py-2" ${!finished ? "open" : ""}>
@@ -416,8 +420,31 @@
           ${progress && progress.unknown.length ? `<p class="text-xs text-red-600 mt-1">試験片の一覧にない：${progress.unknown.join("・")}</p>` : ""}
         </details>`;
       }).join("");
-      box.innerHTML = `${leftHtml}${todayNote}<p class="text-sm text-stone-600 mb-2">${shortDay(day.date)}　${day.note}</p>${tasks || ""}
+      box.innerHTML = `${leftHtml}${todayNote}<p class="text-sm text-stone-600 mb-2">${shortDay(day.date)}　${day.note}</p>${tasks || ""}${latest ? pullHtml(schedule, latest, todayIso) : ""}
         ${latest ? "" : '<p class="text-xs text-stone-500 mt-2">強度試験の記録を確認中か、読めませんでした。済の数は出していません。</p>'}`;
+    }
+
+    // 先の予定から持ってくる（早く終わった日に。2026-12-25 矢野さん）。14日先まで、日・パネルごとに、済んでいない試験片
+    let pullOpen = false;
+    function pullHtml(schedule, latest, todayIso) {
+      const until = window.ScheduleCore.ymd(new Date(Date.now() + 14 * 86400000));
+      const labelOf = id => id.split("-").slice(4).join("-");
+      const rows = schedule.days.filter(day => day.date > todayIso && day.date <= until).map(day => {
+        const left = [];
+        day.tasks.filter(task => task.count === undefined).forEach(task => {
+          const done = new Set(window.ScheduleCore.progress(task, sources.pieces, latest).done);
+          task.ids.forEach(id => { if (!done.has(id) && !left.includes(id)) left.push(id); });
+        });
+        if (!left.length) return "";
+        return `<div class="py-1 border-t border-stone-100"><p class="text-xs font-semibold text-stone-800">${shortDay(day.date)}</p>
+          ${window.ScheduleCore.byPanel(left).map(group => `<p class="text-[11px] text-stone-700 flex flex-wrap items-center gap-1 py-0.5"><span class="font-semibold">${group.panel}</span> ${group.ids.map(labelOf).join("・")} ${Reschedule.buttonHtml(day.date, group.ids, todayIso)}</p>`).join("")}</div>`;
+      }).join("");
+      if (!rows) return "";
+      return `<details class="mt-3 rounded-[10px] border border-stone-200 p-3" ${pullOpen ? "open" : ""} ontoggle="pullOpen = this.open">
+        <summary class="text-sm font-semibold text-stone-900 cursor-pointer">⏩ 先の予定から持ってくる</summary>
+        <p class="text-[11px] text-stone-500 mt-1">早く終わった日に。選んだ試験片の、その日の工程（測定・ゲージ・試験など）をまとめて今日に入れます。</p>
+        ${rows}
+      </details>`;
     }
 
     // 同じ条件の「加工の続き・重量・寸法」と、同じ試験体の「割れ撮影・加工前の重量」は、それぞれ1行にする

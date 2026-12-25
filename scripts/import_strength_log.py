@@ -72,7 +72,8 @@ MEMO_PARTS = [("test", "memo", "試験時", "value"), ("gauge", "faces", "ゲー
 PANEL_STAGES = {"shopbot", "detail"}
 # ブロックせん断を階段1個で記録する工程（重量・白塗り。2026-12-02。全乾は2026-12-24）
 STEP_STAGES = {"weight", "paint", "dry", "drydone"}  # 試験後の全乾も、試験前の重量と同じ階段1個（2026-12-24）
-IGNORED_STAGES = {"test"}
+# move は予定を動かした記録（2026-12-25）。xlsx には取り込まない
+IGNORED_STAGES = {"test", "move"}
 
 
 @dataclass

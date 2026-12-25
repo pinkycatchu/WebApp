@@ -9,13 +9,14 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FullCalendarのライブラリ読み込み -->
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
-  <script src="strength-core.js?v=20261224b"></script>
-  <script src="schedule-core.js?v=20261224b"></script>
-  <script src="calendar-core.js?v=20261224b"></script>
+  <script src="strength-core.js?v=20261225a"></script>
+  <script src="schedule-core.js?v=20261225a"></script>
+  <script src="calendar-core.js?v=20261225a"></script>
+  <script src="reschedule.js?v=20261225a"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen pb-12">
-  <script src="header.js?v=20261224b"></script>
+  <script src="header.js?v=20261225a"></script>
   <main class="container mx-auto px-4 max-w-4xl">
 
     <!-- 凡例と、月・週の切り替え -->
@@ -68,7 +69,9 @@
 
     let calendar = null;
     let specimens = [];
-    let schedule = null;   // data/schedule.json（試験の予定）
+    let baseSchedule = null;  // data/schedule.json（試験の予定）
+    let schedule = null;      // それに、アプリで動かした記録（stage "move"）を重ねたもの
+    let serverLog = null;
     let pieces = null;     // data/strength_pieces.json
     let latest = null;     // 強度試験の記録の今の状態。読めないうちは済を出さない
     let logState = "loading";
@@ -95,7 +98,8 @@
       }
       if (specimenResult.status === "success") specimens = specimenResult.data;
       else await window.showAlert(`試験体の一覧を読み込めませんでした（重量測定・暴露終了は出ません）：${specimenResult.message || ""}`);
-      schedule = scheduleData && Array.isArray(scheduleData.days) ? scheduleData : null;
+      baseSchedule = scheduleData && Array.isArray(scheduleData.days) ? scheduleData : null;
+      schedule = baseSchedule;
       pieces = pieceData && Array.isArray(pieceData.pieces) ? pieceData.pieces : null;
       if (!schedule) await window.showAlert("試験の予定（data/schedule.json）を読み込めませんでした。");
       setView(localStorage.getItem(VIEW_KEY) === "week" ? "week" : "month");
@@ -107,9 +111,8 @@
       try {
         const json = await (await fetch(`${GAS_API_URL}?password=${encodeURIComponent(appPassword)}&action=get_strength_log`)).json();
         if (json.status !== "success" || !StrengthCore.isStrengthLog(json) || !pieces) throw new Error("log");
-        let queued = [];
-        try { queued = JSON.parse(localStorage.getItem('strength_queue')) || []; } catch (e) {}
-        latest = StrengthCore.latestEntries(StrengthCore.mergeLog(json.data, queued));
+        serverLog = json.data;
+        refreshLatest();
         logState = "ok";
       } catch (e) {
         logState = "failed";
@@ -117,6 +120,16 @@
       showLogStatus();
       renderAll();
     }
+
+    // 送信待ちも含めた今の記録と、動かした予定。動かした直後（まだ送れていなくても）に描き直すため
+    function refreshLatest() {
+      if (!serverLog) return;
+      latest = StrengthCore.latestEntries(StrengthCore.mergeLog(serverLog, Reschedule.recent()));
+      schedule = baseSchedule ? ScheduleCore.applyMoves(baseSchedule, latest) : null;
+    }
+    // 予定を動かすダイアログ（reschedule.js）に今の予定と記録を渡す。記録が読めないうちは動かさない
+    Reschedule.context = () => latest && schedule ? { schedule, pieces, latest, onSaved: () => { refreshLatest(); renderAll(); } } : null;
+    Reschedule.flush();
 
     function showLogStatus() {
       const line = document.getElementById('log-status');
@@ -220,7 +233,7 @@
       return conditions.length ? `strength.html?stage=${stage}&conditions=${encodeURIComponent(conditions.join(','))}` : `strength.html?stage=${stage}`;
     }
 
-    function taskHtml(task) {
+    function taskHtml(task, date) {
       const progress = progressOf(task);
       const done = new Set(progress ? progress.done : []);
       const total = task.count ?? task.ids.length;
@@ -230,7 +243,8 @@
         : ScheduleCore.byPanel(task.ids).map(group => `
           <div class="flex flex-wrap items-center gap-1 py-1">
             <span class="text-xs font-semibold text-stone-700 w-28 shrink-0">${escapeHtml(group.panel)}</span>
-            ${group.ids.map(id => `<span class="text-[11px] rounded-full border px-2 py-0.5 ${done.has(id) ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-stone-300 text-stone-700"}">${done.has(id) ? "✓ " : ""}${escapeHtml(labelOf(id))}</span>`).join("")}
+            ${group.ids.map(id => `<span class="text-[11px] rounded-full border px-2 py-0.5 ${done.has(id) ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-stone-300 text-stone-700"}">${done.has(id) ? "✓ " : ""}${escapeHtml(labelOf(id))}${Reschedule.movedFrom(task, id)}</span>`).join("")}
+            ${latest && group.ids.some(id => !done.has(id)) ? Reschedule.buttonHtml(date, group.ids.filter(id => !done.has(id))) : ""}
           </div>`).join("");
       return `<details class="border-t border-stone-100 py-2">
         <summary class="flex items-center justify-between cursor-pointer gap-3">
@@ -258,7 +272,7 @@
       const lists = specimenDays().get(date) || { weigh: [], end: [] };
       const parts = [];
       if (day && day.note) parts.push(`<p class="text-xs text-stone-600 mb-1">${escapeHtml(day.note)}</p>`);
-      if (day) parts.push(...day.tasks.map(taskHtml));
+      if (day) parts.push(...day.tasks.map(task => taskHtml(task, date)));
       parts.push(specimenListHtml("⚖️", "重量測定", lists.weigh, "text-[#3398e1]"));
       parts.push(specimenListHtml("🏁", "暴露終了予定", lists.end, "text-red-600"));
       return parts.join("");

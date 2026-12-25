@@ -134,6 +134,10 @@ class ImportTest(unittest.TestCase):
             expected[(piece, "全乾重量_g")], expected[(piece, "全乾日")] = value, dt.date(2026, 12, 27)
         self.assertEqual({(c.piece, c.column): c.value for c in plan.fill}, expected)
 
+    def test_予定を動かした記録は取り込まず知らせもしない(self) -> None:
+        plan = self.plan([entry("A-B1-U", "move", "2026-12-29", "2026-12-30"), entry("A-C1-U", "move", "2026-12-29", "2026-12-30")])
+        self.assertEqual((plan.fill, plan.problems), ([], []))
+
     def test_ブロックせん断の全乾を接着層ごとに記録していたら知らせる(self) -> None:
         self.assertEqual(len(self.plan([entry("A-B1-U", "drydone", "", "75")]).problems), 1)
 
