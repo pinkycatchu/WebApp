@@ -70,5 +70,62 @@
     return groups;
   }
 
-  return { pick, progress, overdue, byPanel, ymd };
+  // ===== 予定をアプリで動かす（2026-12-25 矢野さん。docs/superpowers/specs/2026-12-25-reschedule-design.md） =====
+  // 記録は stage "move"・item 元の日（schedule.json の日付）・value 先の日。元の日をキーにするので、何度動かしても新しい記録が正
+  const MOVE = "move";
+  const movable = task => task.count === undefined;  // 乾燥は数で決めるので動かさない
+
+  function applyMoves(schedule, latest) {
+    const days = ((schedule && schedule.days) || []).map(day => ({ ...day, tasks: day.tasks.map(task => ({ ...task, ids: [...task.ids] })) }));
+    if (!latest) return { ...schedule, days };
+    const moves = [];
+    days.forEach(day => day.tasks.filter(movable).forEach(task => task.ids.forEach(id => {
+      const entry = latest.get(Strength.keyOf(id, MOVE, day.date));
+      if (entry && entry.value !== day.date) moves.push({ id, from: day.date, to: String(entry.value), task });
+    })));
+    moves.forEach(({ id, from, to, task }) => {
+      task.ids = task.ids.filter(other => other !== id);
+      let day = days.find(other => other.date === to);
+      if (!day) { day = { date: to, note: "", tasks: [] }; days.push(day); }
+      let target = day.tasks.find(other => movable(other) && other.kind === task.kind && other.title === task.title);
+      if (!target) { target = { kind: task.kind, title: task.title, ids: [] }; day.tasks.push(target); }
+      if (!target.ids.includes(id)) target.ids.push(id);
+      target.moved = { ...(target.moved || {}), [id]: from };
+    });
+    days.forEach(day => { day.tasks = day.tasks.filter(task => task.ids.length || !movable(task)); });
+    days.sort((a, b) => a.date.localeCompare(b.date));
+    return { ...schedule, days };
+  }
+
+  // 重ねた後の予定で fromDate にある ids を toDate へ動かす記録（entry_id などは送る側で付ける）
+  function moveEntries(schedule, ids, fromDate, toDate) {
+    const day = ((schedule && schedule.days) || []).find(other => other.date === fromDate);
+    const originOf = id => {
+      const task = day && day.tasks.find(other => other.moved && other.moved[id]);
+      return task ? task.moved[id] : fromDate;
+    };
+    return ids.map(id => {
+      const origin = originOf(id);
+      return { target_id: id, stage: MOVE, item: origin, value: origin === toDate ? "" : toDate };
+    });
+  }
+
+  // 動かした後に、白塗りが試験の2日前より後になる試験片（計画書の決まり）。止めずに確認を出すため
+  function moveWarnings(schedule, ids, fromDate, toDate, pieces, latest) {
+    const byId = new Map((pieces || []).map(piece => [piece.id, piece]));
+    const days = (schedule && schedule.days) || [];
+    const dateOf = (id, kind) => {
+      const day = days.find(other => other.tasks.some(task => task.kind === kind && task.ids.includes(id)));
+      return day && (day.date === fromDate ? toDate : day.date);
+    };
+    return ids.flatMap(id => {
+      const piece = byId.get(id);
+      const recorded = piece && latest && latest.get(Strength.keyOf(Strength.weightTarget(piece), "paint", "date"));
+      const paint = recorded ? String(recorded.value) : dateOf(id, "paint");
+      const test = dateOf(id, "test");
+      return paint && test && Strength.paintTooLate(paint, test) ? [`${id}：白塗り ${paint.slice(5)} が試験 ${test.slice(5)} の2日前より後`] : [];
+    });
+  }
+
+  return { pick, progress, overdue, byPanel, ymd, applyMoves, moveEntries, moveWarnings };
 });

@@ -121,3 +121,65 @@ test('乾燥のブロックせん断は階段のID（試験片の一覧にない
   const result = Schedule.progress({ kind: 'drystart', title: '1回目', ids: ['A-B1', 'A-B2'], count: 1, before: 0 }, pieces, latest);
   assert.deepStrictEqual([result.done, result.total, result.unknown], [['A-B1'], 1, []]);
 });
+
+// 予定をアプリで動かす（2026-12-25）。記録は stage "move"、item は元の日、value は先の日
+const move = (target, from, to, at = "2026-12-18T02:00:00Z") => ({ entry_id: `${target}${from}${to}${at}`, recorded_at: at, target_id: target, stage: "move", item: from, value: to, note: "" });
+const taskOf = (sched, date, kind) => ((sched.days.find(day => day.date === date) || { tasks: [] }).tasks.find(task => task.kind === kind));
+
+test('試験片を動かすと、その日の工程がまとめて先の日へ移る', () => {
+  const moved = Schedule.applyMoves(schedule, Strength.latestEntries([move("NE-CLT-00-03-C1-U", "2026-12-18", "2026-12-19")]));
+  ["measure", "gauge", "test"].forEach(kind => {
+    assert.ok(!(taskOf(moved, "2026-12-18", kind) || { ids: [] }).ids.includes("NE-CLT-00-03-C1-U"), kind);
+    assert.deepStrictEqual(taskOf(moved, "2026-12-19", kind).ids, ["NE-CLT-00-03-C1-U"]);
+    assert.strictEqual(taskOf(moved, "2026-12-19", kind).moved["NE-CLT-00-03-C1-U"], "2026-12-18");
+  });
+  // 空になったゲージの工程は消える。元の予定は変えない
+  assert.strictEqual(taskOf(moved, "2026-12-18", "gauge"), undefined);
+  assert.ok(taskOf(schedule, "2026-12-18", "gauge"));
+  // 日は日付順に並ぶ
+  assert.deepStrictEqual(moved.days.map(day => day.date), ["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-22"]);
+});
+
+test('先の日に同じ工程があれば足し、記録の取り消しで元に戻る', () => {
+  const latest = Strength.latestEntries([move("NE-CLT-00-03-B1-U", "2026-12-22", "2026-12-18")]);
+  const moved = Schedule.applyMoves(schedule, latest);
+  assert.deepStrictEqual(taskOf(moved, "2026-12-18", "paint").ids, ["NE-CLT-00-03-B1-U"]);
+  assert.deepStrictEqual(taskOf(moved, "2026-12-22", "paint").ids, ["NE-CLT-00-03-B1-L"]);
+  const measure = taskOf(Schedule.applyMoves(schedule, Strength.latestEntries([move("NE-CLT-00-03-B1-U", "2026-12-22", "2026-12-18"), move("NE-CLT-00-03-C1-M", "2026-12-17", "2026-12-18")])), "2026-12-18", "measure");
+  assert.strictEqual(new Set(measure.ids).size, measure.ids.length);
+  const undone = Schedule.applyMoves(schedule, Strength.latestEntries([move("NE-CLT-00-03-B1-U", "2026-12-22", "2026-12-18"), move("NE-CLT-00-03-B1-U", "2026-12-22", "", "2026-12-18T03:00:00Z")]));
+  assert.deepStrictEqual(taskOf(undone, "2026-12-22", "paint").ids, ["NE-CLT-00-03-B1-U", "NE-CLT-00-03-B1-L"]);
+  assert.strictEqual(taskOf(undone, "2026-12-18", "paint"), undefined);
+});
+
+test('動かした先からまた動かすときは、元の日をキーにする。元の日へ戻すときは空を書く', () => {
+  const once = Schedule.applyMoves(schedule, Strength.latestEntries([move("NE-CLT-00-03-C1-U", "2026-12-18", "2026-12-19")]));
+  assert.deepStrictEqual(Schedule.moveEntries(once, ["NE-CLT-00-03-C1-U"], "2026-12-19", "2027-01-04"),
+    [{ target_id: "NE-CLT-00-03-C1-U", stage: "move", item: "2026-12-18", value: "2027-01-04" }]);
+  assert.deepStrictEqual(Schedule.moveEntries(once, ["NE-CLT-00-03-C1-U"], "2026-12-19", "2026-12-18"),
+    [{ target_id: "NE-CLT-00-03-C1-U", stage: "move", item: "2026-12-18", value: "" }]);
+  assert.deepStrictEqual(Schedule.moveEntries(schedule, ["NE-CLT-00-03-C1-M"], "2026-12-18", "2026-12-20"),
+    [{ target_id: "NE-CLT-00-03-C1-M", stage: "move", item: "2026-12-18", value: "2026-12-20" }]);
+});
+
+test('乾燥（数で決める工程）は動かさない', () => {
+  const withDry = { days: [{ date: "2026-12-24", note: "", tasks: [
+    { kind: "drystart", title: "乾燥", ids: ["NE-GLT-00-01-S1"], count: 1, before: 0 },
+    { kind: "test", title: "試験", ids: ["NE-GLT-00-01-S1"] },
+  ] }] };
+  const moved = Schedule.applyMoves(withDry, Strength.latestEntries([move("NE-GLT-00-01-S1", "2026-12-24", "2026-12-25")]));
+  assert.deepStrictEqual(taskOf(moved, "2026-12-24", "drystart").ids, ["NE-GLT-00-01-S1"]);
+  assert.deepStrictEqual(taskOf(moved, "2026-12-25", "test").ids, ["NE-GLT-00-01-S1"]);
+  assert.strictEqual(taskOf(moved, "2026-12-25", "drystart"), undefined);
+});
+
+test('白塗りが試験の2日前より後になるときは知らせる', () => {
+  const withTest = { days: [...schedule.days, { date: "2026-12-26", note: "", tasks: [{ kind: "test", title: "試験", ids: ["NE-CLT-00-03-B1-U", "NE-CLT-00-03-B1-L"] }] }] };
+  assert.strictEqual(Schedule.moveWarnings(withTest, ["NE-CLT-00-03-B1-U"], "2026-12-26", "2026-12-23", pieces, new Map()).length, 1);
+  assert.strictEqual(Schedule.moveWarnings(withTest, ["NE-CLT-00-03-B1-U"], "2026-12-26", "2026-12-24", pieces, new Map()).length, 0);
+  // 白塗りを動かすときも見る
+  assert.strictEqual(Schedule.moveWarnings(withTest, ["NE-CLT-00-03-B1-L"], "2026-12-22", "2026-12-25", pieces, new Map()).length, 1);
+  // 塗った記録があれば、その日で見る
+  const painted = Strength.latestEntries([entry("NE-CLT-00-03-B1", "paint", "date", "2026-12-20")]);
+  assert.strictEqual(Schedule.moveWarnings(withTest, ["NE-CLT-00-03-B1-U"], "2026-12-26", "2026-12-23", pieces, painted).length, 0);
+});
