@@ -172,7 +172,9 @@ def to_value(stage: str, item: str, entry: dict) -> object | None:
     if (stage, item) == ("test", "mode"):
         # 「その他」の内容はアプリが備考に残す
         note = str(entry.get("note") or "").strip()
-        return (f"その他（{note}）" if text == "その他" and note else text) or None
+        # 支圧は複数選べ、「・」でつないで届く（2026-12-26）。その他だけに内容を付ける
+        modes = [f"その他（{note}）" if mode == "その他" and note else mode for mode in text.split("・") if mode]
+        return "・".join(modes) or None
     if (stage, item) == ("test", "woodfailure"):
         try:
             value = float(text)

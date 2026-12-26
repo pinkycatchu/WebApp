@@ -30,12 +30,24 @@
   // 試験（2026-12-02 矢野さん）：試験日（あれば試験済み）・破壊形態・ブロックせん断は木部破断率。含水率は試験しない
   // 破壊形態の選択肢：支圧は計画書どおり。縦圧縮・ブロックせん断は私の案を矢野さんが採用
   const FAILURE_MODES = {
-    "支圧": ["めり込み", "割裂", "その他"],
+    "支圧": ["めり込み", "割裂", "接着層付近のせん断", "その他"],
     "縦圧縮": ["座屈（しわ）", "せん断すべり", "割裂", "その他"],
     "ブロックせん断": ["接着層", "木部", "混合", "その他"],
   };
   // ブロックせん断で破壊形態が決まれば木部破断率も決まるもの（2026-12-02 矢野さん）。混合・その他は手で入れる
   const WOOD_FAILURE_BY_MODE = { "接着層": "0", "木部": "100" };
+  // 支圧は破壊形態が複合的に起きるので複数選べる（2026-12-26 矢野さん）。記録は選択肢の順に「・」でつないだ1つの値
+  const MULTI_MODE_TESTS = ["支圧"];
+  const MODE_SEPARATOR = "・";
+  const isMultiMode = test => MULTI_MODE_TESTS.includes(test);
+  const splitModes = value => String(value || "").split(MODE_SEPARATOR).filter(Boolean);
+  function toggleMode(test, current, mode) {
+    const chosen = splitModes(current);
+    if (!isMultiMode(test)) return chosen.length === 1 && chosen[0] === mode ? "" : mode;
+    const next = chosen.includes(mode) ? chosen.filter(other => other !== mode) : [...chosen, mode];
+    const order = FAILURE_MODES[test] || [];
+    return next.sort((a, b) => order.indexOf(a) - order.indexOf(b)).join(MODE_SEPARATOR);
+  }
   const testItems = test => !FAILURE_MODES[test] ? [] : test === "ブロックせん断" ? ["date", "mode", "woodfailure"] : ["date", "mode"];
   const isTested = (piece, latest) => latest.has(keyOf(piece.id, "test", "date"));
   const measureTargets = (stage, test) => stage === "weight" ? needsWeight(test) : stage === "test" ? testItems(test).length > 0 : sizeItems(test).length > 0;
@@ -394,5 +406,5 @@
     return [...serverLog, ...queue.filter(entry => !known.has(entry.entry_id))];
   }
 
-  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, entryOrder, isPieceMade, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, PANEL_STAGES, FLOWS, OPTIONAL_FLOWS, postTestDryUnits, dryStartedAt, dryBeforeWeight, moisturePercent, DETAIL_OF_TEST, isRetest, detailItemOf, panelNeedsRecovery, viewProgress, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
+  return { keyOf, sizeItems, needsWeight, weightTarget, weightUnits, paintUnits, paintTooLate, GAUGE_FACES, gaugeTargets, gaugeRecorded, TESTS, FAILURE_MODES, WOOD_FAILURE_BY_MODE, isMultiMode, splitModes, toggleMode, testItems, isTested, checkWoodFailure, checkTestDate, measureTargets, isMeasured, measureByTest, entryOrder, isPieceMade, detailItems, latestEntries, needsRecovery, CRACK_FACES, crackFacesFor, crackFacesNeeded, STAGES, PANEL_STAGES, FLOWS, OPTIONAL_FLOWS, postTestDryUnits, dryStartedAt, dryBeforeWeight, moisturePercent, DETAIL_OF_TEST, isRetest, detailItemOf, panelNeedsRecovery, viewProgress, crackFaceCounts, koguchiShot, mergeShots, isDue, checkPanelWeight, dryHistory, checkDryWeight, dryVerdict, isPeer, hasWeightBeforeCutting, conditionProgress, checkValue, isStrengthLog, mergeLog };
 });

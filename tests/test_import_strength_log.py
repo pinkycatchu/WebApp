@@ -245,6 +245,10 @@ class ImportTest(unittest.TestCase):
             ("ブロックせん断", "A-B1-U", "試験日", dt.date(2026, 12, 2)), ("ブロックせん断", "A-B1-U", "破壊形態", "接着層"),
             ("ブロックせん断", "A-B1-U", "木部破断率_%", 0.0)]))
 
+    def test_支圧の破壊形態の複数選択はそのまま書き_その他には内容を付ける(self) -> None:
+        log = [entry("A-S1", "test", "date", "2026-12-26"), {**entry("A-S1", "test", "mode", "めり込み・接着層付近のせん断・その他"), "note": "端部の圧壊"}]
+        self.assertIn(("支圧", "A-S1", "破壊形態", "めり込み・接着層付近のせん断・その他（端部の圧壊）"), self.cells(self.plan(log).fill))
+
     def test_手で入れた破壊形態と同じなら何もせず_違えば知らせる(self) -> None:
         log = [entry("A-S1", "test", "mode", "割裂"), entry("A-S2", "test", "mode", "めり込み")]
         plan = self.plan(log, {("A-S1", "破壊形態"): "割裂", ("A-S2", "破壊形態"): "割裂"})

@@ -23,7 +23,7 @@ test('試験の項目：ブロックせん断だけ木部破断率がある', ()
   assert.deepEqual(core.testItems('支圧'), ['date', 'mode']);
   assert.deepEqual(core.testItems('ブロックせん断'), ['date', 'mode', 'woodfailure']);
   assert.deepEqual(core.testItems('含水率'), []);
-  assert.deepEqual(core.FAILURE_MODES['支圧'], ['めり込み', '割裂', 'その他']);
+  assert.deepEqual(core.FAILURE_MODES['支圧'], ['めり込み', '割裂', '接着層付近のせん断', 'その他']);
   assert.deepEqual(core.FAILURE_MODES['縦圧縮'], ['座屈（しわ）', 'せん断すべり', '割裂', 'その他']);
   assert.deepEqual(core.FAILURE_MODES['ブロックせん断'], ['接着層', '木部', '混合', 'その他']);
 });
@@ -105,4 +105,18 @@ test('試験日は今日まで。先の日付や形の違うものは受け付�
   assert.match(core.checkTestDate('', today), /試験日/);
   assert.match(core.checkTestDate('2026/12/02', today), /試験日/);
   assert.match(core.checkTestDate('2026-02-30', today), /試験日/);
+});
+
+test('支圧の破壊形態は複数選べ、選択肢の順に「・」でつなぐ（2026-12-26 矢野さん）', () => {
+  assert.ok(core.FAILURE_MODES['支圧'].includes('接着層付近のせん断'));
+  assert.ok(core.isMultiMode('支圧'));
+  assert.ok(!core.isMultiMode('ブロックせん断'));
+  assert.equal(core.toggleMode('支圧', 'めり込み', '割裂'), 'めり込み・割裂');
+  assert.equal(core.toggleMode('支圧', '割裂・めり込み', '接着層付近のせん断'), 'めり込み・割裂・接着層付近のせん断');
+  assert.equal(core.toggleMode('支圧', 'めり込み・割裂', 'めり込み'), '割裂');
+  // 1つしか選べない試験は、押したものに替わる
+  assert.equal(core.toggleMode('ブロックせん断', '接着層', '木部'), '木部');
+  assert.equal(core.toggleMode('ブロックせん断', '木部', '木部'), '');
+  assert.deepEqual(core.splitModes('めり込み・その他'), ['めり込み', 'その他']);
+  assert.deepEqual(core.splitModes(''), []);
 });

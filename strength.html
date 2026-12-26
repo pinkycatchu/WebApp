@@ -7,10 +7,10 @@
   <link rel="icon" href="images/favicon.ico" type="image/x-icon">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon-180x180.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="strength-core.js?v=20261225a"></script>
-  <script src="photo-queue.js?v=20261225a"></script>
-  <script src="dimension-guide.js?v=20261225a"></script>
-  <script src="voice-number.js?v=20261225a"></script>
+  <script src="strength-core.js?v=20261226a"></script>
+  <script src="photo-queue.js?v=20261226a"></script>
+  <script src="dimension-guide.js?v=20261226a"></script>
+  <script src="voice-number.js?v=20261226a"></script>
   <link rel="stylesheet" href="styles.css">
   <style>
     /* 寸法は図を出すので、番号と値を少し小さくする */
@@ -47,7 +47,7 @@
   </style>
 </head>
 <body class="bg-stone-50 text-stone-800 min-h-screen">
-  <script src="header.js?v=20261225a"></script>
+  <script src="header.js?v=20261226a"></script>
 
   <main class="container mx-auto px-4 py-6 max-w-2xl">
     <p id="sync-status" class="hidden mb-4 text-xs font-semibold rounded-[6px] px-3 py-2 border"></p>
@@ -141,7 +141,7 @@
         <span class="text-sm font-semibold text-stone-700 w-20">試験日</span>
         <input type="date" id="tf-date" class="flex-1 rounded-[6px] border border-stone-300 px-3 py-2 text-base">
       </label>
-      <p class="text-sm font-semibold text-stone-700 mb-2">破壊形態</p>
+      <p class="text-sm font-semibold text-stone-700 mb-2">破壊形態 <span id="tf-modes-hint" class="hidden text-xs font-normal text-stone-500">（複数選べます）</span></p>
       <div id="tf-modes" class="grid grid-cols-2 gap-2 mb-3"></div>
       <input type="text" id="tf-other" placeholder="その他の内容（例：タブがはがれた）" class="hidden w-full rounded-[6px] border border-stone-300 px-3 py-2 text-base mb-3">
       <label id="tf-wood-row" class="hidden flex items-center gap-3 mb-3">
@@ -1645,7 +1645,7 @@
       document.getElementById('tf-title').textContent = piece.id;
       document.getElementById('tf-sub').textContent = [piece.test, piece.test === "支圧" ? (piece.group === "S" ? "強軸" : "弱軸") : piece.group, piece.position, piece.dic ? "DIC" : "", piece.gauge ? "ゲージ" : ""].filter(Boolean).join("・");
       document.getElementById('tf-date').value = date ? date.value : document.getElementById('test-day').value || todayText();
-      document.getElementById('tf-other').value = mode && mode.value === "その他" ? mode.note : "";
+      document.getElementById('tf-other').value = mode && Core.splitModes(mode.value).includes("その他") ? mode.note : "";
       document.getElementById('tf-wood-row').classList.toggle('hidden', !Core.testItems(piece.test).includes("woodfailure"));
       document.getElementById('tf-wood').value = wood ? wood.value : "";
       const memo = testValue(piece, "memo");
@@ -1673,20 +1673,23 @@
       }
       testForm.mode = mode;
     }
+    const hasOther = () => Core.splitModes(testForm.mode).includes("その他");
 
     function renderModes() {
       const box = document.getElementById('tf-modes');
       box.innerHTML = "";
       Core.FAILURE_MODES[testForm.piece.test].forEach(mode => {
-        const active = testForm.mode === mode;
+        const active = Core.splitModes(testForm.mode).includes(mode);
         const button = document.createElement('button');
         button.type = "button";
         button.className = "rounded-[10px] border py-3 font-semibold " + (active ? "bg-[#3ba6f1] border-[#3398e1] text-white" : "bg-white border-stone-300 text-stone-800");
         button.textContent = mode;
-        button.addEventListener('click', () => { chooseMode(active ? "" : mode); renderModes(); });
+        // 支圧は複数選べる（押すたびに入れ切り）。ほかは1つ
+        button.addEventListener('click', () => { chooseMode(Core.toggleMode(testForm.piece.test, testForm.mode, mode)); renderModes(); });
         box.appendChild(button);
       });
-      document.getElementById('tf-other').classList.toggle('hidden', testForm.mode !== "その他");
+      document.getElementById('tf-modes-hint').classList.toggle('hidden', !Core.isMultiMode(testForm.piece.test));
+      document.getElementById('tf-other').classList.toggle('hidden', !hasOther());
     }
 
     // ---------- 試験の写真（試験中・破壊後・節。2026-12-02 矢野さん） ----------
@@ -1765,7 +1768,7 @@
         !(await window.showConfirm(`⚠️ ${piece.id} はゲージを貼る試験片ですが、ゲージ貼りの記録がありません。\n\nこのまま試験済みにしますか？`))) return;
       if (!Core.isTested(piece, latest) && koguchiMissing(piece) &&
         !(await window.showConfirm(`⚠️ ${piece.id} の木口の写真がまだです。\n\n試験すると撮れなくなります（反対側の面で撮れることもあります）。このまま試験済みにしますか？`))) return;
-      const other = testForm.mode === "その他" ? document.getElementById('tf-other').value.trim() : "";
+      const other = hasOther() ? document.getElementById('tf-other').value.trim() : "";
       const changed = (item, value, note = "") => { const entry = testValue(piece, item); return !entry || entry.value !== value || (entry.note || "") !== note; };
       const entries = [];
       if (changed("date", day)) entries.push(makeEntry(piece.id, "test", "date", day));
