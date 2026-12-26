@@ -110,7 +110,9 @@ test('試験日は今日まで。先の日付や形の違うものは受け付�
 test('支圧の破壊形態は複数選べ、選択肢の順に「・」でつなぐ（2026-12-26 矢野さん）', () => {
   assert.ok(core.FAILURE_MODES['支圧'].includes('接着層付近のせん断'));
   assert.ok(core.isMultiMode('支圧'));
+  assert.ok(core.isMultiMode('縦圧縮'));
   assert.ok(!core.isMultiMode('ブロックせん断'));
+  assert.equal(core.toggleMode('縦圧縮', '割裂', '座屈（しわ）'), '座屈（しわ）・割裂');
   assert.equal(core.toggleMode('支圧', 'めり込み', '割裂'), 'めり込み・割裂');
   assert.equal(core.toggleMode('支圧', '割裂・めり込み', '接着層付近のせん断'), 'めり込み・割裂・接着層付近のせん断');
   assert.equal(core.toggleMode('支圧', 'めり込み・割裂', 'めり込み'), '割裂');

@@ -36,8 +36,8 @@
   };
   // ブロックせん断で破壊形態が決まれば木部破断率も決まるもの（2026-12-02 矢野さん）。混合・その他は手で入れる
   const WOOD_FAILURE_BY_MODE = { "接着層": "0", "木部": "100" };
-  // 支圧は破壊形態が複合的に起きるので複数選べる（2026-12-26 矢野さん）。記録は選択肢の順に「・」でつないだ1つの値
-  const MULTI_MODE_TESTS = ["支圧"];
+  // 支圧・縦圧縮は破壊形態が複合的に起きるので複数選べる（2026-12-26 矢野さん）。記録は選択肢の順に「・」でつないだ1つの値
+  const MULTI_MODE_TESTS = ["支圧", "縦圧縮"];
   const MODE_SEPARATOR = "・";
   const isMultiMode = test => MULTI_MODE_TESTS.includes(test);
   const splitModes = value => String(value || "").split(MODE_SEPARATOR).filter(Boolean);
